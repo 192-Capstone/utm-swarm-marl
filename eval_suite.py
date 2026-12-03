@@ -802,10 +802,11 @@ def main():
     ap = argparse.ArgumentParser(description="Stage-1 evaluation suite v1 (evaluation only)")
     ap.add_argument("--config", required=True)
     ap.add_argument("--policy", choices=["mappo", "pcontroller", "repulsion", "lidar_teacher",
-                                         "orca", "orca_map"], default="mappo",
+                                         "orca", "orca_map", "mvp", "mvp_map"], default="mappo",
                     help="repulsion = rule-based goal-seeking + push away from nearby drones "
                          "(baselines/repulsion_controller.py); orca / orca_map = ORCA baseline "
-                         "with LiDAR-ring / true obstacle shapes (baselines/orca.py)")
+                         "with LiDAR-ring / true obstacle shapes (baselines/orca.py); mvp / mvp_map = "
+                         "MVP, the air-traffic baseline, same two obstacle variants (baselines/mvp.py)")
     ap.add_argument("--checkpoint", help="required for --policy mappo")
     ap.add_argument("--mode", choices=["deterministic", "stochastic"], default="deterministic")
     ap.add_argument("--kp", type=float, default=3.0, help="P-controller gain (baseline default)")
@@ -1027,7 +1028,7 @@ def main():
     if not physics_on:
         disable_all_collision_physics(env, n_agents)
 
-    orca_params = None
+    orca_params = mvp_params = None
     if args.policy == "mappo":
         policy = MappoPolicy(config, args.checkpoint, device, args.mode == "deterministic",
                              blind_neighbors=args.blind_neighbors, blind_lidar=args.blind_lidar)
@@ -1041,6 +1042,10 @@ def main():
             from baselines.orca import OrcaPolicy, DEFAULTS as ORCA_DEFAULTS
             policy = OrcaPolicy(config, use_map=args.policy == 'orca_map')
             orca_params = {k: getattr(policy, k) for k in ORCA_DEFAULTS}
+        elif args.policy in ('mvp', 'mvp_map'):        # B2 baseline: MVP (LiDAR ring / true shapes)
+            from baselines.mvp import MvpPolicy, DEFAULTS as MVP_DEFAULTS
+            policy = MvpPolicy(config, use_map=args.policy == 'mvp_map')
+            mvp_params = {k: getattr(policy, k) for k in MVP_DEFAULTS}
         else:
             policy = PController(config, args.kp) if args.policy == 'pcontroller' else RepulsionController(config)
         ckpt_episode = None
@@ -1076,6 +1081,7 @@ def main():
         'kp': args.kp if args.policy == 'pcontroller' else None,
         'goal_hold': config.get('goal_hold') if goal_hold else None,
         'orca': orca_params,
+        'mvp': mvp_params,
     }
 
     wb = None
