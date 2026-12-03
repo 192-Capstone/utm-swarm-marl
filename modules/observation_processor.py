@@ -39,7 +39,7 @@ from typing import Dict, List, Tuple, Optional
 import yaml
 import os
 
-from modules.neighbour_source import TruthNeighbourSource
+from modules.neighbour_source import make_source
 from modules.neighbour_index import NeighbourIndex
 from envs import lidar as lidar_mod
 from training.networks.critic_network import critic_version, CRITIC_STATE_DIM
@@ -150,7 +150,8 @@ class ObservationProcessor:
         self.sensing_radius     = obs_cfg.get('sensing_radius', None)
         self.neighbor_pos_scale = float(obs_cfg.get('neighbor_pos_scale', 1.0))
         self.neighbor_vel_scale = float(obs_cfg.get('neighbor_vel_scale', 1.0))
-        self.neighbour_source   = TruthNeighbourSource()
+        # observation.neighbour_source: truth (default) or remote_id (modules/neighbour_source.py)
+        self.neighbour_source   = make_source(config)
         #   neighbor_index     : brute (default, every other drone) | grid | h3; the
         #                        index only narrows the candidates, the picked
         #                        neighbours are identical (modules/neighbour_index.py)
@@ -388,8 +389,20 @@ class ObservationProcessor:
         return obs    # (N, 42)
 
     def reset_history(self):
-        """Forget the previous LiDAR reading — call at the start of every episode."""
+        """Forget the previous LiDAR reading and every neighbour message — call at the start of every episode."""
         self._prev_prox = None
+        self.neighbour_source.reset()
+
+    def _candidates(self, known_pos):
+        """For each observer, the other drones to consider. The truth source gives everyone the same
+        positions, so one spatial index over them serves every observer; with a broadcast source each
+        drone believes something different, so every other drone is a candidate (the sensing radius
+        and the K nearest are then applied to what each drone believes)."""
+        if getattr(self.neighbour_source, 'shared', True):
+            return self.neighbour_index.candidates(known_pos[0])
+        n = known_pos.shape[0]
+        idx = np.arange(n)
+        return [np.delete(idx, i) for i in range(n)]
 
     def _build_neighbor_states(
         self,
@@ -422,9 +435,7 @@ class ObservationProcessor:
 
         known_pos, known_vel, known = self.neighbour_source.observe(positions, velocities)
 
-        # The truth source broadcasts the same positions to everyone, so one index
-        # over them serves every observer.
-        candidates = self.neighbour_index.candidates(known_pos[0])
+        candidates = self._candidates(known_pos)
 
         for i in range(N):
             others = [j for j in candidates[i].tolist() if known[i, j]]
@@ -465,7 +476,7 @@ class ObservationProcessor:
         neighbor_mask = np.ones((N, K), dtype=bool)
         t_known, t_pos, t_vel = bird_tracks
         known_pos, known_vel, known = self.neighbour_source.observe(positions, velocities)
-        candidates = self.neighbour_index.candidates(known_pos[0])
+        candidates = self._candidates(known_pos)
         for i in range(N):
             rels, rvs = [], []
             others = [j for j in candidates[i].tolist() if known[i, j]]

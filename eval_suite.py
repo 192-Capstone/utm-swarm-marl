@@ -867,6 +867,10 @@ def main():
                          "ones). Default 0 = unchanged. Episode numbers in the CSV are absolute")
     ap.add_argument("--blind-neighbors", action="store_true",
                     help="ablation: MAPPO actor sees no other drones (all neighbour slots masked)")
+    ap.add_argument("--neighbour-set", action="append", default=[], metavar="KEY=VALUE",
+                    help="neighbour information from Remote ID-style broadcasts instead of the exact simulator "
+                         "states (modules/neighbour_source.py), e.g. --neighbour-set rate_hz=1 --neighbour-set "
+                         "pos_noise_m=3. Any setting switches the source to kind=remote_id")
     ap.add_argument("--blind-lidar", action="store_true",
                     help="ablation: MAPPO actor's LiDAR inputs read 'nothing seen'")
     ap.add_argument("--simulator", choices=["pybullet", "webots", "webots_l2", "webots_l2_multi"], default="pybullet",
@@ -964,6 +968,12 @@ def main():
                 config['environment']['birds']['detector'][k] = yaml.safe_load(v)
     elif args.bird_detector or args.bird_guard or args.bird_spawn:
         ap.error("--bird-detector / --bird-guard / --bird-spawn need --birds N")
+    if args.neighbour_set:
+        ns = config.setdefault('observation', {}).setdefault('neighbour_source', {})
+        ns['kind'] = 'remote_id'
+        for kv in args.neighbour_set:
+            k, v = kv.split('=', 1)
+            ns[k] = yaml.safe_load(v)
     if args.episode_offset < 0 or (args.episode_offset and (interaction or args.mode != "deterministic")):
         ap.error("--episode-offset must be >= 0, needs --mode deterministic (a stochastic policy draws random numbers "
                  "while flying) and does not apply to the 2-drone interaction scenarios")
@@ -1002,6 +1012,7 @@ def main():
               + "".join("_d-" + kv.replace("=", "") for kv in args.detector_set)
               + "".join("_g-" + kv.replace("=", "") for kv in args.guard_set)
               if args.bird_detector else "")
+           + ("_rid" + "".join("_" + kv.replace("=", "") for kv in args.neighbour_set) if args.neighbour_set else "")
            + (f"_{args.simulator}" if args.simulator != "pybullet" else "")
            + ("_real" if args.webots_real else ""))
     out_dir = args.out_dir or os.path.join(args.results_root, tag)

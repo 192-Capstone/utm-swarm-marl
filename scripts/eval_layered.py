@@ -617,6 +617,10 @@ def main():
                     help='D5: each approved flight has this probability of one failure (default: none, nothing drawn)')
     ap.add_argument('--failure-types', nargs='+', default=list(FAILURE_TYPES), choices=list(FAILURE_TYPES))
     ap.add_argument('--horizon', type=float, default=20.0, help='alert precision: close pass within this many s')
+    ap.add_argument('--neighbour-set', action='append', default=[], metavar='KEY=VALUE',
+                    help='the drones learn about each other from Remote ID-style broadcasts instead of the exact '
+                         'simulator states (modules/neighbour_source.py), e.g. --neighbour-set rate_hz=1; any '
+                         'setting switches the source to kind=remote_id (the intruders broadcast too)')
     ap.add_argument('--out', default=None)
     args = ap.parse_args()
     if any(10 <= s <= 19 for s in args.seeds):
@@ -636,6 +640,12 @@ def main():
     cfg.pop('scenario_mix', None)
     cfg['environment']['collision_physics'] = False
     cfg.setdefault('obstacles', {})['enabled'] = False
+    if args.neighbour_set:
+        ns = cfg.setdefault('observation', {}).setdefault('neighbour_source', {})
+        ns['kind'] = 'remote_id'
+        for kv in args.neighbour_set:
+            k, v = kv.split('=', 1)
+            ns[k] = yaml.safe_load(v)
 
     rows = []
     for seed in args.seeds:
