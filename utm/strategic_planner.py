@@ -51,7 +51,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from envs.airspace import Airspace
+from envs.airspace import make_airspace
 from envs.route_planner import Grid, build_grid, plan, simplify
 from envs.scenario_manager import DRONE_RADIUS
 
@@ -61,6 +61,10 @@ INF = float('inf')
 @dataclass
 class Settings:
     resolution: int = 15
+    cell_shape: str = 'h3'            # 'h3' | 'square' (the baseline: squares of the same area, envs/airspace.py)
+    cell_rotation_deg: float = 0.0    # square grid only: turned this much against the map's axes
+    cover: str = 'corner'             # cells reserved around the drone: 'corner' (centre within radius + corner
+                                      # distance, quick) | 'exact' (cells whose polygon comes within radius)
     layer_floor: float = 1.0
     layer_height: float = 2.0
     n_layers: int = 2
@@ -141,8 +145,9 @@ class StrategicPlanner:
         self.s = settings or Settings()
         if self.s.pad_mode not in ('window', 'episode'):
             raise ValueError(f"pad_mode must be 'window' or 'episode', got {self.s.pad_mode!r}")
-        self.sky = airspace or Airspace(resolution=self.s.resolution, layer_floor=self.s.layer_floor,
-                                        layer_height=self.s.layer_height)
+        self.sky = airspace or make_airspace(self.s.cell_shape, resolution=self.s.resolution,
+                                             layer_floor=self.s.layer_floor, layer_height=self.s.layer_height,
+                                             rotation_deg=self.s.cell_rotation_deg)
         self.layout, self.bounds = list(layout), bounds
         self.blocked = set(blocked)
         self.exempt = {}                  # flight id -> ledger owners it may share keys with (D2)
@@ -154,7 +159,10 @@ class StrategicPlanner:
         self._grids = {}
         self._routes = {}                 # route() results: the same pads and layer are planned once
         self._centres = {}
-        self._edge = self.sky.edge_length()
+        self._polys = {}
+        if self.s.cover not in ('corner', 'exact'):
+            raise ValueError(f"cover must be 'corner' or 'exact', got {self.s.cover!r}")
+        self._edge = self.sky.corner_distance()      # centre-to-corner distance of the cells
         self._k = self.sky.k_for_radius(self.s.radius)
 
     # ------------------------------------------------------------- geometry
@@ -255,8 +263,14 @@ class StrategicPlanner:
         return not g.inside(xy) or g.free(g.to_cell(xy))
 
     def cells_near(self, x, y):
-        """H3 cells that come within `radius` of (x, y): the disk around the drone's cell, keeping
-        only cells whose centre is within radius + one edge (a hexagon's corner distance)."""
+        """Cells that come within `radius` of (x, y), from the disk around the drone's cell.
+        cover 'corner' (default): keep cells whose centre is within radius + the cell's corner
+        distance (one edge for a hexagon): quick, and never misses a cell, but also keeps some
+        that only come near. cover 'exact': keep exactly the cells whose polygon comes within
+        radius (the fewest cells that still cover the separation disk)."""
+        if self.s.cover == 'exact':
+            return [c for c in self.sky.disk(self.sky.cell(x, y), self._k)
+                    if self._distance_to_cell(c, x, y) <= self.s.radius]
         reach = self.s.radius + self._edge
         out = []
         for c in self.sky.disk(self.sky.cell(x, y), self._k):
@@ -266,6 +280,19 @@ class StrategicPlanner:
             if (cx - x) ** 2 + (cy - y) ** 2 <= reach * reach:
                 out.append(c)
         return out
+
+    def _distance_to_cell(self, c, x, y):
+        """Distance (m) from (x, y) to cell c's polygon: 0 inside, else to its nearest edge."""
+        poly = self._polys.get(c)
+        if poly is None:
+            poly = self._polys[c] = np.asarray(self.sky.boundary(c), dtype=float)
+        a, b = poly, np.roll(poly, -1, axis=0)
+        ab, ap = b - a, np.array([x, y]) - a
+        cross = ab[:, 0] * ap[:, 1] - ab[:, 1] * ap[:, 0]
+        if (cross >= 0).all() or (cross <= 0).all():           # inside the convex polygon
+            return 0.0
+        t = np.clip(np.sum(ap * ab, axis=1) / np.sum(ab * ab, axis=1), 0.0, 1.0)
+        return float(np.min(np.linalg.norm(ap - ab * t[:, None], axis=1)))
 
     # ------------------------------------------------------------- profile
     def profile(self, route_xy, layer, z_start=None):
