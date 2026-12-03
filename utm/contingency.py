@@ -377,10 +377,11 @@ class ContingencyManager:
         return [self._note(t, fid, 'down: booking released')]
 
     # ------------------------------------------------------------------ zones and emergencies
-    def add_zone(self, zone, t, positions):
-        """A no-fly zone that appears now (D5): book it from t (D2 rules: permanent red zones are
-        kept off by booking them until forever), route new plans around it, and re-plan every
-        flight it clashes with."""
+    def book_zone(self, zone, t):
+        """Book a no-fly zone that appears now (D5) from t (D2 rules: permanent red zones are kept off by
+        booking them until forever), so new plans route around it. Returns (the flights it clashes with,
+        to re-plan; how long a grounded one may wait it out, or None). Cheap: no re-planning here (the
+        live server re-plans in the background, scripts/utm_server.py; add_zone re-plans at once)."""
         owner = ZONE_PREFIX + zone.id
         keys = zone_keys(zone, self.p.sky, self.p.s.n_layers)
         windows = [(t, float('inf'))] if zone.permanent else [(max(t, lo), hi) for lo, hi in zone.active if hi > t]
@@ -393,10 +394,13 @@ class ContingencyManager:
         if not zone.permanent and windows:
             end = max(hi for _, hi in windows)
             wait = min(self.max_wait, max(self.refile_wait, end - t + self.refile_wait))
+        return [fid for fid in self._future_clashes(owner, t) if owner not in self.p.exempt.get(fid, ())], wait
+
+    def add_zone(self, zone, t, positions):
+        """A no-fly zone that appears now (D5): book it (book_zone) and re-plan every flight it clashes with."""
+        fids, wait = self.book_zone(zone, t)
         out = []
-        for fid in self._future_clashes(owner, t):
-            if owner in self.p.exempt.get(fid, ()):
-                continue
+        for fid in fids:
             a = self._replan(fid, t, positions, f'zone {zone.id}', wait)
             if a:
                 out.append(a)

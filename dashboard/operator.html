@@ -62,7 +62,7 @@ td.id { font-family: var(--mono); }
 .toast { background: var(--surface); border-radius: var(--r-control); padding: 10px 14px; font-size: 13px; box-shadow: inset 3px 0 0 var(--warn), 0 6px 20px rgba(0,0,0,.25); cursor: pointer; }
 .toast.bad { box-shadow: inset 3px 0 0 var(--danger), 0 6px 20px rgba(0,0,0,.25); }
 .toast small { display: block; color: var(--muted); font-size: 12px; }
-.pill.alert { background: var(--warn-soft); color: var(--warn); }
+.pill.alert, .pill.returned { background: var(--warn-soft); color: var(--warn); }
 .clock { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
 :focus-visible { outline: 2px solid var(--data); outline-offset: 2px; }
 </style>
@@ -182,7 +182,7 @@ async function poll() {
 function render() {
   const mine = flights.filter(f => f.operator === op).reverse();
   $('mine').innerHTML = mine.length ? mine.map(f => `<tr><td class="id">${esc(f.id)} <a href="track.html?flight=${encodeURIComponent(f.id)}&from=operator.html">Track</a></td><td>${esc(f.from)} \u2192 ${esc(f.to)}</td>
-    <td><span class="pill ${high.has(f.id) ? 'alert' : f.status}">${high.has(f.id) ? 'alert' : f.status === 'waiting' ? 'on its pad' : f.status}</span></td><td>${fmt(f.t_off ?? f.t_dep)}</td>
+    <td><span class="pill ${high.has(f.id) ? 'alert' : f.returned || f.returning || f.holding ? 'returned' : f.status}">${high.has(f.id) ? 'alert' : f.returned ? 'returned to base' : f.holding ? 'holding: re-planning' :f.returning && f.status === 'flying' ? 'flying back' : f.status === 'waiting' ? 'on its pad' : f.status}</span></td><td>${fmt(f.t_off ?? f.t_dep)}</td>
     <td>${fmt(f.arrival)}</td><td>${f.layer_z} m</td><td>${f.replans}</td></tr>`).join('')
     : '<tr><td colspan="7" class="empty">No flights yet.</td></tr>';
   const ids = new Set(flights.filter(f => f.operator === op).map(f => f.id));

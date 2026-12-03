@@ -23,7 +23,7 @@ const Auth = (() => {
   function bar() {
     const b = document.createElement('span'); b.className = 'authbar';
     const who = document.createElement('span'); who.append('Logged in as ');
-    const name = document.createElement('span'); name.className = 'authname'; name.textContent = me.role + (me.admin ? ' (admin)' : ''); who.append(name);
+    const name = document.createElement('span'); name.className = 'authname'; name.textContent = me.role === 'admin' ? 'UTM admin' : me.role + (me.admin ? ' (admin)' : ''); who.append(name);
     const out = document.createElement('button'); out.type = 'button'; out.textContent = 'Log out';
     out.onclick = async () => { try { await fetch('api/logout', { method: 'POST', body: '{}' }); } catch { } location.href = 'login.html'; };
     b.append(who, out);

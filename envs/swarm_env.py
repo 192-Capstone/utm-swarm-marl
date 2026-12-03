@@ -145,6 +145,7 @@ class SwarmEnv:
         self.waiting = np.zeros(self.n_agents, dtype=bool)
         self.landed = np.zeros(self.n_agents, dtype=bool)
         self.cancelled = np.zeros(self.n_agents, dtype=bool)     # E4: flight called off on its pad
+        self._hold = {}                           # drone -> the point it hovers at until its next route (hold())
         self.departures = None
         self._t_step = 0
         # D5 drone failures (envs/disturbances.py; off by default: then nothing below runs, no
@@ -416,6 +417,7 @@ class SwarmEnv:
             self.waiting = np.zeros(self.n_agents, dtype=bool)
         self._pad_queue = {}
         self._landing = np.zeros(self.n_agents, dtype=bool)
+        self._hold = {}
         self._reset_failures(failures)
         self.followers = self._make_followers(spawns, goals, routes) if routes else None
         self._update_carrots()
@@ -562,6 +564,7 @@ class SwarmEnv:
         from envs.route_planner import RouteFollower
         if self.failed[i]:
             return False
+        self._hold.pop(i, None)                   # a new route ends a hold
         key = f'drone_{i}'
         xy = np.asarray([p[:2] for p in route], dtype=float)
         self._cruise[key] = float(route[1][2] if len(route) > 2 else max(p[2] for p in route))
@@ -574,6 +577,15 @@ class SwarmEnv:
         self.goals[i, :2] = xy[-1]
         if departure is not None and self.departures is not None and self.waiting[i]:
             self.departures[i] = float(departure)
+        return True
+
+    def hold(self, i, point):
+        """Drone i hovers at `point` (x, y, z) until its next set_route (the live UTM holds a drone while E4
+        re-plans it in the background, scripts/utm_server.py): its carrot is the point, it does not land there
+        (a route ending at its own position would be a landing). Not for a drone with a failure: False."""
+        if self.failed[i]:
+            return False
+        self._hold[i] = np.asarray(point, dtype=np.float32)
         return True
 
     def cancel(self, i):
@@ -612,6 +624,10 @@ class SwarmEnv:
             if self.waiting[i] or self.landed[i] or self.crashed[i]:
                 self._landing[i] = False          # (all False unless a landing option is on)
                 continue                          # parked: not flying
+            if i in self._hold:                   # held (hold()): hover there, no landing, until the next route
+                self._landing[i] = False
+                self.adapter.goals[key] = self._hold[i]
+                continue
             if i in ahead and not self._landing[i]:
                 carrot = self._behind(key, f, ahead[i], positions[i])
             else:

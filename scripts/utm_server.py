@@ -64,9 +64,9 @@ from envs.swarm_env import SwarmEnv                                 # noqa: E402
 from modules.bird_guard import BirdGuardPolicy, guard_enabled       # noqa: E402
 from modules.goal_hold import GoalHoldPolicy, goal_hold_enabled     # noqa: E402
 from record_rollout import disable_all_collision_physics           # noqa: E402
-from render_scenario import describe, short                        # noqa: E402
+from render_scenario import describe, reason, short                # noqa: E402
 from utm import access as access_mod                              # noqa: E402  (who may see what)
-from utm import flight_db, speeds                                  # noqa: E402  (the flight log, E1's flight profile)
+from utm import flight_db, replan_worker, speeds                   # noqa: E402  (the flight log, zone re-plans, E1's profile)
 from utm import scenario as scn                                    # noqa: E402
 from utm.airspace_zones import Zone                                # noqa: E402
 from utm.conformance import ConformanceMonitor                     # noqa: E402
@@ -99,9 +99,13 @@ def fmt(t):
 
 
 class LiveUTM:
-    def __init__(self, sc, slots=16, speed=1.0, seed=20, db=None, birds=False, fleet=None):
+    def __init__(self, sc, slots=16, speed=1.0, seed=20, db=None, birds=False, fleet=None, planner_process=False):
         self.sc, self.speed, self.n = sc, float(speed), int(slots)
         self.layout, self.bounds, self.sky = rs.planner_for(sc)
+        # zone re-plans are decided in a planner process of their own (utm/replan_worker.py), so the simulation's
+        # Python never waits for them; None: in a thread here (slower clock meanwhile; tests)
+        self.planner = replan_worker.PlannerProcess(self.layout, self.bounds, self.sky.s,
+                                                    layers=range(self.sky.s.n_layers)) if planner_process else None
         self.db_path = db                          # the flight log (utm/flight_db.py): written as things happen; None: off
         self.rec = flight_db.LiveRecorder(db, sc, self.speed, speeds.from_settings(self.sky.s)) if db else None
         cfg, args = rs.sim_setup(sc)
@@ -155,6 +159,7 @@ class LiveUTM:
         self.n_birds = 0
         self.avoid = {}                           # drone slot -> [flight id, closest bird (m), last time its guard was active]
         self.zones = []                           # no-fly zones filed so far
+        self.pending = {}                         # flight id -> where it hovers (None: on its pad) while re-planned (zone())
         self.n_mon = 0                            # E3 events already published
         self.lock = threading.Lock()
         self.k, self.t = 0, 0.0
@@ -273,22 +278,125 @@ class LiveUTM:
                 self._event('fleet', f'{operator} now has {size} drones (was {was})', node=operator)
             return {'status': 'ok', 'operator': operator, 'size': size}
 
-    def zone(self, polygon, for_s=None):
+    def zone(self, polygon, for_s=None, background=True):
+        """A no-fly zone from now on. It is booked at once (new bookings go around it); the flights it clashes with
+        hold (airborne: hover where they are; on their pad: no take-off) and are re-planned one by one in the
+        background (_replan_zone), so the simulation and the consoles never wait for the planner. background=False:
+        the same re-planning, before returning (tests)."""
         with self.lock:
             xy = [(float(p[0]), float(p[1])) for p in polygon]
             if len(xy) < 3:
                 return {'status': 'error', 'reason': 'a zone needs at least 3 corners'}
             zid = f'zone_{len(self.zones)}'
             z = Zone(zid, 'Live closure', polygon=xy, active=[[self.t, self.t + float(for_s)]] if for_s else [])
-            acts = self.e4.add_zone(z, self.t, self._airborne())
-            plans = [a['decision'].status == 'approved' for a in acts if a.get('kind') != 'log']
-            done, stuck = sum(plans), len(plans) - sum(plans)
+            fids, wait = self.e4.book_zone(z, self.t)
+            pos, held = self._airborne(), []
+            for fid in fids:
+                i = self.slot.get(fid)
+                if i is None or fid in self.pending:          # no drone (landed meanwhile), or already being re-planned
+                    continue
+                if fid in pos:
+                    if not self.env.hold(i, pos[fid]):          # a drone with a failure can't be steered
+                        continue
+                elif self.env.waiting[i]:
+                    self.env.departures[i] = np.inf             # stays on its pad until it is re-planned
+                else:
+                    continue
+                self.pending[fid] = None if fid not in pos else np.asarray(pos[fid], dtype=float)
+                self.e4.last[fid] = np.inf                      # E4's own alerts leave it alone meanwhile
+                self.flights[fid]['holding'] = True
+                held.append(fid)
             self.zones.append({'id': zid, 'polygon': [list(p) for p in xy], 't_on': round(self.t, 2),
                                'active': [[round(self.t, 2), round(self.t + float(for_s), 2)]] if for_s else []})
+            n = len(held)
             self._event('zone_on', 'No-fly zone closed' + (f' for {int(float(for_s))} s' if for_s else ' until further notice')
-                        + f': {done} flight{"" if done == 1 else "s"} re-planned' + (f', {stuck} with no free route yet' if stuck else ''), zone=zid)
-            self._apply(acts)
-            return {'status': 'approved', 'zone': zid, 'replanned': done}
+                        + (f': {n} flight{"" if n == 1 else "s"} hold while the UTM re-plans {"it" if n == 1 else "them"}'
+                           if n else ': no flight in the way'), zone=zid)
+        if held:
+            job = lambda: self._replan_zone(held, wait, f'zone {zid}')     # noqa: E731
+            threading.Thread(target=job, daemon=True).start() if background else job()
+        return {'status': 'approved', 'zone': zid, 'replanning': n}
+
+    def _replan_zone(self, fids, wait, why, tries=3):
+        """Background re-planning after a zone (zone()): for each held flight, decide on a copy of the bookings
+        without the lock (the slow part: routes around the zone, E1's options; in the planner process if there is
+        one), then book the decision under the lock if it still fits (other flights may have booked meanwhile;
+        then decide again, at most `tries` times, and last the old synchronous way)."""
+        for fid in fids:
+            for _ in range(tries):
+                with self.lock:
+                    if fid not in self.pending or fid not in self.slot:
+                        self.pending.pop(fid, None)
+                        break
+                    held, t0 = self.pending[fid], self.t
+                    state = replan_worker.snapshot(self.sky) if self.planner else self.sky.shadow()
+                d = self._decide(state, fid, held, t0, wait)
+                if d is None:                               # the planner process failed: try again here
+                    continue
+                with self.lock:
+                    if fid not in self.pending or fid not in self.slot:
+                        self.pending.pop(fid, None)
+                        break
+                    if self._commit(fid, d, t0, held, why):
+                        break
+            else:
+                with self.lock:
+                    if fid in self.pending and fid in self.slot:
+                        held = self.pending.pop(fid)
+                        self.flights[fid].pop('holding', None)
+                        self.e4.last.pop(fid, None)
+                        a = self.e4._replan(fid, self.t, {} if held is None else {fid: held}, why, wait)
+                        if held is not None and (a is None or a['decision'].status != 'approved'):
+                            self.env.set_route(self.slot[fid], self.flights[fid]['route'])    # back on its old route
+                        if a:
+                            self._apply([a])
+
+    def _decide(self, sky, fid, held, t, wait):
+        """E4's re-plan of a held flight (ContingencyManager._replan) on `sky`, a shadow() of the planner (or, with
+        the planner process, a snapshot() of its bookings): from where it hovers (held position), or filed again
+        from its pad (held None), waiting up to `wait` s. None: the planner process failed (it is then dropped)."""
+        if self.planner:
+            try:
+                return self.planner.decide(sky, fid, held, t, self.e4.refile_wait if wait is None else wait,
+                                           self.e4.grace)
+            except Exception as e:                      # noqa: BLE001
+                self.planner = None
+                with self.lock:
+                    self._event('note', f'Planner process stopped ({e}); zone re-plans run in the server now')
+                return None
+        if held is not None:
+            return sky.replan(fid, held, t, self.e4.grace)
+        p = sky.plans[fid]
+        sky.release(fid, -np.inf)
+        return sky._submit(FlightPlan(p.id, p.start, p.goal, p.layer, max(p.t_earliest, t), p.priority, p.operator),
+                           max_delay=self.e4.refile_wait if wait is None else wait)
+
+    def _commit(self, fid, d, t0, held, why):
+        """Book a background decision (under the lock): False if it no longer fits (decide again). An airborne
+        flight leaves now from where it held (the decision is shifted by the time spent deciding); one on its pad
+        takes off no earlier than now; one that found no slot on its pad is cancelled; an airborne one that found
+        no route keeps its old booking and its old route."""
+        t, airborne = self.t, held is not None
+        if d.status == 'approved':
+            d = self.sky.shifted(d, t - t0 if airborne else max(0.0, t - d.t_dep))
+            if not self.sky.commit(d, after=t + self.e4.grace if airborne else None, release_from=t if airborne else -np.inf):
+                return False
+            self.monitor.plans[fid] = d                 # E3 now checks against the new booking
+            self.monitor.state.pop(fid, None)
+            self.monitor._pending.pop(fid, None)
+        elif not airborne:                              # no slot within its wait: called off, its booking released
+            self.sky.release(fid, -np.inf)
+            self.sky.current.pop(fid, None)
+            why += ' -> cancelled'
+        del self.pending[fid]
+        self.flights[fid].pop('holding', None)
+        self.e4.last[fid] = t
+        a = {'t': float(t), 'flight': fid, 'why': why, 'decision': d}
+        self.e4.actions.append(a)
+        if airborne and d.status != 'approved':
+            self.env.set_route(self.slot[fid], self.flights[fid]['route'])      # back on its old route (and booking)
+        self._apply([a])
+        return True
 
     # ------------------------------------------------------------------ birds
     def _times(self, f):
@@ -440,9 +548,16 @@ class LiveUTM:
                 extra['node'] = f['operator']
             if fid in self.slot and d.status == 'approved':
                 later = d.arrival - f['arrival'] if f else 0.0
+                on_pad, old_dep = bool(self.env.waiting[self.slot[fid]]), f['t_dep']
                 self.env.set_route(self.slot[fid], d.waypoints, departure=d.t_dep)
                 f.update(t_dep=round(d.t_dep, 2), arrival=round(d.arrival, 2), replans=f['replans'] + 1,
                          layer_z=round(self.sky.layer_z(d.layer), 1), route=[list(map(float, w)) for w in d.waypoints])
+                if d.reason == 'return to base':             # its goal can't be reached: E1 sent it home (the 'to' stays the goal it missed)
+                    f['returning'] = True
+                    text = f"{fid} can't reach {f['to']} past {reason(a['why'])}: flying back to {f['from']}"
+                elif on_pad and d.t_dep - old_dep >= 1.0:    # still on its pad: re-filed later, it waits the zone (or intruder) out
+                    text = f"{fid} waits for {reason(a['why'])} to clear: take-off moved from {fmt(old_dep)} to {fmt(d.t_dep)}"
+                    extra['tag'] = 'waits on its pad'
                 if self.rec:
                     self.rec.replanned(f)
                 if later >= 1.0:
@@ -457,7 +572,7 @@ class LiveUTM:
         for e in self.monitor.events[self.n_mon:]:
             f = self.flights.get(e['flight'])
             text = describe({'type': 'alert', 'flight': e['flight'], 'state': e['state'], 'risk': e['risk'], 'other': e['other']})
-            if e['state'] != 'ok' and e['risk'] == 'high' and text and f is not None:
+            if e['state'] != 'ok' and e['risk'] == 'high' and text and f is not None and e['flight'] not in self.pending:   # a held flight is off its plan on purpose
                 self._event('alert', text, flight=e['flight'], node=f['operator'], risk='high', state=e['state'], other=None if e['other'] is None else str(e['other']))
         self.n_mon = len(self.monitor.events)
 
@@ -470,7 +585,11 @@ class LiveUTM:
             f = self.flights[fid]
             s = STATUS[int(code[i])]
             if s != f['status']:
-                if s == 'landed':
+                if s == 'landed' and f.get('returning'):
+                    f['returned'] = True                      # back on its own pad, not at its destination
+                    self._event('arrived', f"{fid} returned to {f['from']}: {f['to']} was not reached", flight=fid,
+                                node=f['operator'], tag='back to its pad')
+                elif s == 'landed':
                     self._event('arrived', f"{fid} landed at {f['to']}", flight=fid, node=f['operator'])
                 elif s == 'crashed':
                     hit = self.pool is not None and bool(self.env.bird_crashed[i])
@@ -551,6 +670,8 @@ class LiveUTM:
         """Stops the simulation loop and closes the flight log (flights not finished are marked as such)."""
         self.running = False
         time.sleep(0.3)                           # let the loop finish its step
+        if self.planner:
+            self.planner.close()
         return self.rec.close() if self.rec else 0
 
     def state(self, since=0):
@@ -763,7 +884,7 @@ def main():
     db = None if a.no_db else os.path.abspath(a.db)
     os.chdir(ROOT)                                # the scenario's relative paths (config, checkpoint) are the repo's
     print('building the city and the planner...', flush=True)
-    live = LiveUTM(sc, a.slots, a.speed, sc['seed'], db=db, birds=not a.no_birds, fleet=a.fleet)
+    live = LiveUTM(sc, a.slots, a.speed, sc['seed'], db=db, birds=not a.no_birds, fleet=a.fleet, planner_process=True)
     threading.Thread(target=live.run, daemon=True).start()
     h = handler(live, os.path.join(ROOT, 'dashboard'), access)
     srv = ThreadingHTTPServer(('0.0.0.0' if a.lan else '127.0.0.1', a.port), h)   # local only unless --lan

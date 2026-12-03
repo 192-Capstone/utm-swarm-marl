@@ -455,6 +455,43 @@ class StrategicPlanner:
             else:
                 del self.ledger[key]
 
+    def shadow(self):
+        """A planner to decide with on the side (the live server's background re-planning): its own copy of the
+        bookings (ledger, current plans, zones, exemptions), so deciding there changes nothing here, but the same
+        maps and route caches (_grids, _routes, _centres: they depend only on the map and the zones, and what it
+        plans there is then known here too). Copying is cheap next to planning."""
+        import copy
+        s = copy.copy(self)
+        s.ledger = {k: list(v) for k, v in self.ledger.items()}
+        s.current, s.plans, s.zone_keys = dict(self.current), dict(self.plans), dict(self.zone_keys)
+        s.exempt = {k: set(v) for k, v in self.exempt.items()}
+        s.blocked, s.decisions = set(self.blocked), []
+        return s
+
+    def commit(self, d, after=None, release_from=None):
+        """Book a decision made on a shadow() planner here, if it still fits the bookings here (other flights may
+        have booked since): True and booked (its flight's old booking released from `release_from` on, default
+        from the reservation's start), or False and nothing changed. Only approved decisions; `after`: as in
+        conflicts(), the seconds already happening are not checked."""
+        if d.status != 'approved' or self.conflicts(d.reservation, d.id, after):
+            return False
+        self.release(d.id, min((lo for ivs in d.reservation.values() for lo, _ in ivs), default=-INF)
+                     if release_from is None else release_from)
+        self._book(d.id, d.reservation)
+        self.decisions.append(d)
+        self.current[d.id] = d
+        return True
+
+    @staticmethod
+    def shifted(d, dt):
+        """Decision d dt seconds later (decided at one time, booked a little later: the drone waited meanwhile)."""
+        import dataclasses
+        if not dt or d.status != 'approved':
+            return d
+        return dataclasses.replace(d, t_dep=d.t_dep + dt, arrival=d.arrival + dt,
+                                   exit_t=None if d.exit_t is None else d.exit_t + dt,
+                                   reservation={k: [(lo + dt, hi + dt) for lo, hi in ivs] for k, ivs in d.reservation.items()})
+
     def replan(self, fid, position, t, grace=2.0, snap=3.5):
         """Book a new plan for an airborne flight from its current position (x, y, z) at time t
         to its original goal; the first `grace` s are not checked. It leaves now (a flying drone

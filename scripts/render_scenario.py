@@ -110,6 +110,8 @@ def describe(e):
             return f"{f} {r}: no free alternative, keeps its route"
         if e.get('reason') == 'exit zone':
             return f"{f} leaves the no-fly zone by the nearest way out"
+        if e.get('reason') == 'return to base':
+            return f"{f} can't reach its destination past {r}: flies back to its pad"
         if r == 'the no-fly zone':
             return f"{f} re-routed around the no-fly zone"
         if e.get('around_traffic'):

@@ -93,3 +93,73 @@ def test_a_zone_is_listed_and_logged(live):
     r = live.zone([[30, 30], [34, 30], [34, 34]], for_s=20)
     assert r['status'] == 'approved' and live.state()['zones'][-1]['id'] == r['zone']
     assert live.events[-1]['type'] == 'zone_on' and 'for 20 s' in live.events[-1]['text']
+
+
+def _flying(live, to='Shop'):
+    for _ in range(int(300 / live.dt)):                            # the earlier tests' flights finish first
+        if len(live.free) == live.n:
+            break
+        live.step()
+    r = live.request('op0', to)
+    assert r['status'] == 'approved'
+    f = live.flights[r['flight']]
+    for _ in range(int(60 / live.dt)):
+        live.step()
+        if f['status'] == 'flying' and f['pos'][2] > 2.0:
+            return f
+    raise AssertionError('it never took off')
+
+
+def _shop_zone(h=3.0):
+    return [[8.0 - h, -13.0 - h], [8.0 + h, -13.0 - h], [8.0 + h, -13.0 + h], [8.0 - h, -13.0 + h]]
+
+
+def test_a_zone_over_its_goal_sends_a_flying_drone_home_and_says_so(live):
+    f = _flying(live)
+    r = live.zone(_shop_zone(), for_s=60, background=False)
+    assert r['replanning'] == 1 and not live.pending and 'holding' not in f
+    texts = [e['text'] for e in live.events if e.get('flight') == f['id']]
+    assert texts[-1] == f"{f['id']} can't reach Shop past the no-fly zone: flying back to Depot" and f['returning']
+    for _ in range(int(90 / live.dt)):
+        live.step()
+        if f['status'] != 'flying':
+            break
+    assert f['status'] == 'landed' and f['returned'] and f['pos'][:2] == f['route'][-1][:2]
+    assert live.events[-1]['text'] == f"{f['id']} returned to Depot: Shop was not reached"
+
+
+def test_a_zone_is_replanned_in_the_background_while_the_simulation_runs(live):
+    """zone() returns at once: the drone hovers where it is (no landing there), the clock goes on, and the new plan
+    is booked by the background thread."""
+    import time
+    f = _flying(live)
+    i = f['slot']
+    t0 = live.t
+    r = live.zone(_shop_zone(), for_s=60)
+    assert r['replanning'] == 1 and f.get('holding') and i in live.env._hold
+    deadline = time.time() + 120
+    while live.pending and time.time() < deadline:                  # the simulation keeps stepping meanwhile
+        live.step()
+    assert not live.pending and live.t > t0 and 'holding' not in f and i not in live.env._hold
+    assert f['returning'] and f['status'] == 'flying'
+
+
+def test_a_zone_is_replanned_in_the_planner_process(live):
+    """The live server's way: the decision comes from utm/replan_worker.py's own process, and is booked here."""
+    import time
+    from utm import replan_worker
+    live.planner = replan_worker.PlannerProcess(live.layout, live.bounds, live.sky.s, layers=range(live.sky.s.n_layers))
+    try:
+        f = _flying(live)
+        n = len(live.e4.actions)
+        r = live.zone(_shop_zone(), for_s=60)
+        assert r['replanning'] == 1 and f.get('holding')
+        deadline = time.time() + 120
+        while live.pending and time.time() < deadline:
+            live.step()
+        assert not live.pending and live.planner is not None                # decided there, not in the fallback
+        assert f['returning'] and live.e4.actions[n]['flight'] == f['id']
+        assert live.sky.current[f['id']] is live.e4.actions[n]['decision']  # booked in the server's planner
+    finally:
+        live.planner.close()
+        live.planner = None

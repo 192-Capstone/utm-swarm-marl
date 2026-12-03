@@ -262,6 +262,7 @@ select optgroup { color: var(--muted); font-style: normal; }
     <div class="tabs" role="tablist" aria-label="Panel">
       <button type="button" role="tab" data-tab="overview" aria-selected="true">Overview</button>
       <button type="button" role="tab" data-tab="flights" aria-selected="false">Flights <b id="tabAlerts" class="badge" hidden></b></button>
+      <button type="button" role="tab" data-tab="log" aria-selected="false">Log</button>
       <button type="button" role="tab" data-tab="control" aria-selected="false" hidden>Control</button>
     </div>
     <section data-in="overview">
@@ -319,6 +320,11 @@ select optgroup { color: var(--muted); font-style: normal; }
     <section data-in="overview">
       <h2>What the UTM did</h2>
       <ol class="feed" id="feed"></ol>
+    </section>
+    <section data-in="log">
+      <h2>UTM log</h2>
+      <div class="ffind"><div class="chips" role="group" aria-label="Show"><button type="button" data-lf="all" aria-pressed="true">All</button><button type="button" data-lf="book" aria-pressed="false">Bookings</button><button type="button" data-lf="replan" aria-pressed="false">Re-plans</button><button type="button" data-lf="zone" aria-pressed="false">Zones</button><button type="button" data-lf="alert" aria-pressed="false">Alerts</button></div></div>
+      <ol class="feed" id="log" style="max-height: 62vh; overflow: auto; margin-top: 10px"></ol>
     </section>
     <section data-in="overview">
       <h2>This run</h2>
@@ -404,6 +410,7 @@ const SCENES = ['ecity_city', 'ecity_rooftops', 'ecity_rooftops_fixed', 'ecity_r
 const NAME = SCENES.includes(location.hash.slice(1)) ? location.hash.slice(1) : SCENES[0];   // live: scripts/utm_server.py
 const LIVE = NAME === 'live';
 const ME = await Auth.init();                      // login (docs/access.md): an operator sees only its own drones, and no recorded scenes
+if (ME && ME.admin) document.querySelector('.brand b').textContent = 'UTM admin console';
 if (!ME.admin && !LIVE) { location.hash = 'live'; location.reload(); await new Promise(() => { }); }
 if (LIVE && ME.offline) {                          // opened without the UTM server: say so, and offer the recordings
   const el = (id) => document.getElementById(id);
@@ -810,7 +817,28 @@ const routeMat = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.85 
 const routeEm = new THREE.LineBasicMaterial({ transparent: true, opacity: 0.9 });
 const routeIn = new THREE.LineDashedMaterial({ dashSize: 0.6 * SC, gapSize: 0.5 * SC, transparent: true, opacity: 0.7 });
 const routeOp = {}, routeFor = (d) => { const c = opColor(d.operator, d.kind); return routeOp[c] || (routeOp[c] = new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.95 })); };
-const routes = DR.map(() => { const l = new THREE.Line(new THREE.BufferGeometry(), routeMat); l.visible = false; scene.add(l); return { line: l, ver: null }; });
+// routes are drawn as thin tubes (WebGL lines are always 1 px): their width follows the camera distance, so they read from the
+// top view and stay slim up close. A selected drone's route splits at the drone: the way ahead bold, the part flown faded.
+// Each segment is one instance of a shared unit cylinder, so a zoom change only rescales matrices (no geometry is rebuilt).
+// Kept thinner than a drone, and drawn with the depth test so drones stay in front of their routes.
+const tubeMats = {}, tubeMat = (c, op) => tubeMats[c + op] || (tubeMats[c + op] = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false }));
+const cylGeo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true), MAXSEG = 600;
+const tubeMesh = () => { const m = new THREE.InstancedMesh(cylGeo, tubeMat('#888888', 0.8), MAXSEG); m.count = 0; m.visible = false; m.frustumCulled = false; m.renderOrder = 2; scene.add(m); return m; };
+const upY = new THREE.Vector3(0, 1, 0), tq = new THREE.Quaternion(), tdir = new THREE.Vector3(), tmid = new THREE.Vector3(), tscl = new THREE.Vector3(), tmx = new THREE.Matrix4();
+const setTube = (m, pts, rad) => {                 // segments a -> b as cylinders of radius rad (+ a short overlap so corners close)
+  let n = 0;
+  for (let k = 1; k < pts.length && n < MAXSEG; k++) {
+    tdir.subVectors(pts[k], pts[k - 1]); const len = tdir.length(); if (len < 1e-3) continue;
+    tmid.addVectors(pts[k], pts[k - 1]).multiplyScalar(0.5); tq.setFromUnitVectors(upY, tdir.divideScalar(len));
+    m.setMatrixAt(n++, tmx.compose(tmid, tq, tscl.set(rad, len + rad, rad)));
+  }
+  m.count = n; m.instanceMatrix.needsUpdate = true;
+};
+const routes = DR.map(() => { const l = new THREE.Line(new THREE.BufferGeometry(), routeMat); l.visible = false; scene.add(l);
+  const al = new THREE.Line(new THREE.BufferGeometry(), routeMat); al.visible = false; scene.add(al);   // thin-line mode: the way ahead
+  return { line: l, aline: al, ver: null, tube: tubeMesh(), ahead: tubeMesh(), behind: tubeMesh(), key: '', pts: null, sig: '' }; });
+const fadedLine = {}, fadedFor = (c) => fadedLine[c] || (fadedLine[c] = new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.3 }));
+const segQ = new THREE.Line3(), nearQ = new THREE.Vector3(), NOTUBES = new URLSearchParams(location.search).has('notubes');   // ?notubes: the old thin lines
 
 // drones: a small quadcopter, drawn ~5x real size so it reads from far (near real size when the camera is close)
 const droneMat = { flight: new THREE.MeshStandardMaterial({ roughness: 0.5 }), emergency: new THREE.MeshStandardMaterial({ roughness: 0.5 }),
@@ -1076,6 +1104,11 @@ canvas.addEventListener('click', (e) => {
 
 // ---------------------------------------------------------------- per-frame updates
 const look = new THREE.Vector3(acx, 2, -acy), wantPos = new THREE.Vector3(), wantLook = new THREE.Vector3();
+let logF = 'all', lastLog = null;
+const LOGF = { all: () => true, book: e => e.type === 'booked' || e.type === 'rejected', replan: e => e.type === 'replan',
+  zone: e => e.type === 'zone_on' || e.type === 'zone_off', alert: e => e.type === 'alert' || e.type === 'crashed' };
+document.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { logF = b.dataset.lf; lastLog = null;
+  document.querySelectorAll('[data-lf]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
 let hexClock = -1, lastFeed = null, lastSel = '', lastCounts = '', lastNodes = '', lastFlights = '', lastAlerts = '';
 const labels = $('labels'), tagEls = DR.map(() => { const el = document.createElement('div'); el.className = 'tag'; el.hidden = true; labels.appendChild(el); return el; });
 const placeEls = PLACES.map(p => { const el = document.createElement('div'); el.className = `place ${p.kind}`; el.style.setProperty('--op', placeColor(p)); el.innerHTML = `${p.kind === 'hub' || p.kind === 'hospital' ? `<i>${p.kind === 'hub' ? '\u2b22' : p.kind === 'hospital' ? '\u271a' : ''}</i>` : ''}${esc(p.name)}${p.kind === 'hub' ? `<small>${esc(p.operator)}</small>` : ''}`;
@@ -1134,6 +1167,43 @@ function updateWorld(dt) {
       r.ver = rv; r.line.geometry.setFromPoints(rv.route.map(v3));
       r.line.material = d.kind === 'emergency' ? routeEm : d.kind === 'intruder' ? routeIn : routeFor(d);
       if (d.kind === 'intruder') r.line.computeLineDistances();
+    }
+    r.aline.visible = false;
+    if (show && NOTUBES && d.kind !== 'intruder' && i === selected && flying && rv.route.length > 1) {
+      // thin-line mode: the selected drone's flown part faded, the way ahead in full colour
+      const pts = rv.route.map(v3), here = dr.g.position; let best = Infinity, bk = 1;
+      for (let k = 1; k < pts.length; k++) { segQ.set(pts[k - 1], pts[k]).closestPointToPoint(here, true, nearQ); const dd = nearQ.distanceToSquared(here); if (dd < best) { best = dd; bk = k; } }
+      const q = segQ.set(pts[bk - 1], pts[bk]).closestPointToPoint(here, true, new THREE.Vector3());
+      const mat = d.kind === 'emergency' ? routeEm : routeFor(d);
+      r.line.geometry.setFromPoints([...pts.slice(0, bk), q]); r.line.material = fadedFor('#' + mat.color.getHexString()); r.ver = null;
+      r.aline.geometry.setFromPoints([q, ...pts.slice(bk)]); r.aline.material = mat; r.aline.visible = true;
+    }
+    if (!show || d.kind === 'intruder' || NOTUBES) { r.tube.visible = r.ahead.visible = r.behind.visible = false; }
+    else {
+      r.line.visible = false;
+      const R = rv.route, sig = R.length + ':' + R[0] + ':' + R[R.length - 1];      // live polls resend the same route: keep it
+      if (sig !== r.sig || !r.pts) { r.sig = sig; r.pts = R.map(v3); r.key = ''; }
+      const col = '#' + (d.kind === 'emergency' ? routeEm : routeFor(d)).color.getHexString();
+      const pts = r.pts, here = flying ? dr.g.position : pts[0];
+      // width ~ 0.2 % of the camera distance (thinner than a drone from any height); updated smoothly every frame (cheap: matrices only)
+      const rad = Math.exp(Math.round(Math.log(Math.min(1.2, Math.max(0.1, camera.position.distanceTo(here) * 0.002))) * 16) / 16);
+      if (i === selected && flying && pts.length > 1) {
+        let best = Infinity, bk = 1;
+        for (let k = 1; k < pts.length; k++) {
+          segQ.set(pts[k - 1], pts[k]).closestPointToPoint(here, true, nearQ);
+          const dd = nearQ.distanceToSquared(here); if (dd < best) { best = dd; bk = k; }
+        }
+        const q = segQ.set(pts[bk - 1], pts[bk]).closestPointToPoint(here, true, new THREE.Vector3());
+        const key = `s${sig}|${rad}|${bk}|${Math.round(q.x)},${Math.round(q.y)},${Math.round(q.z)}`;
+        if (key !== r.key) { r.key = key; setTube(r.ahead, [q, ...pts.slice(bk)], rad * 1.6); setTube(r.behind, [...pts.slice(0, bk), q], rad * 0.8); }
+        r.ahead.material = tubeMat(col, 0.95); r.behind.material = tubeMat(col, 0.35);
+        r.ahead.visible = r.behind.visible = true; r.tube.visible = false;
+      } else {
+        const key = `f${sig}|${rad}`;
+        if (key !== r.key) { r.key = key; setTube(r.tube, pts, rad); }
+        r.tube.material = tubeMat(col, 0.7);     // the same whether or not a drone is selected
+        r.tube.visible = true; r.ahead.visible = r.behind.visible = false;
+      }
     }
     const el = tagEls[i];
     const text = guarded ? `${d.id} avoiding a bird` : d.kind === 'emergency' ? 'Emergency' : d.kind === 'intruder' ? 'Intruder, no plan' : tags[d.id] ? `${d.id} ${tags[d.id]}` : i === selected || d.id in tags ? d.id : '';
@@ -1296,6 +1366,16 @@ function updatePanels() {
       const more = e.later >= 1 ? ` <span class="more">+${Math.round(e.later)} s</span>` : '';
       return `<li><time>${fmt(e.t)}</time><span class="${k}">${who}${e.text}${more}</span></li>`; }).join('') : '<li class="empty">Flights are taking off on schedule.</li>';
   }
+  const lg = D.events.filter(e => e.t <= t && e.type !== 'log' && (e.type !== 'alert' || e.risk === 'high') && LOGF[logF](e)).reverse().slice(0, 300);
+  const lkey = logF + lg.length + (lg[0] ? lg[0].t + lg[0].text : '');
+  if (lkey !== lastLog) {                         // the full log of this run, newest first (Log tab)
+    lastLog = lkey;
+    $('log').innerHTML = lg.length ? lg.map(e => {
+      const k = e.type === 'zone_on' || e.type === 'crashed' ? 'k-zone' : e.why === 'emergency' ? 'k-emergency' : e.type === 'alert' || e.type === 'rejected' ? 'k-alert' : '';
+      const who = e.node ? `<span class="who">${nodeName(e.node)}</span>` : '';
+      const more = e.later >= 1 ? ` <span class="more">+${Math.round(e.later)} s</span>` : '';
+      return `<li><time>${fmt(e.t)}</time><span class="${k}">${who}${e.text}${more}</span></li>`; }).join('') : '<li class="empty">Nothing yet.</li>';
+  }
   const nk = NODES.map(n => {
     const mine = LIVE ? liveFlights.filter(f => f.operator === n.id)
       : DR.map((d, i) => [d, i]).filter(([d]) => d.operator === n.id && d.kind !== 'intruder');
@@ -1328,7 +1408,7 @@ function updatePanels() {
   // every flight, in a foldable group per operator; a click selects it and follows it
   const hotSet = hotAt(t), word = ['on pad', 'flying', 'landed', 'crashed', 'cancelled'];
   const rows = DR.map((d, i) => d.id && (LIVE ? st[i] < 2 : true) ? { i, id: d.id, op: d.operator, kind: d.kind, s: st[i], a: hotSet.has(d.id) && st[i] === 1, way: route(d) || kindWord(d), to: d.to, fr: d.from, sub: d.arrival == null ? '' : st[i] === 0 && d.t_dep != null ? `takes off ${fmt(d.t_dep)}` : st[i] === 1 ? `due ${fmt(d.arrival)}` : '' } : null).filter(Boolean);
-  if (LIVE) for (const f of [...liveFlights].reverse()) if (f.status === 'landed' || f.status === 'crashed' || f.status === 'cancelled') rows.push({ gone: true, id: f.id, op: f.operator, kind: f.kind, s: word.indexOf(f.status), a: false, way: `${f.from} \u2192 ${f.to}`, to: f.to, fr: f.from, sub: '' });
+  if (LIVE) for (const f of [...liveFlights].reverse()) if (f.status === 'landed' || f.status === 'crashed' || f.status === 'cancelled') rows.push({ gone: true, id: f.id, op: f.operator, kind: f.kind, s: word.indexOf(f.status), a: false, way: `${f.from} \u2192 ${f.to}`, to: f.to, fr: f.from, sub: f.returned ? `returned to ${f.from}` : f.status === 'cancelled' ? 'cancelled' : '' });
   const keep = rows.filter(x => (fshow === 'all' || (fshow === 'fly' && x.s === 1) || (fshow === 'alert' && x.a) || (fshow === 'done' && x.s >= 2)) && (!ffind || `${x.id} ${x.op} ${x.way}`.toLowerCase().includes(ffind)));
   const fkey = keep.map(x => x.id + x.s + x.a + x.sub).join() + '|' + selId + fshow + ffind;
   if (fkey !== lastFlights) {
@@ -1425,11 +1505,13 @@ function updateInspector() {
   if (selected >= 0 && DR[selected].id !== selId) { drones[selected].sel.visible = false; selected = -1; }      // live: its slot flies another flight now
   const f0 = LIVE ? liveFlights.find(x => x.id === selId) : null, i = selected, d = i >= 0 ? DR[i] : f0 && { id: f0.id, kind: f0.kind, operator: f0.operator, from: f0.from, to: f0.to, t_dep: f0.t_off ?? f0.t_dep, arrival: f0.arrival };
   if (!d) { $('insp').hidden = true; selId = null; return; }
-  const s = i >= 0 ? statusAt(i, t) : ['waiting', 'flying', 'landed', 'crashed', 'cancelled'].indexOf(f0.status), hot = i >= 0 && s === 1 && hotAt(t).has(d.id), al = hot ? alertFor(d.id, t) : null, sev = al ? sevOf(al) : null;
+  // live: a flight that is over keeps its own status (its drone slot reads 'cancelled' once it is free again)
+  const own = f0 ? ['waiting', 'flying', 'landed', 'crashed', 'cancelled'].indexOf(f0.status) : -1;
+  const s = i >= 0 && !(LIVE && own >= 2) ? statusAt(i, t) : own, hot = i >= 0 && s === 1 && hotAt(t).has(d.id), al = hot ? alertFor(d.id, t) : null, sev = al ? sevOf(al) : null;
   const col = opColor(d.operator, d.kind), mine = D.events.filter(e => e.flight === d.id && e.t <= t), guard = i >= 0 && s === 1 && (LIVE ? !!guardSlot[i] : !!D.birds && guardAt(i, t));
   $('insp').style.setProperty('--op', col); $('inDot').style.setProperty('--op', col); $('inId').textContent = nm(d.id);
-  const word = ['On its pad', 'Flying', 'Landed', 'Crashed', 'Cancelled'][s];
-  $('inPill').textContent = sev ? (sev === 'critical' ? 'Critical' : 'Warning') : guard ? 'Avoiding a bird' : word; $('inPill').className = 'pill ' + (sev === 'critical' || s === 3 ? 'danger' : sev || guard ? 'warn' : s === 1 ? 'data' : '');
+  const word = f0 && f0.returned ? 'Returned to base' : f0 && f0.holding && s <= 1 ? (s === 1 ? 'Holding: re-planning' : 'On its pad: re-planning') : f0 && f0.returning && s === 1 ? 'Flying back' :['On its pad', 'Flying', 'Landed', 'Crashed', 'Cancelled'][s];
+  $('inPill').textContent = sev ? (sev === 'critical' ? 'Critical' : 'Warning') : guard ? 'Avoiding a bird' : word; $('inPill').className = 'pill ' + (sev === 'critical' || s === 3 ? 'danger' : sev || guard || (f0 && (f0.returned || f0.returning || f0.holding)) ? 'warn' : s === 1 ? 'data' : '');
   const out = [];
   let prog = s >= 2 ? 1 : 0; const facts = [];
   if (i >= 0 && s === 1) {

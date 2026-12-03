@@ -175,6 +175,46 @@ def test_goal_inside_a_new_zone_returns_to_base():
     assert d.waypoints[-1][:2] == pytest.approx((-15.0, 0.0))
 
 
+def test_book_zone_books_it_and_names_the_flights_to_replan_without_replanning():
+    sky = StrategicPlanner([], B)
+    a = sky.submit(FlightPlan('A', (-15, 0), (15, 0)))
+    sky.submit(FlightPlan('F', (-15, 18), (15, 18)))
+    e4 = ContingencyManager(sky)
+    fids, wait = e4.book_zone(Zone('z', 'Closure', polygon=[(-3, -3), (3, -3), (3, 3), (-3, 3)]), 3.0)
+    assert fids == ['A'] and wait is None and 'zone:z' in sky.zone_keys
+    assert sky.current['A'] is a and not e4.actions                 # nothing re-planned yet
+
+
+def test_a_shadow_decides_without_touching_the_planner_and_commit_books_it_if_it_still_fits():
+    """The live server's background re-planning (scripts/utm_server.py): decide on a shadow(), book with commit()."""
+    sky = StrategicPlanner([], B)
+    a = sky.submit(FlightPlan('A', (-15, 0), (15, 0)))
+    e4 = ContingencyManager(sky)
+    e4.book_zone(Zone('z', 'Closure at the goal', polygon=[(12, -3), (18, -3), (18, 3), (12, 3)]), 5.0)
+    before = {k: list(v) for k, v in sky.ledger.items()}
+    sh = sky.shadow()
+    d = sh.replan('A', (-11.0, 0.0, 2.0), 5.0)
+    assert d.status == 'approved' and d.reason == 'return to base'
+    assert sky.ledger == before and sky.current['A'] is a           # the planner is untouched
+    assert sh._routes is sky._routes and sh._grids is sky._grids    # but the routes it planned are cached here too
+    late = sky.shifted(d, 3.0)                                      # decided at 5 s, booked at 8 s
+    assert late.t_dep == pytest.approx(d.t_dep + 3.0) and late.arrival == pytest.approx(d.arrival + 3.0)
+    assert sky.commit(late, after=8.0 + 2.0, release_from=8.0)
+    assert sky.current['A'] is late and late.reason == 'return to base'
+    assert max(hi for ivs in owned(sky, 'A').values() for _, hi in ivs) == pytest.approx(
+        max(hi for ivs in late.reservation.values() for _, hi in ivs))
+
+
+def test_commit_refuses_a_decision_that_no_longer_fits():
+    sky = StrategicPlanner([], B)
+    sky.submit(FlightPlan('A', (-15, 0), (15, 0)))
+    d = sky.shadow().replan('A', (-11.0, 0.0, 2.0), 5.0)
+    sky._book('B', {k: list(v) for k, v in d.reservation.items()})  # another flight took that air meanwhile
+    before = {k: list(v) for k, v in sky.ledger.items()}
+    assert not sky.commit(d, after=7.0, release_from=5.0)
+    assert sky.ledger == before                                     # nothing changed
+
+
 def test_traffic_alone_never_sends_a_drone_home():
     sky = StrategicPlanner([], B)
     a = sky.submit(FlightPlan('A', (-15, 0), (15, 0)))
