@@ -447,6 +447,9 @@ class SwarmEnv:
         self.min_dist_ever  = self.prev_dist.copy()
 
         self.obs_processor.reset_history()
+        attach = getattr(self.obs_processor.neighbour_source, 'attach', None)
+        if attach is not None:                    # a camera source sees buildings in the way
+            attach(blocked=getattr(self.adapter, 'blocked_by_obstacle', None))
         return self._build_obs(raw)
 
     def _start_detector(self, spawns):

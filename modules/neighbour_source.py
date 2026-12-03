@@ -15,6 +15,14 @@ filtering, top-K selection or the networks.
                               (optionally moved forward with its velocity) until
                               it is too old.
 
+    FusedNeighbourSource    : Remote ID plus the drone's own cameras: a drone that the
+                              cameras track (range, field of view, detection odds,
+                              noise, delay, buildings in the way; the bird camera model
+                              of envs/bird_detector.py pointed at drones) is placed
+                              where the camera says, every other drone where Remote ID
+                              says. Optionally pads Remote ID neighbours closer by
+                              their expected error, so an uncertain drone gets more room.
+
 Planned (see docs/neighbour_information_design.md):
     a Webots source      : the latest message each drone actually received
                            over the Webots Emitter/Receiver radio
@@ -164,6 +172,100 @@ class RemoteIDNeighbourSource:
         return known_pos.astype(out_dtype), self.msg_vel.astype(out_dtype), known
 
 
+class FusedNeighbourSource:
+    """Remote ID + onboard cameras (+ optional padding of Remote ID neighbours).
+
+    remote_id : RemoteIDNeighbourSource settings (rate_hz, pos_noise_m, ...); seed defaults to `seed`;
+                False = no Remote ID at all (the cameras only)
+    camera    : envs/bird_detector.py settings for a camera that tracks DRONES (range_m, fov_deg, p_near,
+                p_far, sigma_m, latency_steps, coast_s, tracker, occlusion, ...); fov_deg defaults to 360
+                (a ring of cameras); None = no camera. 'oracle' mode is refused (an upper bound, not a sensor).
+    pad_m, pad_per_s : a Remote ID neighbour is shown closer by pad_m + pad_per_s * (age of its message, s),
+                at most down to min_gap_m from the observer (direction kept). Camera tracks are not padded.
+
+    For drone i and drone j: if i's camera tracks j, the camera track (position and velocity) is used;
+    otherwise what i heard from j over Remote ID. NOTE on generosity: the camera's tracks are indexed by the
+    true drone (perfect association), as in the bird detector without sharing; a real system would have to
+    match a camera track to a Remote ID identity.
+    The blocked(starts, ends) test for buildings comes from attach() (SwarmEnv calls it every episode).
+    """
+    shared = False
+
+    def __init__(self, dt, remote_id=None, camera=None, pad_m=0.0, pad_per_s=0.0, min_gap_m=0.05, seed=0):
+        from envs import bird_detector as bd                     # envs imports modules, so import late
+        self._bd = bd
+        self.dt, self.seed = float(dt), int(seed)
+        self.rid = (None if remote_id is False
+                    else RemoteIDNeighbourSource(dt, **{'seed': self.seed, **dict(remote_id or {})}))
+        if camera is None:
+            self.cam_cfg = None
+        else:
+            cam = {'fov_deg': 360.0, 'seed': self.seed, **dict(camera), 'enabled': True}
+            self.cam_cfg = bd.validate(cam)
+            if self.cam_cfg['mode'] != 'realistic':
+                raise ValueError("neighbour_source.camera: only mode 'realistic' (oracle is an upper bound)")
+            if self.cam_cfg['share']:
+                raise ValueError("neighbour_source.camera: share is not supported for drones")
+        self.pad_m, self.pad_per_s, self.min_gap_m = float(pad_m), float(pad_per_s), float(min_gap_m)
+        if self.pad_m < 0 or self.pad_per_s < 0 or self.min_gap_m < 0:
+            raise ValueError("neighbour_source: pad_m, pad_per_s and min_gap_m must be >= 0")
+        self.rng = np.random.default_rng([self.seed, 0xCA3])
+        self.blocked = None
+        self.n = None
+        self.from_camera = 0                                     # (i, j) answers taken from the camera
+        self.answers = 0                                         # (i, j) answers given (known)
+
+    def attach(self, blocked=None):
+        self.blocked = blocked
+
+    def reset(self):
+        if self.rid is not None:
+            self.rid.reset()
+        self.n = None
+
+    def _start(self, n, velocities):
+        self.n, self.k = n, 0
+        self.cam = None
+        if self.cam_cfg is not None:
+            v = np.asarray(velocities, dtype=float)[:, :2]
+            sp = np.linalg.norm(v, axis=1, keepdims=True)
+            h = np.where(sp > 1e-9, v / np.maximum(sp, 1e-9), np.array([[1.0, 0.0]]))
+            blocked = self.blocked if self.cam_cfg['occlusion'] else None
+            self.cam = self._bd.BirdDetector(self.cam_cfg, n, n, self.dt, self.rng, headings=h, blocked=blocked)
+
+    def observe(self, positions: np.ndarray, velocities: np.ndarray):
+        positions = np.asarray(positions)
+        n = positions.shape[0]
+        if self.n != n:
+            self._start(n, velocities)
+        if self.rid is not None:
+            pos, vel, known = self.rid.observe(positions, velocities)
+            out_dtype = pos.dtype
+            pos, vel, known = pos.astype(float), vel.astype(float), known.copy()
+        else:
+            out_dtype = np.result_type(positions.dtype, np.float32)
+            pos, vel, known = np.zeros((n, n, 3)), np.zeros((n, n, 3)), np.zeros((n, n), dtype=bool)
+        rid_known = known.copy()
+        if self.rid is not None and (self.pad_m > 0 or self.pad_per_s > 0):
+            age = np.where(rid_known, (self.rid.t - self.rid.dt) - self.rid.msg_t, 0.0)
+            pad = self.pad_m + self.pad_per_s * np.maximum(age, 0.0)
+            rel = pos - np.asarray(positions, dtype=float)[:, None, :]
+            d = np.linalg.norm(rel, axis=2)
+            new_d = np.maximum(d - pad, np.minimum(d, self.min_gap_m))
+            scale = np.where(d > 1e-9, new_d / np.maximum(d, 1e-9), 1.0)
+            pos = np.where(rid_known[..., None], positions[:, None, :] + rel * scale[..., None], pos)
+        if self.cam is not None:
+            c_known, c_pos, c_vel = self.cam.step(self.k, positions, velocities, positions, velocities)
+            c_known = c_known & ~np.eye(n, dtype=bool)
+            pos = np.where(c_known[..., None], c_pos, pos)
+            vel = np.where(c_known[..., None], c_vel, vel)
+            known = known | c_known
+            self.from_camera += int(c_known.sum())
+        self.answers += int(known.sum())
+        self.k += 1
+        return pos.astype(out_dtype), vel.astype(out_dtype), known
+
+
 def make_source(config):
     """observation.neighbour_source from the config: missing or kind 'truth' = the exact truth source;
     kind 'remote_id' = RemoteIDNeighbourSource with the other keys as its settings (the control step
@@ -173,8 +275,10 @@ def make_source(config):
     kind = cfg.pop('kind', 'truth')
     if kind == 'truth':
         return TruthNeighbourSource()
+    dt = float(config['environment'].get('control_timestep', 0.032))
     if kind == 'remote_id':
         cfg.setdefault('seed', 0)
-        dt = float(config['environment'].get('control_timestep', 0.032))
         return RemoteIDNeighbourSource(dt, **cfg)
-    raise ValueError(f"observation.neighbour_source.kind must be 'truth' or 'remote_id', got {kind!r}")
+    if kind == 'fused':
+        return FusedNeighbourSource(dt, **cfg)
+    raise ValueError(f"observation.neighbour_source.kind must be 'truth', 'remote_id' or 'fused', got {kind!r}")

@@ -29,6 +29,11 @@ import time
 CKPT = '../utm-swarm-marl/checkpoints/stage2_r1_crowd_rl_r7v3ft_s0_lab/checkpoint_final.pth'
 CONFIG = 'configs/config_stage2_round7_eval_goalhold.yaml'
 
+REALISTIC = {'rate_hz': 1, 'pos_noise_m': 0.1, 'pos_noise_tau_s': 30, 'vel_noise_ms': 0.05, 'drop_prob': 0.1,
+             'latency_s': 0.2}
+WORST = {'rate_hz': 1, 'pos_noise_m': 0.3, 'pos_noise_tau_s': 30, 'vel_noise_ms': 0.1, 'drop_prob': 0.3,
+         'latency_s': 0.3}
+
 # name -> neighbour_source settings (None = the exact truth source). Every Remote ID condition keeps the
 # last message for at most 3 s.
 CONDITIONS = {
@@ -53,6 +58,14 @@ CONDITIONS = {
     'worst':       {'rate_hz': 1, 'pos_noise_m': 0.3, 'pos_noise_tau_s': 30, 'vel_noise_ms': 0.1,
                     'drop_prob': 0.3, 'latency_s': 0.3},
     'blind':       'blind',                                               # lower bound: sees no other drone
+    # Remote ID + the drone's own cameras (FusedNeighbourSource): the camera model of envs/bird_detector.py
+    # pointed at drones, 8 m range, 360 deg unless said, its default detection odds / noise / delay / tracker
+    'realistic_cam': {'kind': 'fused', 'remote_id': REALISTIC, 'camera': {}},
+    'worst_cam':     {'kind': 'fused', 'remote_id': WORST, 'camera': {}},
+    'worst_cam120':  {'kind': 'fused', 'remote_id': WORST, 'camera': {'fov_deg': 120}},   # one forward camera
+    'worst_pad':     {'kind': 'fused', 'remote_id': WORST, 'pad_m': 0.3, 'pad_per_s': 0.2},  # no camera, padding
+    'worst_cam_pad': {'kind': 'fused', 'remote_id': WORST, 'camera': {}, 'pad_m': 0.3, 'pad_per_s': 0.2},
+    'camera_only':   {'kind': 'fused', 'remote_id': False, 'camera': {}},                 # no Remote ID at all
 }
 STANDARD = ['random', 'headon', 'crossing', 'swap', 'flythrough']
 CROWD = ['headon', 'crossing', 'swap', 'flythrough']
@@ -134,7 +147,8 @@ def main():
                 cmd = [sys.executable, 'eval_suite.py', '--config', args.config, '--policy', 'mappo',
                        '--checkpoint', args.checkpoint, '--scenario', test,
                        '--seeds', *map(str, args.seeds), '--episodes', str(args.episodes),
-                       '--collision-physics', 'off', '--results-root', out, *extra, *ns]
+                       '--collision-physics', 'off', '--out-dir', os.path.join(out, f'mappo_{test}_{c}'),
+                       *extra, *ns]
                 todo.append((c, group, test, cmd, out))
         print(f"{time.strftime('%H:%M:%S')}  {args.name}: {len(todo)} runs, one at a time, low priority", flush=True)
         env = dict(os.environ, PYTHONIOENCODING='utf-8')
