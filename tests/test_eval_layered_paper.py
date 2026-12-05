@@ -321,3 +321,30 @@ def test_short_real_flight_with_the_orca_pilot():
     r = ev.fly(cfg, args, layout, sky, flights, [], [0.0] * len(flights), [1.0] * len(flights), 'e1', 'orca', 20)
     assert r['flights'] == len(flights) and r['arrived'] + r['crashed'] <= len(flights)
     assert r['arrived'] >= 1
+
+
+def test_a_real_flight_records_how_far_each_drone_strays_from_its_booking():
+    from eval_e1_flown import plans
+    from preview_route import load_map
+    from preview_strategic import random_requests
+    from utm.strategic_planner import StrategicPlanner
+    cfg = base_cfg()
+    cfg.pop('scenario_mix', None)
+    cfg['environment']['collision_physics'] = False
+    cfg.setdefault('obstacles', {})['enabled'] = False
+    args = types.SimpleNamespace(map='city', level='medium', seed=20, simulator='pybullet', telemetry=None,
+                                 risk='booking', horizon=20.0, checkpoint=None, extra_time=0.0)
+    layout, bounds = load_map(args)
+    sky = StrategicPlanner(layout, bounds)
+    _, flights = plans(sky, random_requests(np.random.RandomState(20), sky, 3, window=10.0))
+    slow = [1.0] * len(flights)
+    slow[0] = 0.6                                  # one drone flies at 60% speed: it must come out late
+    r = ev.fly(cfg, args, layout, sky, flights, [], [0.0] * len(flights), slow, 'e1', 'simple', 20)
+    c = r['conformance']
+    assert set(c['flights']) == {f['id'] for f in flights}
+    tag = {fid: f['tag'] for fid, f in c['flights'].items()}
+    assert tag[flights[0]['id']] == 'disrupted' and sum(t == 'clean' for t in tag.values()) == len(flights) - 1
+    slowpoke = c['flights'][flights[0]['id']]
+    assert slowpoke['max_late_s'] > 5.0
+    assert all(f['max_late_s'] < slowpoke['max_late_s'] for fid, f in c['flights'].items() if f['tag'] == 'clean')
+    assert c['by_tag']['clean']['xy_m']['p50'] < sky.s.radius     # the simple pilot follows its route

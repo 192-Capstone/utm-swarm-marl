@@ -96,6 +96,7 @@ from preview_strategic import random_requests                      # noqa: E402
 from record_rollout import disable_all_collision_physics           # noqa: E402
 from utm.airspace_zones import Zone, tile_blocks, zone_keys        # noqa: E402
 from utm.conformance import FAILURE_STATES, ConformanceMonitor                     # noqa: E402
+from utm.conformance_log import ConformanceLog                     # noqa: E402
 from utm.contingency import ContingencyManager                     # noqa: E402
 from utm.federation import FederatedUTM                            # noqa: E402
 from utm.demand import DISTRICT_AREA, DemandSettings, generate_demand, map_area   # noqa: E402
@@ -463,6 +464,14 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     if mode == 'fed':                             # each provider: its own Monitor and Responder
         monitor = copy.deepcopy(fed).attach(risk=args.risk, blind_margin=float(getattr(args, 'blind_margin', 0.0) or 0.0))
     feed = FailureFeed(env, tm, ids, failures) if on else None
+    clog = None                                   # how far (s, m) each drone strays from its booking: true positions
+    if monitor is not None:
+        if mode == 'fed':
+            lookup = lambda fid: (monitor.planners[monitor.dir.owner[fid]].current.get(fid)   # noqa: E731
+                                  if fid in monitor.dir.owner else None)                 # its owner's booking
+        else:
+            lookup = lambda fid: sky.current.get(fid)                                        # noqa: E731
+        clog = ConformanceLog(lookup, sky.profile, sky.s.radius)
     full = bool(getattr(args, 'intent_profile', False))   # E2 option D: intent with the climb and landing
     vz_down = float(getattr(args, 'land_vz_max', None) or INTENT_VZ)   # a landing cap, if on, sets the descent
 
@@ -604,6 +613,8 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
                     elif d.status != 'approved':          # refused: it never takes off, the run doesn't wait
                         env.cancel(i)
             utm_check(t, here, paths, acts_e4)
+            if clog is not None:                  # before this tick's re-plans: the booking the drone was flying
+                clog.record(t, {ids[i]: pos[i] for i in air if i < n_f or i in calls})
             if rec is not None:
                 rec.tick(t, monitor, paths)
             apply_acts(acts_e4)
@@ -676,6 +687,9 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
         out['close_pair_warning_s'] = warn
         out['close_pairs'] = detail
         out['alerts_followed_by_close_pass'] = int(sum(hit))
+        tags = {ids[i]: 'disrupted' if late[i] > 0 or slow[i] < 1.0 else 'clean' for i in range(n_f)}
+        tags.update({ids[i]: 'emergency' for i in calls})
+        out['conformance'] = clog.report(tags)
     if mode == 'fed':
         out['federation'] = monitor.stats()
     if rec is not None:
@@ -881,6 +895,15 @@ def main():
                 line += (f"; high-risk alerts {sum(x['high_alerts'] for x in R)} "
                          f"({sum(x['high_alerts_followed'] for x in R)} followed by a close pass), close pairs with a "
                          f"high-risk alert before {len(wh)}/{len(w)}" + (f" (median {np.median(wh):.1f} s)" if wh else ''))
+                for tag in ('clean', 'disrupted'):     # booking conformance: true positions vs the booking
+                    F = [f for x in R for f in x.get('conformance', {}).get('flights', {}).values() if f['tag'] == tag]
+                    if F:
+                        fl_ = np.array([f['final_late_s'] for f in F])
+                        mx = np.array([f['max_xy_m'] for f in F])
+                        line += (f"; {tag} flights {len(F)}: late at the end p50 {np.median(fl_):.1f} s, "
+                                 f"p95 {np.percentile(fl_, 95):.1f} s; farthest from the booked path p50 "
+                                 f"{np.median(mx):.2f} m, p95 {np.percentile(mx, 95):.2f} m, "
+                                 f"ever outside {np.mean([f['outside_share'] > 0 for f in F]):.0%}")
             if args.failures is not None:
                 F = [y for x in R for y in x['failures']]
                 line += (f", failures fired {sum(y['status'] == 'fired' for y in F)}/{len(F)}, "
