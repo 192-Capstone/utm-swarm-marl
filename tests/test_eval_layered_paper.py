@@ -348,3 +348,43 @@ def test_a_real_flight_records_how_far_each_drone_strays_from_its_booking():
     assert slowpoke['max_late_s'] > 5.0
     assert all(f['max_late_s'] < slowpoke['max_late_s'] for fid, f in c['flights'].items() if f['tag'] == 'clean')
     assert c['by_tag']['clean']['xy_m']['p50'] < sky.s.radius     # the simple pilot follows its route
+
+
+def test_classical_speed_sets_the_cruise_speed_of_orca_and_mvp():
+    args = types.SimpleNamespace(orca_config=os.path.join(ROOT, ev.ORCA_CONFIG), mvp_config=None, classical_speed=1.5)
+    orca = ev.classical_pilot(base_cfg(), args, 'orca')
+    mvp = ev.classical_pilot(base_cfg(), args, 'mvp')
+    assert orca.pref_speed == 1.5 and mvp.pref_speed == 1.5
+    assert orca.time_horizon == 4                                 # the tuned block is kept
+    args.classical_speed = None
+    assert ev.classical_pilot(base_cfg(), args, 'orca').pref_speed == 2.0
+
+
+def test_cli_cruise_speed_books_the_same_requests_at_another_speed(monkeypatch, tmp_path, capsys):
+    res = {'flights': 1, 'intruders': 0, 'arrived': 1, 'crashed': 0, 'crashed_all': 0, 'pairs_below_1.4': 0,
+           'pairs_below_1.4_with_intruder': 0, 'min_separation_m': None, 'zone_entries': 0, 'zone_seconds': 0.0,
+           'emergencies': [], 'cancelled': 0, 'returned': 0, 'replans': [], 'e3': {'alerts': 0},
+           'close_pair_warning_s': [], 'close_pair_high_warning_s': [], 'high_alerts': 0, 'high_alerts_followed': 0,
+           'alerts_followed_by_close_pass': 0}
+    seen = []
+    monkeypatch.setattr(ev, 'fly', lambda *a, **k: seen.append((a[3].s.v_cruise, a[4])) or res)
+
+    def run(*extra):
+        seen.clear()
+        monkeypatch.setattr(sys, 'argv', ['x', '--config', CONFIG, '--checkpoint', 'none', '--flights', '6',
+                                          '--seeds', '20', '--pilots', 'learned', '--modes', 'e1',
+                                          '--out', str(tmp_path / 'o.json'), *extra])
+        ev.main()
+        (v, fl), = seen
+        return v, {f['id']: f for f in fl}
+
+    v0, slow = run()
+    v1, fast = run('--cruise-speed', '2.0')
+    assert (v0, v1) == (1.5, 2.0)
+    assert set(slow) == set(fast) and all(slow[k]['start'] == fast[k]['start'] for k in slow)   # same requests
+    k = next(k for k in slow if slow[k]['arrival']['e1'] is not None and fast[k]['arrival']['e1'] is not None)
+    assert fast[k]['arrival']['e1'] - fast[k]['e1'][0] < slow[k]['arrival']['e1'] - slow[k]['e1'][0]   # booked shorter
+    for bad in (('--cruise-speed', '2.5'), ('--classical-speed', '0')):
+        with pytest.raises(SystemExit):
+            run(*bad)
+        assert 'must be in (0, 2]' in capsys.readouterr().err

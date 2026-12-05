@@ -138,6 +138,8 @@ def classical_pilot(cfg, args, pilot):
         if not block:
             raise ValueError(f"{src} has no '{pilot}' block")
         cfg[pilot] = block
+    if getattr(args, 'classical_speed', None) is not None:   # cruise speed (m/s), e.g. the Planner's booked speed
+        cfg[pilot] = {**(cfg.get(pilot) or {}), 'pref_speed': float(args.classical_speed)}
     if pilot == 'orca':
         from baselines.orca import OrcaPolicy
         return OrcaPolicy(cfg)
@@ -752,6 +754,11 @@ def main():
                     help='s between take-offs from one pad without the Planner (default: 5 with hubs, else off)')
     ap.add_argument('--max-delay', type=float, default=None,
                     help="s E1 may hold a flight before refusing it (default: E1's own, 60)")
+    ap.add_argument('--cruise-speed', type=float, default=None,
+                    help="m/s the Planner books flights at (default: E1's own, 1.5); the requests are drawn first, "
+                         "so every speed plans the same requests")
+    ap.add_argument('--classical-speed', type=float, default=None,
+                    help='m/s ORCA / MVP cruise at (their pref_speed; default: the tuned block, 2.0)')
     ap.add_argument('--final-test', action='store_true',
                     help='allow the test seeds 10-19 (the final run, once, on a frozen commit)')
     ap.add_argument('--failures', type=float, default=None, metavar='P',
@@ -768,6 +775,10 @@ def main():
         ap.error('seeds 10-19 are reserved for test runs (the final run: --final-test)')
     if args.final_test:
         print('FINAL TEST RUN on seeds', args.seeds, '- run once, on a frozen commit', flush=True)
+    for k in ('cruise_speed', 'classical_speed'):
+        v = getattr(args, k)
+        if v is not None and not 0.0 < v <= 2.0:
+            ap.error(f"--{k.replace('_', '-')} must be in (0, 2] m/s (the drones' v_max)")
     if args.silent_intruders and not args.neighbour_set:
         ap.error('--silent-intruders needs broadcast neighbour information (--neighbour-set ...)')
     if args.failures is not None:
@@ -806,6 +817,8 @@ def main():
             reqs, demand = hub_requests(seed, layout, bounds, sky, args.flights, args.window, args)
         else:
             reqs = random_requests(np.random.RandomState(seed), sky, args.flights, window=args.window)
+        if getattr(args, 'cruise_speed', None) is not None:
+            sky.s.v_cruise = float(args.cruise_speed)
         decisions, flights = plans(sky, reqs)
         fed = None
         if 'fed' in args.modes:                  # the same requests through the providers: the same approvals
