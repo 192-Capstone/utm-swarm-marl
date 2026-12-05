@@ -9,6 +9,9 @@ The same flights (random routable requests, as in eval_e1_flown.py) are flown in
                e1       departure time and layer as E1 approved them
                e4       as e1, plus E4 (utm/contingency.py) reacting in flight to E3's alerts,
                         intruders and the mid-flight zone: re-planned drones get their new route
+               fed      as e4, but the UTM is --providers service providers sharing an H3 directory
+                        (utm/federation.py): each plans, watches and re-plans its own flights; the
+                        approvals are checked to be the same as e1's before flying
     pilot      learned  the policy as shipped (sees other drones: neighbour observations + LiDAR)
                blind    the same policy, blind to other drones (neighbour slots masked, LiDAR
                         ignores drones): it still flies its route and avoids buildings (caveat:
@@ -94,6 +97,7 @@ from record_rollout import disable_all_collision_physics           # noqa: E402
 from utm.airspace_zones import Zone, tile_blocks, zone_keys        # noqa: E402
 from utm.conformance import FAILURE_STATES, ConformanceMonitor                     # noqa: E402
 from utm.contingency import ContingencyManager                     # noqa: E402
+from utm.federation import FederatedUTM                            # noqa: E402
 from utm.demand import DISTRICT_AREA, DemandSettings, generate_demand, map_area   # noqa: E402
 from utm.intent import INTENT_VZ, predicted_path, profile_intent, route_intent   # noqa: E402
 from utm.strategic_planner import FlightPlan, StrategicPlanner     # noqa: E402
@@ -365,7 +369,8 @@ class FailureFeed:
         return out
 
 
-def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, zone=None, rec=None, zones=None, *, failures=None):
+def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, zone=None, rec=None, zones=None, *, failures=None,
+        fed=None):
     """One run. rec: an optional utm.flight_log.FlightLog that records it for the dashboard (E6).
     zones: [(t, Zone), ...] appearing mid-flight (E6 scenarios); zone (at args.zone_at) is one of them.
     extra: unplanned drones (intruders: id, start, goal, t, route); an entry with 'emergency': True
@@ -373,7 +378,8 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     'priority' (E4 / E1 give it the air it needs) and takes off on the approved route.
     failures: [{'flight': id or index, 't': s, 'type': 'motor' | 'land' | 'comms'}] (D5; None = none, today's
     behaviour exactly; [] = on with nobody failing): mode e1 or e4 and PyBullet only; the UTM then hears the
-    drones only through reports (FailureFeed), E3 detects the failures and, in e4, E4 reacts."""
+    drones only through reports (FailureFeed), E3 detects the failures and, in e4, E4 reacts.
+    fed: a FederatedUTM that has planned the same flights (mode 'fed'); a copy of it monitors and re-plans."""
     zones = list(zones or []) + ([(args.zone_at, zone)] if zone is not None else [])
     on = failures is not None
     plan = 'no_e1' if mode == 'no_e1' else 'e1'
@@ -404,6 +410,8 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     calls = {n_f + k: x for k, x in enumerate(extra) if x.get('emergency')}     # drone index -> emergency
     if calls and mode == 'no_e1':
         raise ValueError('emergency flights need E1 (mode e1 or e4)')
+    if mode == 'fed' and (fed is None or on or rec is not None):
+        raise ValueError('mode fed needs fed= (the federation that planned the flights); no failures, no recording')
     if on:
         if mode not in ('e1', 'e4'):
             raise ValueError('failures need the UTM to hear the drones (mode e1 or e4)')
@@ -447,11 +455,13 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     ids = [f['id'] for f in flights] + [x['id'] for x in extra]
     sky = copy.deepcopy(sky)                      # E4 changes bookings: each run starts fresh
     tm = None                                     # E2: the UTM hears reports, not the truth
-    if mode in ('e1', 'e4') and (on or args.telemetry is not None or args.risk == 'intent'):
+    if mode in ('e1', 'e4', 'fed') and (on or args.telemetry is not None or args.risk == 'intent'):
         tm = TelemetryModel(*(args.telemetry or (0.0, 0.0, 0.0)), seed=9000 + seed)
     monitor = (ConformanceMonitor(sky, risk=args.risk, blind_margin=float(getattr(args, 'blind_margin', 0.0) or 0.0),
                                   **({'failures': True, 'noise_m': tm.noise} if on else {}))
                if mode in ('e1', 'e4') else None)
+    if mode == 'fed':                             # each provider: its own Monitor and Responder
+        monitor = copy.deepcopy(fed).attach(risk=args.risk, blind_margin=float(getattr(args, 'blind_margin', 0.0) or 0.0))
     feed = FailureFeed(env, tm, ids, failures) if on else None
     full = bool(getattr(args, 'intent_profile', False))   # E2 option D: intent with the climb and landing
     vz_down = float(getattr(args, 'land_vz_max', None) or INTENT_VZ)   # a landing cap, if on, sets the descent
@@ -487,7 +497,7 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
              'layer': sky.layer_of(routes[i][1][2]) if len(routes[i]) > 2 else 0} for i in range(n)],
             [z for _, z in zones])
     e4 = (ContingencyManager(sky, monitor, **({'failures': True, 'landing_descent_ms': env.failure_cfg['land_vz']}
-                                               if on else {})) if mode == 'e4' else None)
+                                               if on else {})) if mode == 'e4' else monitor if mode == 'fed' else None)
     zkeys = [set(zone_keys(z, sky.sky, sky.s.n_layers)) for _, z in zones]
     zone_on, entered, inside_s, replans = [False] * len(zones), set(), 0.0, []
 
@@ -666,6 +676,8 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
         out['close_pair_warning_s'] = warn
         out['close_pairs'] = detail
         out['alerts_followed_by_close_pass'] = int(sum(hit))
+    if mode == 'fed':
+        out['federation'] = monitor.stats()
     if rec is not None:
         rec.finish(out, monitor)
     return out
@@ -685,7 +697,9 @@ def main():
     ap.add_argument('--p-slow', type=float, default=0.25)
     ap.add_argument('--slow', type=float, default=0.6, help='speed factor of slow drones')
     ap.add_argument('--intruders', type=int, default=2)
-    ap.add_argument('--modes', nargs='+', default=['no_e1', 'e1'], choices=['no_e1', 'e1', 'e4'])
+    ap.add_argument('--modes', nargs='+', default=['no_e1', 'e1'], choices=['no_e1', 'e1', 'e4', 'fed'])
+    ap.add_argument('--providers', type=int, default=3, help='mode fed: how many service providers')
+    ap.add_argument('--dir-res', type=int, default=12, help='mode fed: H3 resolution of the shared directory')
     ap.add_argument('--zone-at', type=float, default=None,
                     help='a no-fly zone appears at this time (s)')
     ap.add_argument('--zone-place', choices=['busiest', 'random'], default='busiest',
@@ -747,6 +761,8 @@ def main():
             ap.error('--failures P: P must be in [0, 1]')
         if 'no_e1' in args.modes:
             ap.error('--failures needs the UTM to hear the drones: modes e1 / e4 only (drop no_e1)')
+        if 'fed' in args.modes:
+            ap.error('--failures is not federated (drop fed)')
         if args.simulator != 'pybullet':
             ap.error('--failures is PyBullet only (Webots has no set_falling)')
     if args.simulator != 'pybullet' and len(args.seeds) * len(args.modes) * len(args.pilots) > 1:
@@ -777,6 +793,13 @@ def main():
         else:
             reqs = random_requests(np.random.RandomState(seed), sky, args.flights, window=args.window)
         decisions, flights = plans(sky, reqs)
+        fed = None
+        if 'fed' in args.modes:                  # the same requests through the providers: the same approvals
+            fed = FederatedUTM(layout, bounds, n_providers=args.providers, res=args.dir_res, settings=sky.s)
+            for fp, d in zip(reqs, decisions):
+                f = fed.submit(fp)
+                if (f.status, f.t_dep, f.layer, f.waypoints) != (d.status, d.t_dep, d.layer, d.waypoints):
+                    raise RuntimeError(f'federated planning differs from central for {fp.id}')
         rng = np.random.RandomState(5000 + seed)
         late, slow = disruptions(rng, flights, args)
         extra = intruders(rng, sky, args.intruders, args.window)
@@ -815,7 +838,8 @@ def main():
                     r = fly(cfg, args, layout, sky, flights + refused, extra, late + late_r, slow + slow_r, mode,
                             pilot, seed, zone, failures=sched)
                 else:
-                    r = fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, zone, failures=sched)
+                    r = fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, zone, failures=sched,
+                            fed=fed)
                 row[f'{mode}/{pilot}'] = r
                 acts = [y for y in r['replans'] if y['status'] != 'logged']     # D5 handlers' log entries are not re-plans
                 print(f"seed {seed} {mode:5s} {pilot:7s}: arrived {r['arrived']}/{r['flights']}, crashed {r['crashed']} "
@@ -824,7 +848,7 @@ def main():
                       + (f", E3 alerts {r['e3']['alerts']}" if 'e3' in r else '')
                       + (f", zone entries {r['zone_entries']}" if zone is not None else '')
                       + (f", re-plans {sum(x['status'] == 'approved' for x in acts)}/{len(acts)}"
-                         if mode == 'e4' else '')
+                         if mode in ('e4', 'fed') else '')
                       + (f", failures fired {sum(x['status'] == 'fired' for x in r['failures'])}/{len(r['failures'])}, "
                          f"forced down {r['forced_down']}, false alerts {len(r['false_alerts'])}" if sched is not None else '')
                       + f"  ({time.time() - t0:.0f} s)",
@@ -842,11 +866,11 @@ def main():
                     f"({sum(x['pairs_below_1.4_with_intruder'] for x in R)} with an intruder)")
             if args.zone_at is not None:
                 line += f", zone entries {sum(x['zone_entries'] for x in R)} ({sum(x['zone_seconds'] for x in R):.0f} s)"
-            if mode == 'e4':
+            if mode in ('e4', 'fed'):
                 rp = [y for x in R for y in x['replans'] if y['status'] != 'logged']
                 line += (f", re-plans {sum(y['status'] == 'approved' for y in rp)} ok / {len(rp)}, "
                          f"returned to base {sum(x['returned'] for x in R)}, cancelled {sum(x['cancelled'] for x in R)}")
-            if mode in ('e1', 'e4'):
+            if mode in ('e1', 'e4', 'fed'):
                 w = [v for x in R for v in x['close_pair_warning_s']]
                 seen = [v for v in w if v is not None]
                 n_al = sum(x['e3']['alerts'] for x in R)
