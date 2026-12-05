@@ -66,10 +66,12 @@ class RemoteIDNeighbourSource:
         position error : Gauss-Markov per drone, standard deviation pos_noise_m, correlation
                          time pos_noise_tau_s (GPS error drifts slowly; 0 = independent per message)
         velocity error : independent per message, standard deviation vel_noise_ms
-    Each receiver i misses a message with probability drop_prob, and hears nothing from a drone
-    further away than range_m (None = any distance). i keeps the latest message from each j; with
-    dead_reckoning it moves that message forward by its velocity times its age. A message older
-    than max_age_s is forgotten (known = False).
+    Drones listed in `silent` (indices) never broadcast: nobody hears them over Remote ID (an
+    intruder without Remote ID; cameras can still see it). Each receiver i misses a message with
+    probability drop_prob, and hears nothing from a drone further away than range_m (None = any
+    distance). i keeps the latest message from each j; with dead_reckoning it moves that message
+    forward by its velocity times its age. A message older than max_age_s is forgotten (known =
+    False).
 
     A message is labelled with the moment its state was true. A delay that is not a whole number
     of control steps is served by the state one step older (labelled with that state's own time),
@@ -81,7 +83,7 @@ class RemoteIDNeighbourSource:
 
     def __init__(self, dt, rate_hz=1.0, pos_noise_m=0.0, pos_noise_tau_s=0.0, vel_noise_ms=0.0,
                  drop_prob=0.0, latency_s=0.0, range_m=None, max_age_s=3.0, dead_reckoning=True,
-                 seed=None):
+                 seed=None, silent=()):
         if dt <= 0 or rate_hz <= 0:
             raise ValueError('dt and rate_hz must be positive')
         if not 0.0 <= drop_prob < 1.0:
@@ -93,6 +95,9 @@ class RemoteIDNeighbourSource:
         self.range_m = None if range_m is None else float(range_m)
         self.max_age_s, self.dead_reckoning = float(max_age_s), bool(dead_reckoning)
         self.rng = np.random.default_rng(seed)
+        self.silent = sorted({int(j) for j in (silent or ())})
+        if any(j < 0 for j in self.silent):
+            raise ValueError('silent drone indices must be >= 0')
         self.n = None
 
     def reset(self):
@@ -100,6 +105,7 @@ class RemoteIDNeighbourSource:
 
     def _start(self, n):
         self.n, self.t = n, 0.0
+        self.silent_set = {j for j in self.silent if j < n}
         self.msg_pos = np.zeros((n, n, 3))
         self.msg_vel = np.zeros((n, n, 3))
         self.msg_t = np.full((n, n), -np.inf)           # when the state in i's message from j was true
@@ -154,6 +160,8 @@ class RemoteIDNeighbourSource:
                     heard &= self.rng.random(n) >= self.drop_prob
                 if self.range_m is not None:
                     heard &= np.linalg.norm(positions - positions[j], axis=1) <= self.range_m
+                if j in self.silent_set:                      # broadcasts nothing (same draws, so runs stay paired)
+                    heard[:] = False
                 self.msg_pos[heard, j] = mp
                 self.msg_vel[heard, j] = mv
                 self.msg_t[heard, j] = ts

@@ -53,6 +53,15 @@ default (nothing is drawn then). Scored: per failure its fire time, E3's detecti
 the outcome (crashed / forced_down / arrived); false alerts (a failure state on a flight with no
 failure); a forced-down drone has not arrived.
 
+Paper (capacity): --demand hubs draws the requests from utm/demand.py's depot model instead of random_requests:
+--hubs depots of --pads-per-hub pads each and --drops drop points, a share --hub-share flying depot -> drop
+point and the rest back, departures a Poisson process averaging --flights per --window. Deliveries then leave
+from a few places, so traffic is dense around the depots and on the ways out of them (random_requests spreads
+the pads evenly and runs out of room for them at about 45 flights on the city map). Without the Planner nobody
+books the pads, but a depot still launches one drone per pad at a time: --pad-gap s between two take-offs from
+the same pad (default 5 s with hubs, off otherwise). --max-delay: how long E1 may hold a flight on the ground
+before refusing it (E1's default 60 s); every run records the approved flights' mean and p95 delay.
+
 Seeds 10-19 are refused (reserved for test runs).
 """
 
@@ -85,6 +94,7 @@ from record_rollout import disable_all_collision_physics           # noqa: E402
 from utm.airspace_zones import Zone, tile_blocks, zone_keys        # noqa: E402
 from utm.conformance import FAILURE_STATES, ConformanceMonitor                     # noqa: E402
 from utm.contingency import ContingencyManager                     # noqa: E402
+from utm.demand import DISTRICT_AREA, DemandSettings, generate_demand, map_area   # noqa: E402
 from utm.intent import INTENT_VZ, predicted_path, profile_intent, route_intent   # noqa: E402
 from utm.strategic_planner import FlightPlan, StrategicPlanner     # noqa: E402
 from utm.telemetry import TelemetryModel, silent                   # noqa: E402
@@ -108,11 +118,83 @@ class SimplePilot:
         return out
 
 
+ORCA_CONFIG = os.path.join('configs', 'config_stage2_round7_eval_goalhold_orca.yaml')   # B1's tuned ORCA
+PILOTS = ('simple', 'blind', 'learned', 'orca', 'mvp')
+
+
+def classical_pilot(cfg, args, pilot):
+    """ORCA or MVP with its tuned block (the 'orca' / 'mvp' block of --orca-config / --mvp-config) on
+    this run's config: the same observation, sensing and noise as the learned pilot."""
+    cfg = json.loads(json.dumps(cfg))
+    src = args.orca_config if pilot == 'orca' else args.mvp_config
+    if src:
+        with open(src, encoding='utf-8') as f:
+            block = (yaml.safe_load(f) or {}).get(pilot)
+        if not block:
+            raise ValueError(f"{src} has no '{pilot}' block")
+        cfg[pilot] = block
+    if pilot == 'orca':
+        from baselines.orca import OrcaPolicy
+        return OrcaPolicy(cfg)
+    from baselines.mvp import MvpPolicy
+    return MvpPolicy(cfg)
+
+
 def disruptions(rng, flights, args):
     """Per flight: extra take-off delay (s) and speed factor; the same in all four conditions."""
     late = [float(rng.uniform(*args.late)) if rng.uniform() < args.p_late else 0.0 for _ in flights]
     slow = [args.slow if rng.uniform() < args.p_slow else 1.0 for _ in flights]
     return late, slow
+
+
+def hub_requests(seed, layout, bounds, sky, n, window, args):
+    """Depot traffic (utm/demand.py, mode 'hubs'): on average n requests in [0, window) (Poisson), between
+    args.hubs depots of args.pads_per_hub pads and args.drops drop points; a share args.hub_share go
+    depot -> drop point, the rest drop point -> depot. Returns the FlightPlans (sorted by time) and the
+    generator's report (pads placed, requests drawn, ...)."""
+    s = DemandSettings(rate=n * (60.0 / window) * DISTRICT_AREA / map_area(bounds), duration_s=window, mode='hubs',
+                       n_hubs=args.hubs, n_drops=args.drops, pads_per_hub=args.pads_per_hub,
+                       hub_share=args.hub_share)
+    dem = generate_demand(layout, bounds, s, seed=seed, planner_settings=sky.s)
+    return dem.plans, dem.report
+
+
+def pad_spacing(flights, gap):
+    """Without the Planner: a pad launches one drone at a time, each no sooner than gap s after the one
+    before it from that pad (the depot's own rule, no UTM needed). Moves the 'no_e1' departures (and
+    arrivals) later in place; returns how many moved. The E1 plans already keep pads apart (pad holds)."""
+    last, moved = {}, 0
+    for f in sorted(flights, key=lambda f: f['no_e1'][0]):
+        t, wps = f['no_e1']
+        k = (round(float(f['start'][0]), 3), round(float(f['start'][1]), 3))
+        t2 = max(t, last.get(k, -np.inf) + gap)
+        if t2 > t:
+            f['no_e1'] = (t2, wps)
+            f['arrival']['no_e1'] += t2 - t
+            moved += 1
+        last[k] = t2
+    return moved
+
+
+def refused_flights(sky, reqs, decisions):
+    """The flights E1 refused, as no_e1 would fly them (requested time, preferred layer, shortest route):
+    with --no-e1-all the planless runs fly every request, not only the ones E1 approved. A request with no
+    route at all (no_e1 could not fly it either) is left out."""
+    out = []
+    for fp, d in zip(reqs, decisions):
+        if d.status == 'approved':
+            continue
+        try:
+            r = sky.route(fp.start, fp.goal, fp.layer)
+        except Exception:                         # noqa: BLE001  (no route: nobody can fly it)
+            r = None
+        if not r:
+            continue
+        z0, zl = sky.s.start_z, sky.layer_z(fp.layer)
+        naive = [(r[0][0], r[0][1], z0)] + [(x, y, zl) for x, y in r] + [(r[-1][0], r[-1][1], z0)]
+        out.append({'id': fp.id, 'start': fp.start, 'goal': fp.goal, 'no_e1': (fp.t_earliest, naive),
+                    'arrival': {'no_e1': fp.t_earliest + sky.profile(r, fp.layer)[1]}})
+    return out
 
 
 def intruders(rng, sky, n, window):
@@ -310,6 +392,10 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
         cfg['environment']['simulator'] = args.simulator
     if pilot == 'blind':
         cfg.setdefault('lidar', {})['sees_drones'] = False
+    if getattr(args, 'silent_intruders', False) and extra:
+        ns = cfg['observation']['neighbour_source']   # an intruder has no Remote ID (cameras may still see it)
+        quiet = [n_f + k for k, x in enumerate(extra) if not x.get('emergency')]
+        (ns.setdefault('remote_id', {}) if ns.get('kind') == 'fused' else ns)['silent'] = quiet
     dt = cfg['environment'].get('control_timestep', 0.032)
     starts = [f['start'] for f in flights] + [x['start'] for x in extra]
     goals = [f['goal'] for f in flights] + [x['goal'] for x in extra]
@@ -337,6 +423,10 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     disable_all_collision_physics(env, n)
     if pilot == 'simple':
         policy = SimplePilot(v_max=StrategicPlanner([], ((-1, 1), (-1, 1))).s.v_cruise)
+    elif pilot in ('orca', 'mvp'):                # classical baselines: same sensing, same goal-hold
+        policy = classical_pilot(cfg, args, pilot)
+        if goal_hold_enabled(cfg):
+            policy = GoalHoldPolicy(policy, cfg)
     else:
         policy = es.MappoPolicy(cfg, args.checkpoint, torch.device('cpu'), True, blind_neighbors=(pilot == 'blind'))
         policy.restore_normalizer(env)
@@ -612,7 +702,30 @@ def main():
     ap.add_argument('--telemetry', type=float, nargs=3, default=None, metavar=('NOISE_M', 'DELAY_S', 'LOSS'),
                     help='the UTM hears the drones through reports (default: true positions)')
     ap.add_argument('--zone-for', type=float, default=None, help='zone active this many s (default: permanent)')
-    ap.add_argument('--pilots', nargs='+', default=['simple', 'blind', 'learned'], choices=['simple', 'blind', 'learned'])
+    ap.add_argument('--pilots', nargs='+', default=['simple', 'blind', 'learned'], choices=list(PILOTS),
+                    help='orca / mvp: the classical baselines (tuned settings: --orca-config, --mvp-config), '
+                         'with the same goal-hold as the learned pilot')
+    ap.add_argument('--orca-config', default=ORCA_CONFIG, help="a config whose 'orca' block is used by --pilots orca")
+    ap.add_argument('--mvp-config', default=None, help="a config whose 'mvp' block is used by --pilots mvp "
+                                                         "(default: baselines/mvp.py's defaults)")
+    ap.add_argument('--silent-intruders', action='store_true',
+                    help='the intruders broadcast nothing: nobody hears them over Remote ID (needs --neighbour-set); '
+                         'cameras (kind=fused) can still see them')
+    ap.add_argument('--no-e1-all', action='store_true',
+                    help='no_e1 flies every request, also the ones E1 refused (capacity curves: without the '
+                         'Planner nobody turns traffic away); e1 / e4 are unchanged')
+    ap.add_argument('--demand', choices=['random', 'hubs'], default='random',
+                    help='requests: random pads (random_requests) or depot traffic (hub_requests)')
+    ap.add_argument('--hubs', type=int, default=3, help='--demand hubs: depots')
+    ap.add_argument('--pads-per-hub', type=int, default=4, help='--demand hubs: pads per depot')
+    ap.add_argument('--drops', type=int, default=60, help='--demand hubs: drop points')
+    ap.add_argument('--hub-share', type=float, default=0.8, help='--demand hubs: share of flights depot -> drop')
+    ap.add_argument('--pad-gap', type=float, default=None,
+                    help='s between take-offs from one pad without the Planner (default: 5 with hubs, else off)')
+    ap.add_argument('--max-delay', type=float, default=None,
+                    help="s E1 may hold a flight before refusing it (default: E1's own, 60)")
+    ap.add_argument('--final-test', action='store_true',
+                    help='allow the test seeds 10-19 (the final run, once, on a frozen commit)')
     ap.add_argument('--failures', type=float, default=None, metavar='P',
                     help='D5: each approved flight has this probability of one failure (default: none, nothing drawn)')
     ap.add_argument('--failure-types', nargs='+', default=list(FAILURE_TYPES), choices=list(FAILURE_TYPES))
@@ -623,8 +736,12 @@ def main():
                          'setting switches the source to kind=remote_id (the intruders broadcast too)')
     ap.add_argument('--out', default=None)
     args = ap.parse_args()
-    if any(10 <= s <= 19 for s in args.seeds):
-        ap.error('seeds 10-19 are reserved for test runs')
+    if any(10 <= s <= 19 for s in args.seeds) and not args.final_test:
+        ap.error('seeds 10-19 are reserved for test runs (the final run: --final-test)')
+    if args.final_test:
+        print('FINAL TEST RUN on seeds', args.seeds, '- run once, on a frozen commit', flush=True)
+    if args.silent_intruders and not args.neighbour_set:
+        ap.error('--silent-intruders needs broadcast neighbour information (--neighbour-set ...)')
     if args.failures is not None:
         if not 0.0 <= args.failures <= 1.0:
             ap.error('--failures P: P must be in [0, 1]')
@@ -652,11 +769,25 @@ def main():
         args.seed = seed
         layout, bounds = load_map(args)
         sky = StrategicPlanner(layout, bounds)
-        reqs = random_requests(np.random.RandomState(seed), sky, args.flights, window=args.window)
+        if getattr(args, 'max_delay', None) is not None:
+            sky.s.max_delay = float(args.max_delay)
+        demand = None
+        if getattr(args, 'demand', 'random') == 'hubs':
+            reqs, demand = hub_requests(seed, layout, bounds, sky, args.flights, args.window, args)
+        else:
+            reqs = random_requests(np.random.RandomState(seed), sky, args.flights, window=args.window)
         decisions, flights = plans(sky, reqs)
         rng = np.random.RandomState(5000 + seed)
         late, slow = disruptions(rng, flights, args)
         extra = intruders(rng, sky, args.intruders, args.window)
+        refused, late_r, slow_r = [], [], []
+        if getattr(args, 'no_e1_all', False):   # own random stream: the approved flights draw exactly as before
+            refused = refused_flights(sky, reqs, decisions)
+            late_r, slow_r = disruptions(np.random.RandomState(6000 + seed), refused, args)
+        gap = getattr(args, 'pad_gap', None)
+        gap = (5.0 if getattr(args, 'demand', 'random') == 'hubs' else 0.0) if gap is None else gap
+        pads_moved = pad_spacing(flights + refused, gap) if gap > 0 else 0
+        delays = [f['delay'] for f in flights]
         zone, cut = None, 0
         if args.zone_at is not None:
             active = None if args.zone_for is None else [[args.zone_at, args.zone_at + args.zone_for]]
@@ -668,13 +799,23 @@ def main():
                                   [(f['id'], f['e1'][0] + late[i], f['arrival']['e1'] + late[i])
                                    for i, f in enumerate(flights)], args.failures, tuple(args.failure_types))
             sched = [{'flight': d['drone'], 't': d['t'], 'type': d['type']} for d in drawn]
-        row = {'seed': seed, 'approved': len(flights), 'late': sum(x > 0 for x in late),
+        row = {'seed': seed, 'requested': len(reqs), 'approved': len(flights), 'refused_flown': len(refused),
+               'delay_mean': round(float(np.mean(delays)), 2) if delays else None,
+               'delay_p95': round(float(np.percentile(delays, 95)), 2) if delays else None,
+               'pads_moved': pads_moved,
+               **({'demand': {k: demand[k] for k in ('requested', 'kept', 'pads_placed', 'depot_pads')}}
+                  if demand is not None else {}),
+               'late': sum(x > 0 for x in late),
                'slow': sum(x < 1 for x in slow), 'intruders': len(extra), 'zone_cuts': cut,
                **({'failures': sched} if sched is not None else {})}
         for mode in args.modes:
             for pilot in args.pilots:
                 t0 = time.time()
-                r = fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, zone, failures=sched)
+                if mode == 'no_e1' and refused:   # --no-e1-all: without the Planner, every request flies
+                    r = fly(cfg, args, layout, sky, flights + refused, extra, late + late_r, slow + slow_r, mode,
+                            pilot, seed, zone, failures=sched)
+                else:
+                    r = fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, zone, failures=sched)
                 row[f'{mode}/{pilot}'] = r
                 acts = [y for y in r['replans'] if y['status'] != 'logged']     # D5 handlers' log entries are not re-plans
                 print(f"seed {seed} {mode:5s} {pilot:7s}: arrived {r['arrived']}/{r['flights']}, crashed {r['crashed']} "

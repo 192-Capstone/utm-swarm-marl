@@ -66,6 +66,14 @@ CONDITIONS = {
     'worst_pad':     {'kind': 'fused', 'remote_id': WORST, 'pad_m': 0.3, 'pad_per_s': 0.2},  # no camera, padding
     'worst_cam_pad': {'kind': 'fused', 'remote_id': WORST, 'camera': {}, 'pad_m': 0.3, 'pad_per_s': 0.2},
     'camera_only':   {'kind': 'fused', 'remote_id': False, 'camera': {}},                 # no Remote ID at all
+    # Network Remote ID (India's preferred kind, National UTM Policy Framework 2021, 6.2): each drone sends
+    # its state over the mobile network to its UTM service provider, which passes it on. Same message as
+    # REALISTIC, but 1-2 s old on arrival; kept up to 5 s (at 1 Hz and 2 s delay the newest is up to 3 s old).
+    'net1':          {**REALISTIC, 'latency_s': 1.0, 'max_age_s': 5.0},
+    'net2':          {**REALISTIC, 'latency_s': 2.0, 'max_age_s': 5.0},
+    'net2_loss30':   {**REALISTIC, 'latency_s': 2.0, 'max_age_s': 5.0, 'drop_prob': 0.3},  # weak coverage
+    'net2_cam':      {'kind': 'fused', 'remote_id': {**REALISTIC, 'latency_s': 2.0, 'max_age_s': 5.0},
+                      'camera': {}},
 }
 STANDARD = ['random', 'headon', 'crossing', 'swap', 'flythrough']
 CROWD = ['headon', 'crossing', 'swap', 'flythrough']
@@ -126,6 +134,9 @@ def main():
     ap.add_argument('--config', default=CONFIG)
     ap.add_argument('--checkpoint', default=CKPT)
     ap.add_argument('--root', default='eval_results/remote_id')
+    ap.add_argument('--policy', default='mappo', choices=['mappo', 'orca', 'mvp'],
+                    help="the pilot (eval_suite.py --policy); orca / mvp read their tuned block from --config "
+                         "(e.g. configs/config_stage2_round7_eval_goalhold_orca.yaml); use its own --name")
     ap.add_argument('--summary-only', action='store_true')
     args = ap.parse_args()
 
@@ -134,6 +145,8 @@ def main():
         for c in args.conditions:
             ns = []
             if CONDITIONS[c] == 'blind':
+                if args.policy != 'mappo':
+                    ap.error("'blind' masks the learned policy's neighbour slots: --policy mappo only")
                 ns = ['--blind-neighbors']
             else:
                 for k, v in (CONDITIONS[c] or {}).items():
@@ -144,10 +157,10 @@ def main():
                 out = os.path.join(args.root, args.name, c, group)
                 if glob.glob(os.path.join(out, f'*_{test}_*', 'summary.json')):
                     continue
-                cmd = [sys.executable, 'eval_suite.py', '--config', args.config, '--policy', 'mappo',
-                       '--checkpoint', args.checkpoint, '--scenario', test,
+                cmd = [sys.executable, 'eval_suite.py', '--config', args.config, '--policy', args.policy,
+                       *(['--checkpoint', args.checkpoint] if args.policy == 'mappo' else []), '--scenario', test,
                        '--seeds', *map(str, args.seeds), '--episodes', str(args.episodes),
-                       '--collision-physics', 'off', '--out-dir', os.path.join(out, f'mappo_{test}_{c}'),
+                       '--collision-physics', 'off', '--out-dir', os.path.join(out, f'{args.policy}_{test}_{c}'),
                        *extra, *ns]
                 todo.append((c, group, test, cmd, out))
         print(f"{time.strftime('%H:%M:%S')}  {args.name}: {len(todo)} runs, one at a time, low priority", flush=True)
