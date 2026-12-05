@@ -54,13 +54,22 @@ GRID = {
     'rpz': [0.5, 0.7, 1.0],
     'obstacle_rpz': [0.3, 0.45],
 }
+# --grid small (paper time budget): the obstacle settings fixed at the values ORCA's tuning chose
+# (time_horizon_obst 2 s, obstacle_radius 0.45 m), the drone settings tuned: 6 settings
+GRID_SMALL = {
+    'lookahead': [2.0, 4.0],
+    'obstacle_lookahead': [2.0],
+    'rpz': [0.5, 0.7, 1.0],
+    'obstacle_rpz': [0.45],
+}
 
 
-def settings():
+def settings(grid=None):
     """Every grid point as (tag, {key: value}), in a fixed order."""
-    keys = list(GRID)
+    grid = GRID if grid is None else grid
+    keys = list(grid)
     out = []
-    for values in itertools.product(*(GRID[k] for k in keys)):
+    for values in itertools.product(*(grid[k] for k in keys)):
         s = dict(zip(keys, values))
         tag = (f"la{s['lookahead']:g}_lao{s['obstacle_lookahead']:g}"
                f"_rpz{s['rpz']:g}_orpz{s['obstacle_rpz']:g}")
@@ -103,9 +112,9 @@ def score(name):
     return succ, crash, n
 
 
-def ranking(variant, stage):
+def ranking(variant, stage, grid=None):
     rows = []
-    for tag, s in settings():
+    for tag, s in settings(grid):
         r = score(run_name(variant, tag, stage))
         if r is not None:
             rows.append((tag, *r))
@@ -122,25 +131,27 @@ def main():
     ap.add_argument('--shard', type=int, default=0)
     ap.add_argument('--shards', type=int, default=1)
     ap.add_argument('--jobs', type=int, default=2)
+    ap.add_argument('--grid', choices=['full', 'small'], default='full', help='small: 6 settings (see GRID_SMALL)')
     args = ap.parse_args()
     os.chdir(ROOT)
+    grid = GRID_SMALL if args.grid == 'small' else GRID
 
     if args.stage == 'rank':
-        rows = ranking(args.variant, args.of)
-        print(f"{args.variant} {args.of}: {len(rows)} of {len(settings())} settings complete "
+        rows = ranking(args.variant, args.of, grid)
+        print(f"{args.variant} {args.of}: {len(rows)} of {len(settings(grid))} settings complete "
               f"(standard 9 + crowd 4; ties -> fewer crashes; held-out not used)")
         for i, (tag, succ, crash, n) in enumerate(rows, 1):
             print(f"{i:3d}  {tag:24s} success {succ:5d}/{n} = {100 * succ / n:5.1f}%   crashes {crash}")
         return
 
     if args.stage == 'screen':
-        todo = settings()
+        todo = settings(grid)
         groups, episodes = ['standard', 'crowd'], '10'
     else:
-        top = [r[0] for r in ranking(args.variant, 'screen')[:args.top]]
+        top = [r[0] for r in ranking(args.variant, 'screen', grid)[:args.top]]
         if len(top) < args.top:
             sys.exit("the screen isn't complete yet: run --stage rank to see what is missing")
-        todo = [(tag, s) for tag, s in settings() if tag in top]
+        todo = [(tag, s) for tag, s in settings(grid) if tag in top]
         groups, episodes = ['standard', 'crowd', 'heldout'], '20'
 
     mine = todo[args.shard::args.shards]
