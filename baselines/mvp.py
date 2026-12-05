@@ -23,6 +23,18 @@ conflict detection), scaled from aircraft to drones:
 Horizontal resolution only (BlueSky's default RMETHH): heights follow a P-controller towards the
 goal height, and neighbours more than vertical_clearance above or below are ignored.
 
+Resolution 'speed_alt' (urban variant): in constrained (street) airspace, TU Delft's Metropolis II work
+limits tactical resolution to speed and altitude changes (Badea et al., Aerospace 10(5) 423, 2023;
+Veytia et al., JOAS 2024): a drone keeps to its route and never steps sideways into a building. Here:
+the MVP correction of a DRONE conflict keeps only its part along the drone's route direction (the
+direction of its preferred velocity: the route's carrot, or the goal); the sideways part is dropped,
+and the drone does not reverse along its route. When the sideways part dominates (a head-on or near
+head-on, which a speed change cannot solve), the drone whose heading lies in the half-plane
+[0, 180) deg climbs climb_m above its route for climb_hold_s after the last such conflict; of two
+drones meeting head-on exactly one climbs, the other keeps its height (no descent: roofs below)
+and slows to half speed while the conflict lasts, so the climb has time to clear.
+Obstacle points are resolved as in 'horizontal' (obstacles are static, there is no traffic rule).
+
 Obstacles are not part of MVP (aircraft have none). As an extension, like orca.py, each obstacle
 point (LiDAR ring hit, or the true outline with mvp_map) is a static intruder resolved with the same
 formula, full responsibility, its own radius and look-ahead.
@@ -46,6 +58,9 @@ Config (all optional; block 'mvp'):
       k_goal: 1.2               # 1/s, slow down near the goal: min(pref_speed, k_goal * d)
       k_z: 1.0                  # 1/s, height P-controller
       vz_max: 1.0               # m/s
+      resolution: horizontal    # 'horizontal' (BlueSky's default) | 'speed_alt' (urban: route speed + climb)
+      climb_m: 1.0              # speed_alt: m above the route a drone climbs to pass a head-on
+      climb_hold_s: 2.0         # speed_alt: s it stays up after its last head-on conflict
 """
 
 import math
@@ -68,7 +83,11 @@ DEFAULTS = {
     'k_goal': 1.2,
     'k_z': 1.0,
     'vz_max': 1.0,
+    'climb_m': 1.0,
+    'climb_hold_s': 2.0,
 }
+RESOLUTIONS = ('horizontal', 'speed_alt')
+YIELD = 0.5               # speed_alt: the drone that keeps its height in a head-on slows to this share
 MIN_TCPA = 1e-3           # s: |tcpa| floor (BlueSky divides by |tcpa|; aircraft never reach 0)
 
 
@@ -108,11 +127,9 @@ def resolve(drel, vrel, tcpa, rpz, head_on_min=DEFAULTS['head_on_min']):
     return i_h * dcpa / (t * dabs)
 
 
-def mvp_velocity(own_v, pref, intruders, max_speed, head_on_min=DEFAULTS['head_on_min']):
-    """One drone's MVP velocity. intruders: iterable of (drel, vrel, rpz, rpz_resolve, lookahead, share):
-    conflicts are detected with rpz and resolved to rpz_resolve (rpz x margin, as BlueSky does with
-    resofach); share = the drone's part of that conflict's correction. Returns (velocity, conflicts)."""
-    own_v = np.asarray(own_v, dtype=float)
+def correction(intruders, head_on_min=DEFAULTS['head_on_min']):
+    """The summed MVP correction of the conflicts among intruders (iterable of (drel, vrel, rpz,
+    rpz_resolve, lookahead, share)) and how many there are. The new velocity is own velocity minus it."""
     dv = np.zeros(2)
     n = 0
     for drel, vrel, rpz, rpz_res, look, share in intruders:
@@ -120,6 +137,27 @@ def mvp_velocity(own_v, pref, intruders, max_speed, head_on_min=DEFAULTS['head_o
         if conflict:
             dv += share * resolve(drel, vrel, tcpa, rpz_res, head_on_min)
             n += 1
+    return dv, n
+
+
+def along_route(dv, u):
+    """speed_alt: (the part of correction dv along the unit route direction u, the sideways part)."""
+    along = float(dv @ u) * u
+    return along, dv - along
+
+
+def climbs(u):
+    """speed_alt: True if a drone heading along u is the one that climbs in a head-on: its heading
+    lies in [0, 180) deg, so of two opposite headings exactly one does."""
+    return bool(u[1] > 0.0 or (u[1] == 0.0 and u[0] > 0.0))
+
+
+def mvp_velocity(own_v, pref, intruders, max_speed, head_on_min=DEFAULTS['head_on_min']):
+    """One drone's MVP velocity. intruders: iterable of (drel, vrel, rpz, rpz_resolve, lookahead, share):
+    conflicts are detected with rpz and resolved to rpz_resolve (rpz x margin, as BlueSky does with
+    resofach); share = the drone's part of that conflict's correction. Returns (velocity, conflicts)."""
+    own_v = np.asarray(own_v, dtype=float)
+    dv, n = correction(intruders, head_on_min)
     v = own_v - dv if n else np.asarray(pref, dtype=float)
     speed = float(np.linalg.norm(v))
     if speed > max_speed:
@@ -134,6 +172,9 @@ class MvpPolicy(OrcaPolicy):
 
     def __init__(self, config, use_map=False):
         block = dict(config.get('mvp') or {})
+        self.resolution = str(block.pop('resolution', 'horizontal'))
+        if self.resolution not in RESOLUTIONS:
+            raise ValueError(f"mvp.resolution must be one of {RESOLUTIONS}")
         unknown = set(block) - set(DEFAULTS)
         if unknown:
             raise ValueError(f"mvp has unknown settings: {sorted(unknown)}")
@@ -147,6 +188,8 @@ class MvpPolicy(OrcaPolicy):
             raise ValueError("mvp.rpz and mvp.obstacle_rpz must be positive, mvp.margin >= 1")
         if self.lookahead <= 0 or self.obstacle_lookahead <= 0:
             raise ValueError("mvp look-ahead times must be positive")
+        if self.climb_m < 0 or self.climb_hold_s < 0:
+            raise ValueError("mvp.climb_m and mvp.climb_hold_s must not be negative")
         if not 0.0 < self.responsibility <= 1.0:
             raise ValueError("mvp.responsibility must be in (0, 1]")
         schema = config['observation'].get('schema', 'v1')
@@ -157,6 +200,9 @@ class MvpPolicy(OrcaPolicy):
         self.obstacle_radius = self.obstacle_rpz           # name ORCA's map sensing uses (height filter)
         self._yaw = {}
         self.conflicts = 0                                 # conflicts resolved, summed over drones and steps
+        self.climbs = 0                                    # speed_alt: head-on conflicts passed by climbing
+        self._t = 0.0                                      # s since the first act()
+        self._up_until = {}                                # speed_alt: drone -> time its climb ends
 
     def act(self, obs, env, n_agents):
         goal_vec, goal_dist, vel, pos, ring, nb_pos, nb_vel, empty = self._sense(obs, env)
@@ -173,22 +219,63 @@ class MvpPolicy(OrcaPolicy):
                 pref = np.zeros(2)
             own_v = vel[i, :2]
 
-            intruders = []
+            drones, obstacles = [], []
             for k in range(nb_pos.shape[1] if nb_pos.ndim == 3 else 0):
                 if empty[i, k] or abs(nb_pos[i, k, 2]) > self.vertical_clearance:
                     continue
                 # neighbour slots hold neighbour - own, so the relative velocity is the slot itself
-                intruders.append((nb_pos[i, k, :2], nb_vel[i, k, :2], self.rpz, self.rpz * self.margin,
-                                  self.lookahead, self.responsibility))
+                drones.append((nb_pos[i, k, :2], nb_vel[i, k, :2], self.rpz, self.rpz * self.margin,
+                               self.lookahead, self.responsibility))
             pts = (self._map_points(pos[i], layout) if self.use_map
                    else self._ring_points(i, ring[i], goal_vec[i], env.lidar_range))
             for p in pts:
                 if p @ p <= self.obstacle_dist ** 2:       # static: relative velocity = -own velocity
-                    intruders.append((p, -own_v, self.obstacle_rpz, self.obstacle_rpz * self.margin,
+                    obstacles.append((p, -own_v, self.obstacle_rpz, self.obstacle_rpz * self.margin,
                                       self.obstacle_lookahead, 1.0))
 
-            v, n = mvp_velocity(own_v, pref, intruders, self.pref_speed, head_on_min=self.head_on_min)
+            climb = 0.0
+            if self.resolution == 'speed_alt':
+                v, n = self._speed_alt(i, own_v, pref, gh, gh_len, drones, obstacles)
+                if self._t < self._up_until.get(i, -np.inf):
+                    climb = self.climb_m
+            else:
+                v, n = mvp_velocity(own_v, pref, drones + obstacles, self.pref_speed, head_on_min=self.head_on_min)
             self.conflicts += n
-            vz = float(np.clip(self.k_z * goal_vec[i, 2], -self.vz_max, self.vz_max))
+            vz = float(np.clip(self.k_z * (goal_vec[i, 2] + climb), -self.vz_max, self.vz_max))
             out[f'drone_{i}'] = [float(v[0]), float(v[1]), vz, 0.0]
+        self._t += self.dt
         return out
+
+    def _speed_alt(self, i, own_v, pref, gh, gh_len, drones, obstacles):
+        """speed_alt: drone conflicts change only the speed along the route (and may start a climb);
+        obstacle conflicts are resolved as usual. Returns (velocity, conflicts)."""
+        dv_d, n_d = correction(drones, self.head_on_min)
+        dv_o, n_o = correction(obstacles, self.head_on_min)
+        if not n_d + n_o:
+            v = np.asarray(pref, dtype=float)
+        else:
+            if gh_len > 1e-6:
+                u = gh / gh_len
+            else:
+                sp = float(np.linalg.norm(own_v))
+                u = own_v / sp if sp > 1e-6 else np.array([1.0, 0.0])
+            own_v = np.asarray(own_v, dtype=float)
+            # with an obstacle in the way it steers around it as usual; otherwise it keeps to its route
+            v = own_v - dv_o if n_o else float(own_v @ u) * u
+            if n_d:
+                along, side = along_route(dv_d, u)
+                v = v - along
+                if float(np.linalg.norm(side)) > float(np.linalg.norm(along)):     # head-on: speed can't solve it
+                    if climbs(u):
+                        if self._t >= self._up_until.get(i, -np.inf):
+                            self.climbs += 1
+                        self._up_until[i] = self._t + self.climb_hold_s
+                    else:                                  # the other one climbs: give it time
+                        v = v - YIELD * float(v @ u) * u
+                back = float(v @ u)
+                if back < 0.0:                             # never reverse along the route
+                    v = v - back * u
+        speed = float(np.linalg.norm(v))
+        if speed > self.pref_speed:
+            v = v * (self.pref_speed / speed)
+        return v, n_d + n_o

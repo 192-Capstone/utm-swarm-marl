@@ -18,6 +18,9 @@ The policy (real observation layout, scripted MockAdapter, no noise):
   F. Alone, it flies straight at the goal at pref_speed (no conflict, no correction).
   G. Two drones head-on through SwarmEnv: they avoid each other using only the neighbour slots.
   H. MVP-map flies around a pillar (obstacle points as static intruders) without touching it.
+  I. resolution 'speed_alt' (urban variant): drone conflicts only change the speed along the route or
+     make one drone climb; head-on and crossing pairs keep to their lines (an even 90 deg crossing
+     also ends in a climb) and stay apart.
 
 Run with:
     python -m pytest tests/test_mvp.py -q
@@ -35,7 +38,7 @@ import yaml
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, ROOT)
 
-from baselines.mvp import DEFAULTS, MvpPolicy, detect, mvp_velocity, resolve  # noqa: E402
+from baselines.mvp import DEFAULTS, MvpPolicy, along_route, climbs, detect, mvp_velocity, resolve  # noqa: E402
 from envs.scenario_manager import DRONE_RADIUS                                  # noqa: E402
 from envs.swarm_env import SwarmEnv                                             # noqa: E402
 from tests.test_env_validation import MockAdapter                               # noqa: E402
@@ -213,4 +216,55 @@ def test_mvp_map_flies_around_a_pillar():
         if done:
             break
     assert gap > DRONE_RADIUS, f'touched the pillar (gap {gap:.3f} m)'
+    assert info['reason'] == 'success', info['reason']
+
+
+# ---------------------------------------------------------------------------------------------- I
+def test_speed_alt_parts_and_who_climbs():
+    rng = np.random.default_rng(0)
+    for _ in range(50):
+        dv = rng.normal(size=2)
+        a = rng.uniform(-math.pi, math.pi)
+        u = np.array([math.cos(a), math.sin(a)])
+        along, side = along_route(dv, u)
+        assert np.allclose(along + side, dv) and abs(side @ u) < 1e-9
+        assert climbs(u) != climbs(-u)                    # of two opposite headings exactly one climbs
+    with pytest.raises(ValueError, match='resolution'):
+        MvpPolicy(config(resolution='sideways'))
+    with pytest.raises(ValueError, match='climb'):
+        MvpPolicy(config(resolution='speed_alt', climb_m=-1.0))
+    assert MvpPolicy(config()).resolution == 'horizontal'
+
+
+def fly_pair(starts, goals, **mvp):
+    cfg = config(n_agents=2, resolution='speed_alt', **mvp)
+    env = SwarmEnv(cfg, adapter=MockAdapter(2))
+    obs = env.start_episode({f'drone_{i}': s for i, s in enumerate(starts)},
+                            {f'drone_{i}': g for i, g in enumerate(goals)}, obstacles=[])
+    policy = MvpPolicy(cfg)
+    closest, info, track = np.inf, {}, []
+    for _ in range(1200):
+        obs, _, done, info = env.step(policy.act(obs, env, 2))
+        closest = min(closest, info['min_inter_drone_distance'])
+        track.append(env.adapter.get_positions()[:2].copy())
+        if done:
+            break
+    return policy, closest, info, np.asarray(track)
+
+
+def test_speed_alt_head_on_one_climbs_nobody_steps_sideways():
+    policy, closest, info, track = fly_pair([[-3.0, 0.0, 2.0], [3.0, 0.0, 2.0]], [[3.0, 0.0, 2.0], [-3.0, 0.0, 2.0]])
+    assert policy.climbs >= 1
+    assert np.abs(track[:, :, 1]).max() < 0.05, 'stepped sideways off its line'
+    up = track[:, :, 2].max(axis=0) - 2.0
+    assert (up > 0.5).sum() == 1, f'exactly one climbs (rose {up})'
+    assert closest >= 0.45, f'closest approach {closest:.3f} m'
+    assert info['reason'] == 'success', info['reason']
+
+
+def test_speed_alt_crossing_keeps_both_on_their_lines():
+    policy, closest, info, track = fly_pair([[-3.0, 0.0, 2.0], [0.0, -3.2, 2.0]], [[3.0, 0.0, 2.0], [0.0, 2.8, 2.0]])
+    assert policy.conflicts > 0
+    assert np.abs(track[:, 0, 1]).max() < 0.05 and np.abs(track[:, 1, 0]).max() < 0.05, 'left its line'
+    assert closest >= 0.45, f'closest approach {closest:.3f} m'
     assert info['reason'] == 'success', info['reason']
