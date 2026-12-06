@@ -77,13 +77,20 @@ class RemoteIDNeighbourSource:
     of control steps is served by the state one step older (labelled with that state's own time),
     and at the start of an episode nothing delayed has arrived yet.
 
+    warm_start: the drones were already where the episode starts them (on their pads or hovering)
+    and broadcasting before it began, so every receiver already holds each drone's last pre-start
+    message (its start state, sent at its last broadcast before t = 0, delay applied), and a
+    delayed message due in the first latency_s seconds carries the start state. Without it each
+    drone starts knowing nothing about the others for its first period + latency_s seconds, which
+    an encounter a few seconds after take-off turns into a blind start.
+
     rate_hz >= 1 / dt with no noise, loss, delay or range reproduces the truth source exactly.
     """
     shared = False
 
     def __init__(self, dt, rate_hz=1.0, pos_noise_m=0.0, pos_noise_tau_s=0.0, vel_noise_ms=0.0,
                  drop_prob=0.0, latency_s=0.0, range_m=None, max_age_s=3.0, dead_reckoning=True,
-                 seed=None, silent=()):
+                 seed=None, silent=(), warm_start=False):
         if dt <= 0 or rate_hz <= 0:
             raise ValueError('dt and rate_hz must be positive')
         if not 0.0 <= drop_prob < 1.0:
@@ -95,6 +102,7 @@ class RemoteIDNeighbourSource:
         self.range_m = None if range_m is None else float(range_m)
         self.max_age_s, self.dead_reckoning = float(max_age_s), bool(dead_reckoning)
         self.rng = np.random.default_rng(seed)
+        self.warm_start = bool(warm_start)
         self.silent = sorted({int(j) for j in (silent or ())})
         if any(j < 0 for j in self.silent):
             raise ValueError('silent drone indices must be >= 0')
@@ -103,7 +111,7 @@ class RemoteIDNeighbourSource:
     def reset(self):
         self.n = None
 
-    def _start(self, n):
+    def _start(self, n, positions=None, velocities=None):
         self.n, self.t = n, 0.0
         self.silent_set = {j for j in self.silent if j < n}
         self.msg_pos = np.zeros((n, n, 3))
@@ -113,6 +121,17 @@ class RemoteIDNeighbourSource:
         self.next_tx = self.rng.uniform(0.0, self.period, n)
         self.bias = self.rng.normal(0.0, self.pos_noise_m, (n, 3)) if self.pos_noise_m > 0 else np.zeros((n, 3))
         self.history = []                                # (t, positions, velocities), for the delay
+        if self.warm_start and positions is not None:
+            # the start state held for all time before t = 0 (label -inf: answered as "true at the asked time")
+            self.history.append((-np.inf, positions.copy(), velocities.copy()))
+            last_tx = self.next_tx - self.period             # each drone's last broadcast before the start
+            for j in range(n):
+                if j in self.silent_set:
+                    continue
+                self.msg_pos[:, j] = positions[j] + self.bias[j]
+                self.msg_vel[:, j] = velocities[j]
+                self.msg_t[:, j] = last_tx[j] - self.latency_s
+            np.fill_diagonal(self.msg_t, -np.inf)
 
     def _state_at(self, t, positions, velocities):
         """The newest true state at or before time t, with the moment it was true: (ts, pos, vel), or
@@ -120,6 +139,8 @@ class RemoteIDNeighbourSource:
         if self.latency_s <= 0:
             return t, positions, velocities
         ts, p, v = self.history[0]
+        if ts == -np.inf:                                    # warm start: the start state, true at time t
+            return t, p, v
         return (ts, p, v) if ts <= t + 1e-9 else None
 
     def observe(self, positions: np.ndarray, velocities: np.ndarray):
@@ -133,7 +154,7 @@ class RemoteIDNeighbourSource:
                              f'and {velocities.shape}')
         n = positions.shape[0]
         if self.n != n:
-            self._start(n)
+            self._start(n, positions, velocities)
         t = self.t
         if self.latency_s > 0:
             self.history.append((t, positions.copy(), velocities.copy()))

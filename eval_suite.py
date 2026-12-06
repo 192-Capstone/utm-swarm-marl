@@ -798,6 +798,18 @@ def print_summary(s, tag):
         print(f"PyBullet contact rate    {s['physical_contact_rate']:.3f}  [95% CI {lo:.3f}-{hi:.3f}]")
 
 
+def scaled_scenario(name, rng, n_agents, scale):
+    """scenarios.GENERATORS[name] with its default settings (the same random draws as the standard
+    test), every spawn and goal moved away from the spawns' horizontal centre by `scale`. Heights kept."""
+    if scale <= 0:
+        raise ValueError("--scenario-scale must be > 0")
+    spawns, goals = scenarios.GENERATORS[name](rng, n_agents)
+    c = np.mean([s[:2] for s in spawns.values()], axis=0)
+    def stretch(p):
+        return [float(c[0] + scale * (p[0] - c[0])), float(c[1] + scale * (p[1] - c[1])), float(p[2])]
+    return {k: stretch(v) for k, v in spawns.items()}, {k: stretch(v) for k, v in goals.items()}
+
+
 def main():
     ap = argparse.ArgumentParser(description="Stage-1 evaluation suite v1 (evaluation only)")
     ap.add_argument("--config", required=True)
@@ -824,6 +836,10 @@ def main():
     ap.add_argument("--goal-dist-min", type=float, default=None,
                     help="min start-goal distance for --goal-dist (default: half of it)")
     ap.add_argument("--n-agents", type=int, default=None, help="zero-shot agent-count override")
+    ap.add_argument("--scenario-scale", type=float, default=1.0,
+                    help="crossing / swap / headon / flythrough: stretch every spawn and goal away from the "
+                         "spawns' centre by this factor (same random draws, so the same encounter, met later "
+                         "and at cruise speed). 1 = the standard tests")
     ap.add_argument("--no-obstacles", action="store_true",
                     help="no static obstacles: crowd / pure deconfliction tests, e.g. --scenario headon "
                          "--n-agents 8 --no-obstacles (the multi-drone tests otherwise place obstacles "
@@ -1117,6 +1133,9 @@ def main():
                 obs = setup_heldout_test(env, rng, args.scenario)
             elif obstacle_test:
                 obs = setup_obstacle_test(env, rng, args.scenario)
+            elif args.scenario_scale != 1.0 and args.scenario in scenarios.GENERATORS:
+                spawns, goals = scaled_scenario(args.scenario, rng, n_agents, args.scenario_scale)
+                obs = _apply_scenario(env, spawns, goals, n_agents, rng=rng)
             elif args.scenario == "crossing":
                 obs = setup_crossing_scenario(env, rng, n_agents)
             elif args.scenario == "swap":

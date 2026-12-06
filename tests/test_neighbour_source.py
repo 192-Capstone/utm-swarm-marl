@@ -151,3 +151,55 @@ def test_make_source():
         make_source({'observation': {'neighbour_source': {'kind': 'radar'}}, 'environment': {}})
     with pytest.raises(ValueError):
         RemoteIDNeighbourSource(DT, drop_prob=1.0)
+
+
+def hover(n=3):
+    """n drones 10 m apart, at rest: where an episode starts them."""
+    pos = np.array([[10.0 * k, 0.0, 5.0] for k in range(n)])
+    return pos, np.zeros((n, 3))
+
+
+def test_warm_start_knows_everyone_from_the_first_step_even_with_a_delay():
+    for lat in (0.0, 2.0):
+        cold = RemoteIDNeighbourSource(DT, rate_hz=1.0, latency_s=lat, max_age_s=5.0, seed=3)
+        warm = RemoteIDNeighbourSource(DT, rate_hz=1.0, latency_s=lat, max_age_s=5.0, seed=3, warm_start=True)
+        pos, vel = hover()
+        _, _, ck = cold.observe(pos, vel)
+        kp, kv, wk = warm.observe(pos, vel)
+        assert ck.sum() <= 4 if lat == 0 else ck.sum() == 0
+        assert wk.sum() == 6 and not wk.diagonal().any()
+        assert np.allclose(kp[0, 1], pos[1]) and np.allclose(kv[0, 1], 0.0)
+
+
+def take_off(n, s):
+    """At rest on the start line for step 0, then flying +x at 1 m/s (pos = start + t)."""
+    t = s * DT
+    pos, _ = hover(n)
+    if s == 0:
+        return pos, np.zeros((n, 3))
+    return pos + [t, 0.0, 0.0], np.tile([1.0, 0.0, 0.0], (n, 1))
+
+
+def test_warm_start_delayed_messages_carry_the_start_state_until_real_ones_arrive():
+    warm = RemoteIDNeighbourSource(DT, rate_hz=1.0, latency_s=2.0, max_age_s=5.0, seed=4, warm_start=True)
+    start, _ = hover()
+    for s in range(int(1.9 / DT)):
+        kp, kv, known = warm.observe(*take_off(3, s))
+        assert known[0, 1]                         # never deaf
+        assert abs(kp[0, 1, 0] - start[1, 0]) < 1e-9 and np.allclose(kv[0, 1], 0.0)   # the start state, 2 s old
+    for s in range(int(1.9 / DT), int(4.5 / DT)):
+        kp, _, known = warm.observe(*take_off(3, s))
+    true_now, _ = take_off(3, int(4.5 / DT) - 1)
+    assert known[0, 1] and abs(kp[0, 1, 0] - true_now[1, 0]) < 1e-6   # real messages now, dead reckoned
+
+
+def test_warm_start_respects_silent_drones_and_off_keeps_the_old_behaviour():
+    warm = RemoteIDNeighbourSource(DT, rate_hz=1.0, seed=5, warm_start=True, silent=[2])
+    _, _, known = warm.observe(*hover())
+    assert not known[:, 2].any() and known[0, 1] and known[2, 0]
+    a = RemoteIDNeighbourSource(DT, rate_hz=1.0, latency_s=0.2, seed=6)
+    b = RemoteIDNeighbourSource(DT, rate_hz=1.0, latency_s=0.2, seed=6, warm_start=False)
+    for s in range(60):
+        pa, va, ka = a.observe(*line(t=s * DT))
+        pb, vb, kb = b.observe(*line(t=s * DT))
+        assert np.array_equal(ka, kb) and np.array_equal(pa, pb)

@@ -74,6 +74,14 @@ CONDITIONS = {
     'net2_loss30':   {**REALISTIC, 'latency_s': 2.0, 'max_age_s': 5.0, 'drop_prob': 0.3},  # weak coverage
     'net2_cam':      {'kind': 'fused', 'remote_id': {**REALISTIC, 'latency_s': 2.0, 'max_age_s': 5.0},
                       'camera': {}},
+    # the same, but the drones were broadcasting before the episode began (warm_start): nobody starts
+    # deaf, so an encounter soon after take-off is not a blind start
+    'realistic_w':   {**REALISTIC, 'warm_start': True},
+    'net1_w':        {**REALISTIC, 'latency_s': 1.0, 'max_age_s': 5.0, 'warm_start': True},
+    'net2_w':        {**REALISTIC, 'latency_s': 2.0, 'max_age_s': 5.0, 'warm_start': True},
+    'net2_loss30_w': {**REALISTIC, 'latency_s': 2.0, 'max_age_s': 5.0, 'drop_prob': 0.3, 'warm_start': True},
+    'net2_cam_w':    {'kind': 'fused', 'remote_id': {**REALISTIC, 'latency_s': 2.0, 'max_age_s': 5.0,
+                                                     'warm_start': True}, 'camera': {}},
 }
 STANDARD = ['random', 'headon', 'crossing', 'swap', 'flythrough']
 CROWD = ['headon', 'crossing', 'swap', 'flythrough']
@@ -129,6 +137,10 @@ def main():
     ap.add_argument('--conditions', nargs='+', default=list(CONDITIONS), choices=list(CONDITIONS))
     ap.add_argument('--groups', nargs='+', default=['standard', 'crowd'], choices=GROUPS)
     ap.add_argument('--tests', nargs='+', default=None, help='only these tests (e.g. headon swap)')
+    ap.add_argument('--scenario-scale', type=float, default=1.0,
+                    help='crowd groups: stretch the encounter by this factor (eval_suite --scenario-scale), so '
+                         'drones meet later and at cruise speed; use its own --name')
+    ap.add_argument('--max-steps', type=int, default=None, help='eval_suite --max-steps (longer for a stretched test)')
     ap.add_argument('--seeds', type=int, nargs='+', default=[20, 21, 22, 23, 24], help='default: validation seeds')
     ap.add_argument('--episodes', type=int, default=20, help='episodes PER seed')
     ap.add_argument('--config', default=CONFIG)
@@ -154,6 +166,10 @@ def main():
             for group, test, extra in jobs(args.groups):
                 if args.tests and test not in args.tests:
                     continue
+                if group.startswith('crowd') and args.scenario_scale != 1.0:
+                    extra = [*extra, '--scenario-scale', str(args.scenario_scale)]
+                if args.max_steps is not None:
+                    extra = [*extra, '--max-steps', str(args.max_steps)]
                 out = os.path.join(args.root, args.name, c, group)
                 if glob.glob(os.path.join(out, f'*_{test}_*', 'summary.json')):
                     continue
