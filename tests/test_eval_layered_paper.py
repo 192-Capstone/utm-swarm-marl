@@ -388,3 +388,36 @@ def test_cli_cruise_speed_books_the_same_requests_at_another_speed(monkeypatch, 
         with pytest.raises(SystemExit):
             run(*bad)
         assert 'must be in (0, 2]' in capsys.readouterr().err
+
+
+def test_cli_separation_widens_the_booking_radius_and_the_planner_holds_more(monkeypatch, tmp_path, capsys):
+    res = {'flights': 1, 'intruders': 0, 'arrived': 1, 'crashed': 0, 'crashed_all': 0, 'pairs_below_1.4': 0,
+           'pairs_below_1.4_with_intruder': 0, 'min_separation_m': None, 'zone_entries': 0, 'zone_seconds': 0.0,
+           'emergencies': [], 'cancelled': 0, 'returned': 0, 'replans': [], 'e3': {'alerts': 0},
+           'close_pair_warning_s': [], 'close_pair_high_warning_s': [], 'high_alerts': 0, 'high_alerts_followed': 0,
+           'alerts_followed_by_close_pass': 0}
+    seen = []
+    monkeypatch.setattr(ev, 'fly', lambda *a, **k: seen.append((a[3].s.radius, a[4])) or res)
+
+    def run(*extra):
+        seen.clear()
+        monkeypatch.setattr(sys, 'argv', ['x', '--config', CONFIG, '--checkpoint', 'none', '--flights', '12',
+                                          '--window', '20', '--seeds', '20', '--pilots', 'learned', '--modes', 'e1',
+                                          '--out', str(tmp_path / 'o.json'), *extra])
+        ev.main()
+        (r, fl), = seen
+        return r, {f['id']: f for f in fl}
+
+    r0, near = run()
+    r1, same = run('--separation', '2')
+    r2, far = run('--separation', '6')
+    assert r0 == r1 == pytest.approx(2.1) and r2 == pytest.approx(4.1)        # 6 / 2 + the 1.1 m tracking margin
+    assert near.keys() == same.keys() and all(near[k]['e1'] == same[k]['e1'] for k in near)   # 2 m = the default
+    both = near.keys() & far.keys()          # the same requests; wider bookings clash more, so the Planner
+    t_near = sum(near[k]['e1'][0] for k in both)       # refuses some and holds the rest longer
+    t_far = sum(far[k]['e1'][0] for k in both)
+    assert len(far) <= len(near) and t_far >= t_near and (len(far) < len(near) or t_far > t_near)
+    for bad in ('0', '-1'):
+        with pytest.raises(SystemExit):
+            run('--separation', bad)
+        assert '--separation must be positive' in capsys.readouterr().err

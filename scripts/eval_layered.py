@@ -101,7 +101,7 @@ from utm.contingency import ContingencyManager                     # noqa: E402
 from utm.federation import FederatedUTM                            # noqa: E402
 from utm.demand import DISTRICT_AREA, DemandSettings, generate_demand, map_area   # noqa: E402
 from utm.intent import INTENT_VZ, predicted_path, profile_intent, route_intent   # noqa: E402
-from utm.strategic_planner import FlightPlan, StrategicPlanner     # noqa: E402
+from utm.strategic_planner import FlightPlan, Settings, StrategicPlanner  # noqa: E402
 from utm.telemetry import TelemetryModel, silent                   # noqa: E402
 
 
@@ -699,6 +699,18 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     return out
 
 
+TRACK_MARGIN_M = Settings().radius - 1.0          # 1.1 m: the default radius is 2 m / 2 + this
+
+
+def planner_settings(args):
+    """E1's settings, with --separation (m) turned into its booking radius: separation / 2 + the
+    tracking margin. None keeps E1's own (2 m -> 2.1 m)."""
+    s = Settings()
+    if getattr(args, 'separation', None) is not None:
+        s.radius = args.separation / 2.0 + TRACK_MARGIN_M
+    return s
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--config', required=True)
@@ -754,6 +766,9 @@ def main():
                     help='s between take-offs from one pad without the Planner (default: 5 with hubs, else off)')
     ap.add_argument('--max-delay', type=float, default=None,
                     help="s E1 may hold a flight before refusing it (default: E1's own, 60)")
+    ap.add_argument('--separation', type=float, default=None,
+                    help='m: the separation the Planner books for; its radius is separation / 2 + the 1.1 m '
+                         'tracking margin (default: E1\'s own, 2 m -> 2.1 m). The Monitor uses the same radius')
     ap.add_argument('--cruise-speed', type=float, default=None,
                     help="m/s the Planner books flights at (default: E1's own, 1.5); the requests are drawn first, "
                          "so every speed plans the same requests")
@@ -779,6 +794,8 @@ def main():
         v = getattr(args, k)
         if v is not None and not 0.0 < v <= 2.0:
             ap.error(f"--{k.replace('_', '-')} must be in (0, 2] m/s (the drones' v_max)")
+    if args.separation is not None and not args.separation > 0.0:
+        ap.error('--separation must be positive (m)')
     if args.silent_intruders and not args.neighbour_set:
         ap.error('--silent-intruders needs broadcast neighbour information (--neighbour-set ...)')
     if args.failures is not None:
@@ -809,7 +826,7 @@ def main():
     for seed in args.seeds:
         args.seed = seed
         layout, bounds = load_map(args)
-        sky = StrategicPlanner(layout, bounds)
+        sky = StrategicPlanner(layout, bounds, settings=planner_settings(args))
         if getattr(args, 'max_delay', None) is not None:
             sky.s.max_delay = float(args.max_delay)
         demand = None
