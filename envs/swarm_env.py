@@ -139,6 +139,20 @@ class SwarmEnv:
         self.pad_queue_m = None if sch.get('pad_queue_m') is None else float(sch['pad_queue_m'])
         if self.pad_queue_m is not None and self.pad_queue_m <= 0:
             raise ValueError("schedule.pad_queue_m must be > 0")
+        # takeoff_wait_clear_m (m, off by default): at its departure time a drone stays on its pad while another
+        # flying drone is low over that pad (closer than this horizontally and more than 0.5 m below this drone's
+        # cruise height: still taking off from it or landing on it); it takes off the first step the pad is clear.
+        # A depot does not launch onto a busy pad. Without it a late take-off (a broken plan) left 0.2 s after the
+        # next one from the same pad, or a drone took off under one landing there (paper depot runs).
+        self.takeoff_wait_clear_m = (None if sch.get('takeoff_wait_clear_m') is None
+                                     else float(sch['takeoff_wait_clear_m']))
+        if self.takeoff_wait_clear_m is not None and self.takeoff_wait_clear_m <= 0:
+            raise ValueError("schedule.takeoff_wait_clear_m must be > 0")
+        self.takeoff_held = np.zeros(self.n_agents, dtype=bool)   # ever kept on its pad by takeoff_wait_clear_m
+        # what each crash was (crash_mode remove): 'drone', 'obstacle', 'bird' or 'fall', and where (just before
+        # the drone was parked), so a crash at a pad can be told from one in the air
+        self.crash_kind = [None] * self.n_agents
+        self.crash_pos = np.full((self.n_agents, 3), np.nan)
         self._pad_queue = {}                      # pad (x, y) -> drones bound for it, in order
         self._landing = np.zeros(self.n_agents, dtype=bool)
         self.control_dt = float(config['environment'].get('control_timestep', 0.032))
@@ -418,6 +432,9 @@ class SwarmEnv:
         self._pad_queue = {}
         self._landing = np.zeros(self.n_agents, dtype=bool)
         self._hold = {}
+        self.takeoff_held = np.zeros(self.n_agents, dtype=bool)
+        self.crash_kind = [None] * self.n_agents
+        self.crash_pos = np.full((self.n_agents, 3), np.nan)
         self._reset_failures(failures)
         self.followers = self._make_followers(spawns, goals, routes) if routes else None
         self._update_carrots()
@@ -693,6 +710,19 @@ class SwarmEnv:
         f.lookahead = full
         return carrot
 
+    def _takeoff_blocked(self, i):
+        """takeoff_wait_clear_m: another flying drone is low over drone i's pad (taking off from it or landing on it)."""
+        if self.takeoff_wait_clear_m is None:
+            return False
+        positions = self.adapter.get_positions()
+        pad = self._spawns[i]
+        zc = self._cruise.get(f'drone_{i}', float(pad[2]) + 2.0) if getattr(self, '_cruise', None) else float(pad[2]) + 2.0
+        busy = ~(self.waiting | self.landed | self.crashed)
+        busy[i] = False
+        near = np.hypot(positions[:, 0] - pad[0], positions[:, 1] - pad[1]) < self.takeoff_wait_clear_m
+        low = positions[:, 2] < zc - 0.5
+        return bool(np.any(busy & near & low))
+
     def _pad_busy(self, i, goal, zc, positions):
         """land_wait_clear_m: another flying drone is low over drone i's pad (landing or taking off)."""
         if self.land_wait_clear_m is None or np.hypot(*(positions[i][:2] - goal[:2])) >= 2.0 * LAND_RADIUS_M:
@@ -722,8 +752,12 @@ class SwarmEnv:
         if self.departures is not None:            # schedule: take off when it's time
             go = self.waiting & (self.departures <= self._t_step * self.control_dt + 1e-9)
             for i in np.flatnonzero(go):
+                if self._takeoff_blocked(i):      # takeoff_wait_clear_m: wait on the pad, try again next step
+                    go[i] = False
+                    self.takeoff_held[i] = True
+                    continue
                 self.adapter.place(i, self._spawns[i])
-            self.waiting &= ~go
+                self.waiting[i] = False           # flying now: a later one in this loop sees it on the pad
         if self._fail_queue:
             self._trigger_failures()
         parked = self.crashed | self.waiting | self.landed
@@ -769,6 +803,11 @@ class SwarmEnv:
             if self._falling.any():                 # motor failure: down on the ground
                 new |= self._falling & (positions[:, 2] <= scenario_manager.DRONE_RADIUS + 0.05) & ~self.crashed
             if new.any():
+                for i in np.flatnonzero(new):     # what it hit, and where (before it is parked)
+                    self.crash_kind[i] = ('fall' if self._falling[i] and positions[i, 2] <= scenario_manager.DRONE_RADIUS + 0.05
+                                          else 'drone' if drone_collision[i] else 'obstacle' if obstacle_collision[i]
+                                          else 'bird')
+                    self.crash_pos[i] = positions[i]
                 # park them now, so no other drone sees or hits them from the next observation on
                 self.crashed |= new
                 self.adapter.park(np.flatnonzero(new))

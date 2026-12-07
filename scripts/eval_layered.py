@@ -64,6 +64,10 @@ the pads evenly and runs out of room for them at about 45 flights on the city ma
 books the pads, but a depot still launches one drone per pad at a time: --pad-gap s between two take-offs from
 the same pad (default 5 s with hubs, off otherwise). --max-delay: how long E1 may hold a flight on the ground
 before refusing it (E1's default 60 s); every run records the approved flights' mean and p95 delay.
+The pad gap is set before the broken plans' late take-offs, and it does not see landings: --takeoff-wait-clear-m
+keeps a drone on its pad while another is low over it (taking off or landing there), --land-wait-clear-m holds a
+landing drone at cruise above its pad the same way (both off by default). Every run splits its crashes into pad
+(taking off or landing, near its own pad), building and air (another drone on the way: what dodging is for).
 
 Seeds 10-19 are refused (reserved for test runs).
 """
@@ -391,7 +395,8 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     cfg = json.loads(json.dumps(cfg))
     sch = {'enabled': True}
     for k in ('land_latch_m', 'land_vz_max', 'land_wait_clear_m', 'cruise_z_bias', 'land_step_m',
-              'land_vz_high', 'land_slow_m', 'los_below_cruise', 'pad_queue_m'):   # flight options (absent = off)
+              'land_vz_high', 'land_slow_m', 'los_below_cruise', 'pad_queue_m',
+              'takeoff_wait_clear_m'):            # flight options (absent = off)
         if getattr(args, k, None) is not None:
             sch[k] = getattr(args, k)
     cfg['environment'].update(n_agents=n, crash_mode='remove', schedule=sch, route_follow={'enabled': True})
@@ -657,7 +662,9 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
                             'arrived': bool(reached[i])} for i in calls],
            'cancelled': int(env.cancelled[:n_f].sum()),
            'returned': len(home),
-           'replans': replans}
+           'replans': replans,
+           **crash_places(env, n_f, ids),
+           'takeoff_held': int(env.takeoff_held[:n_f].sum())}
     if on:
         out['forced_down'] = int(env.forced_down[:n_f].sum())
         out['failures'] = feed.results(reached, replans)
@@ -697,6 +704,27 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     if rec is not None:
         rec.finish(out, monitor)
     return out
+
+
+PAD_CRASH_M = 2.0 * LAND_RADIUS_M                 # m from its own pad: a crash there counts as a pad crash
+
+
+def crash_places(env, n_f, ids):
+    """The flights' crashes by place: at a pad (within PAD_CRASH_M of its own take-off or landing pad
+    horizontally and more than 0.5 m below its cruise height: taking off or landing), into a building on
+    the way, or with another drone (or bird) on the way: what the pilot's dodging is for."""
+    pad = building = air = 0
+    for i in np.flatnonzero(env.crashed[:n_f]):
+        p, kind = env.crash_pos[i], env.crash_kind[i]
+        zc = env._cruise.get(f'drone_{i}', np.inf)
+        near = min(np.hypot(*(p[:2] - env._spawns[i][:2])), np.hypot(*(p[:2] - env.goals[i][:2]))) < PAD_CRASH_M
+        if near and p[2] < zc - 0.5:
+            pad += 1
+        elif kind == 'obstacle':
+            building += 1
+        else:
+            air += 1
+    return {'crashed_pad': pad, 'crashed_building': building, 'crashed_air': air}
 
 
 TRACK_MARGIN_M = Settings().radius - 1.0          # 1.1 m: the default radius is 2 m / 2 + this
@@ -764,6 +792,12 @@ def main():
     ap.add_argument('--hub-share', type=float, default=0.8, help='--demand hubs: share of flights depot -> drop')
     ap.add_argument('--pad-gap', type=float, default=None,
                     help='s between take-offs from one pad without the Planner (default: 5 with hubs, else off)')
+    ap.add_argument('--takeoff-wait-clear-m', type=float, default=None,
+                    help='m: a drone due to take off waits on its pad while another drone is low over it, closer '
+                         'than this (taking off or landing there); default off')
+    ap.add_argument('--land-wait-clear-m', type=float, default=None,
+                    help='m: a drone holds at cruise above its pad while another drone is low over it, closer '
+                         'than this (SwarmEnv schedule.land_wait_clear_m); default off')
     ap.add_argument('--max-delay', type=float, default=None,
                     help="s E1 may hold a flight before refusing it (default: E1's own, 60)")
     ap.add_argument('--separation', type=float, default=None,
@@ -887,7 +921,8 @@ def main():
                 row[f'{mode}/{pilot}'] = r
                 acts = [y for y in r['replans'] if y['status'] != 'logged']     # D5 handlers' log entries are not re-plans
                 print(f"seed {seed} {mode:5s} {pilot:7s}: arrived {r['arrived']}/{r['flights']}, crashed {r['crashed']} "
-                      f"(+{r['crashed_all'] - r['crashed']} intruders), pairs < 1.4 m {r['pairs_below_1.4']} "
+                      f"(pad {r.get('crashed_pad', 0)}, building {r.get('crashed_building', 0)}, air {r.get('crashed_air', 0)}; "
+                      f"+{r['crashed_all'] - r['crashed']} intruders), held on the pad {r.get('takeoff_held', 0)}, pairs < 1.4 m {r['pairs_below_1.4']} "
                       f"({r['pairs_below_1.4_with_intruder']} with an intruder), closest {r['min_separation_m']} m"
                       + (f", E3 alerts {r['e3']['alerts']}" if 'e3' in r else '')
                       + (f", zone entries {r['zone_entries']}" if zone is not None else '')
@@ -905,7 +940,10 @@ def main():
             R = [r[f'{mode}/{pilot}'] for r in rows]
             fl = sum(x['flights'] for x in R)
             line = (f"{mode:5s} {pilot:7s}: arrived {100 * sum(x['arrived'] for x in R) / fl:5.1f}%, "
-                    f"crashed {100 * sum(x['crashed'] for x in R) / fl:4.1f}%, "
+                    f"crashed {100 * sum(x['crashed'] for x in R) / fl:4.1f}% "
+                    f"(pad {100 * sum(x.get('crashed_pad', 0) for x in R) / fl:.1f}, "
+                    f"building {100 * sum(x.get('crashed_building', 0) for x in R) / fl:.1f}, "
+                    f"air {100 * sum(x.get('crashed_air', 0) for x in R) / fl:.1f}), "
                     f"pairs < 1.4 m {sum(x['pairs_below_1.4'] for x in R)} "
                     f"({sum(x['pairs_below_1.4_with_intruder'] for x in R)} with an intruder)")
             if args.zone_at is not None:
