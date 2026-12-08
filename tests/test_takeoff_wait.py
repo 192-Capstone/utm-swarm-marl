@@ -80,3 +80,24 @@ def test_crash_places_sorts_pad_building_and_air():
         goals=np.tile([10.0, 0.0, 1.0], (5, 1)))
     assert crash_places(env, 5, None) == {'crashed_pad': 1, 'crashed_building': 1, 'crashed_air': 2}
     assert crash_places(env, 1, None) == {'crashed_pad': 1, 'crashed_building': 0, 'crashed_air': 0}   # flights only
+
+
+def test_pad_wait_max_s_a_drone_held_on_its_pad_takes_off_after_waiting_that_long():
+    env = make_env(takeoff_wait_clear_m=1.5, pad_wait_max_s=0.2)
+    held = 0
+    for _ in range(30):
+        env.adapter.place(0, [1.2, 0.0, 2.0])        # drone_0 stalled low beside the pad (it never clears)
+        env.step(ZERO)
+        if not env.waiting[1]:
+            break
+        held += 1
+    assert not env.waiting[1] and env.pad_wait_gave_up[1]     # went anyway
+    assert 0.2 / env.control_dt - 2 <= held <= 0.2 / env.control_dt + 2   # after about pad_wait_max_s, not at once
+    assert not env.crashed.any()
+    env.close()
+
+
+def test_pad_wait_max_s_bad_value_is_refused():
+    import pytest
+    with pytest.raises(ValueError):
+        make_env(takeoff_wait_clear_m=1.5, pad_wait_max_s=0.0)

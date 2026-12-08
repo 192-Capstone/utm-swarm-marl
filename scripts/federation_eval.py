@@ -36,7 +36,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_layered import hub_requests                               # noqa: E402
 from preview_route import load_map                                  # noqa: E402
 from preview_strategic import random_requests                       # noqa: E402
-from utm.federation import DEFAULT_RES, FederatedUTM, _local        # noqa: E402
+from utm.federation import DEFAULT_RES, REAL_WORLD_MAP, FederatedUTM, _local, parse_provider_map  # noqa: E402
+from utm.demand import DemandSettings                               # noqa: E402
 from utm.strategic_planner import StrategicPlanner                  # noqa: E402
 
 SETTINGS = [(2, DEFAULT_RES), (3, DEFAULT_RES), (5, DEFAULT_RES), (3, 11), (3, 13), (3, 14)]
@@ -46,7 +47,7 @@ def same(a, b):
     return (a.status, a.t_dep, a.layer, a.waypoints) == (b.status, b.t_dep, b.layer, b.waypoints)
 
 
-def requests(mp, seed, demand, n, window, max_delay):
+def requests(mp, seed, demand, n, window, max_delay, operators=False):
     layout, bounds = load_map(types.SimpleNamespace(map=mp, level='medium', seed=seed))
     sky = StrategicPlanner(layout, bounds)
     sky.s.max_delay = max_delay
@@ -55,18 +56,24 @@ def requests(mp, seed, demand, n, window, max_delay):
         reqs, _ = hub_requests(seed, layout, bounds, sky, n, window, a)
     else:
         reqs = random_requests(np.random.RandomState(seed), sky, n, window=window)
+    if operators:                             # random traffic has no operators: deal them as the demand model does
+        ops = list(DemandSettings().operators)
+        w = np.array([DemandSettings().operators[k] for k in ops], float)
+        rng = np.random.RandomState(seed + 7919)
+        for fp in reqs:
+            fp.operator = ops[rng.choice(len(ops), p=w / w.sum())]
     return layout, bounds, sky, reqs
 
 
-def run_case(mp, seed, demand, n, window, max_delay):
-    layout, bounds, sky, reqs = requests(mp, seed, demand, n, window, max_delay)
+def run_case(mp, seed, demand, n, window, max_delay, settings=None, assign='round_robin'):
+    layout, bounds, sky, reqs = requests(mp, seed, demand, n, window, max_delay, operators=isinstance(assign, dict))
     t0 = time.perf_counter()
     central = [sky.submit(fp) for fp in reqs]
     tc = time.perf_counter() - t0
     out = {'map': mp, 'seed': seed, 'demand': demand, 'flights': n, 'requested': len(reqs),
            'approved': sum(d.status == 'approved' for d in central), 'central_s': round(tc, 2), 'fed': []}
-    for n_p, res in SETTINGS:
-        fed = FederatedUTM(layout, bounds, n_providers=n_p, res=res, settings=sky.s)
+    for n_p, res in (settings or SETTINGS):
+        fed = FederatedUTM(layout, bounds, n_providers=n_p, res=res, settings=sky.s, assign=assign)
         t0 = time.perf_counter()
         dec = [fed.submit(fp) for fp in reqs]
         tf = time.perf_counter() - t0
@@ -92,7 +99,7 @@ def summary(rows):
     keys = sorted({(r['map'], r['demand']) for r in rows})
     for mp, dm in keys:
         R = [r for r in rows if r['map'] == mp and r['demand'] == dm]
-        for n_p, res in SETTINGS:
+        for n_p, res in sorted({(f['providers'], f['res']) for r in R for f in r['fed']}):
             F = [f for r in R for f in r['fed'] if (f['providers'], f['res']) == (n_p, res)]
             req = sum(r['requested'] for r in R)
             m = lambda k: float(np.mean([f[k] for f in F]))            # noqa: E731
@@ -112,6 +119,9 @@ def main():
     ap.add_argument('--final-test', action='store_true')
     ap.add_argument('--out', default=os.path.join('eval_results', 'federation', 'planning.json'))
     ap.add_argument('--summary-only', action='store_true')
+    ap.add_argument('--provider-map', default=None, metavar='OP=P,...',
+                    help="which provider serves each operator ('*': the rest; 'real' = REAL_WORLD_MAP); the settings "
+                         "then vary only the directory resolution. Default: flights dealt to the providers in turn")
     args = ap.parse_args()
     if any(10 <= s <= 19 for s in args.seeds) and not args.final_test:
         ap.error('seeds 10-19 are reserved for test runs (the final run: --final-test)')
@@ -119,17 +129,22 @@ def main():
         summary(json.load(open(args.out))['cases'])
         return
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    assign, settings = 'round_robin', SETTINGS
+    if args.provider_map:
+        assign = parse_provider_map(REAL_WORLD_MAP if args.provider_map == 'real' else args.provider_map)
+        n_map = len(set(assign.values()))
+        settings = [(n_map, r) for r in sorted({r for _, r in SETTINGS})]
     rows = []
     for mp in args.maps:
         for dm in args.demand:
             for seed in args.seeds:
                 t0 = time.time()
-                r = run_case(mp, seed, dm, args.flights, args.window, args.max_delay)
+                r = run_case(mp, seed, dm, args.flights, args.window, args.max_delay, settings, assign)
                 rows.append(r)
                 ok = all(f['identical'] == r['requested'] for f in r['fed'])
                 print(f"{mp} {dm} seed {seed}: {r['requested']} requests, {r['approved']} approved, "
                       f"identical in every setting: {ok}  ({time.time() - t0:.0f} s)", flush=True)
-                json.dump({'args': vars(args), 'settings': SETTINGS, 'cases': rows}, open(args.out, 'w'), indent=1)
+                json.dump({'args': vars(args), 'settings': settings, 'cases': rows}, open(args.out, 'w'), indent=1)
     summary(rows)
     print('wrote', args.out)
 

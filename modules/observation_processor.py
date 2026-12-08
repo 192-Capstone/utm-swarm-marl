@@ -194,6 +194,7 @@ class ObservationProcessor:
         # feature is capped: the goal vector and neighbours' relative positions keep the true heights.
         cap = obs_cfg.get('altitude_cap')
         self.altitude_cap = None if cap is None else float(cap)
+        self.altitude_cap_rows = None     # bool per drone: cap only these (the env's schedule.high_from_m); None: all
         # position_origin (schemas v2/v3, off by default): 'goal' reads the drone's own x, y input
         # relative to its current goal (the route carrot) instead of the map centre. The policy was
         # trained in a 50 m arena; on a bigger map an own position many arenas out made it stop short
@@ -369,7 +370,9 @@ class ObservationProcessor:
         obs = np.zeros((N, 42), dtype=np.float32)
         obs[:, 0:3]   = raw[:, 0:3] / self.position_scale
         if self.altitude_cap is not None:
-            obs[:, 2] = np.minimum(raw[:, 2], self.altitude_cap) / self.position_scale[2]
+            capped = np.minimum(raw[:, 2], self.altitude_cap) / self.position_scale[2]
+            rows = self.altitude_cap_rows
+            obs[:, 2] = capped if rows is None else np.where(rows[:N], capped, obs[:, 2])
         if self.position_origin == 'goal':                    # raw[:, 9:12] = goal - position
             obs[:, 0:2] = -raw[:, 9:11] / self.position_scale[:2]
         obs[:, 3:6]   = raw[:, 3:6] / self.velocity_scale

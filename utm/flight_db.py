@@ -63,6 +63,11 @@ CREATE TABLE IF NOT EXISTS clock (
     PRIMARY KEY (run_id, t));
 """
 RUN_COLUMNS = (('started_at', 'TEXT'), ('speed', 'REAL'), ('speeds', 'TEXT'))   # added after the first version
+# events: who logged it (the live server with several providers): the provider whose Planner / Monitor / Responder acted,
+# the source (planner, monitor, responder, authority, flight, system), the operator it is addressed to (node), and the
+# numbers behind it as JSON (detail: decision time, the providers asked and the rows they sent, a delay, ...)
+EVENT_COLUMNS = (('provider', 'TEXT'), ('source', 'TEXT'), ('node', 'TEXT'), ('detail', 'TEXT'))
+EVENT_COLS = ('run_id', 'seq', 't', 'flight_id', 'type', 'text') + tuple(c for c, _ in EVENT_COLUMNS)
 FLIGHT_SCHEMA = (('run_id', 'TEXT NOT NULL'), ('flight_id', 'TEXT NOT NULL'), ('callsign', 'TEXT'), ('drone', 'TEXT'),
                  ('operator', 'TEXT'), ('kind', 'TEXT'), ('origin', 'TEXT'), ('dest', 'TEXT'),
                  ('origin_x', 'REAL'), ('origin_y', 'REAL'), ('dest_x', 'REAL'), ('dest_y', 'REAL'),
@@ -70,7 +75,7 @@ FLIGHT_SCHEMA = (('run_id', 'TEXT NOT NULL'), ('flight_id', 'TEXT NOT NULL'), ('
                  ('sched_dep', 'REAL'), ('act_dep', 'REAL'), ('sched_arr', 'REAL'), ('act_arr', 'REAL'),
                  ('dep_delay', 'REAL'), ('arr_delay', 'REAL'), ('duration_s', 'REAL'), ('status', 'TEXT'),
                  ('n_replans', 'INTEGER'), ('n_alerts', 'INTEGER'), ('distance_m', 'REAL'),
-                 ('min_sep_m', 'REAL'), ('min_sep_with', 'TEXT'))
+                 ('min_sep_m', 'REAL'), ('min_sep_with', 'TEXT'), ('provider', 'TEXT'))
 FLIGHT_COLS = tuple(c for c, _ in FLIGHT_SCHEMA)
 
 
@@ -89,11 +94,12 @@ def connect(path=DEFAULT_DB, check_same_thread=True):
     db.executescript(SCHEMA_SQL)
     cols = ', '.join(f'{c} {t}' for c, t in FLIGHT_SCHEMA)
     db.execute(f'CREATE TABLE IF NOT EXISTS flights ({cols}, PRIMARY KEY (run_id, flight_id))')
-    for table, schema in (('flights', FLIGHT_SCHEMA), ('runs', RUN_COLUMNS)):
+    for table, schema in (('flights', FLIGHT_SCHEMA), ('runs', RUN_COLUMNS), ('events', EVENT_COLUMNS)):
         have = {r['name'] for r in db.execute(f'PRAGMA table_info({table})')}
         for c, t in schema:                               # a database made by an older version: add what is new
             if c not in have:
                 db.execute(f'ALTER TABLE {table} ADD COLUMN {c} {t.replace(" NOT NULL", "")}')
+    db.execute('CREATE INDEX IF NOT EXISTS events_provider ON events (run_id, provider)')
     return db
 
 
@@ -345,7 +351,7 @@ def import_recording(db, path):
                    (run_id, name, json.dumps(sc.get('map')), sc.get('seed'), os.path.abspath(path), recorded,
                     json.dumps(log.get('summary') or {}), started, 1.0, json.dumps(speeds.from_scenario(sc.get('utm')))))
         db.executemany(f'INSERT INTO flights ({",".join(FLIGHT_COLS)}) VALUES ({",".join(":" + c for c in FLIGHT_COLS)})', rows)
-        db.executemany('INSERT INTO events VALUES (?,?,?,?,?,?)',
+        db.executemany('INSERT INTO events (run_id, seq, t, flight_id, type, text) VALUES (?,?,?,?,?,?)',
                        [(run_id, n, t, f, ty, tx) for n, (t, f, ty, tx) in enumerate(ev_rows)])
     return run_id, len(rows)
 
@@ -399,6 +405,17 @@ def clock_points(db, run_id, step=10.0):
     return out
 
 
+def event_dict(e):
+    """An events row for the pages: t, type, text, and (live runs with providers) provider, source, node, detail."""
+    out = {'t': e['t'], 'type': e['type'], 'text': e['text']}
+    for c in ('provider', 'source', 'node'):
+        if e[c] is not None:
+            out[c] = e[c]
+    if e['detail']:
+        out['detail'] = json.loads(e['detail'])
+    return out
+
+
 def flightlog_dict(db, active_run=None, now_t=None):
     """What dashboard/flight_log.html reads (data/flight_log.json, or GET /api/flightlog of the live server): the runs,
     the flights with their histories, and each run's events that belong to no flight (the no-fly zone closing).
@@ -412,11 +429,12 @@ def flightlog_dict(db, active_run=None, now_t=None):
                      'started_at': r['started_at'], 'start_epoch': start, 'speed': r['speed'] or 1.0,
                      'speeds': json.loads(r['speeds']) if r['speeds'] else None,
                      'clock': clock_points(db, r['run_id']),
-                     'events': [{'t': e['t'], 'type': e['type'], 'text': e['text']} for e in db.execute(
+                     'summary': json.loads(r['summary'] or '{}'),
+                     'events': [event_dict(e) for e in db.execute(
                          'SELECT * FROM events WHERE run_id = ? AND flight_id IS NULL ORDER BY t, seq', (r['run_id'],))]})
     hist = {}
     for e in db.execute('SELECT * FROM events WHERE flight_id IS NOT NULL ORDER BY run_id, t, seq'):
-        hist.setdefault((e['run_id'], e['flight_id']), []).append({'t': e['t'], 'type': e['type'], 'text': e['text']})
+        hist.setdefault((e['run_id'], e['flight_id']), []).append(event_dict(e))
     flights = []
     for f in db.execute('SELECT * FROM flights ORDER BY run_id, COALESCE(sched_dep, t_request, 1e9), flight_id'):
         d = {k: f[k] for k in f.keys()}
@@ -449,7 +467,7 @@ def track_dict(db, run, flight):
                     'speeds': json.loads(r['speeds']) if r['speeds'] else None, 'clock': clock_points(db, r['run_id']),
                     'start_epoch': datetime.datetime.fromisoformat(r['started_at'] or r['recorded_at']).timestamp()},
             'flight': {k: row[k] for k in row.keys()},
-            'events': [{'t': e['t'], 'type': e['type'], 'text': e['text']} for e in events], 'track': pts}
+            'events': [event_dict(e) for e in events], 'track': pts}
 
 
 # ---------------------------------------------------------------------------------------------------- live logging
@@ -483,7 +501,9 @@ class LiveRecorder:
     1 Hz position track to `track`, and a refused booking is a Rejected row with id r<n> (the server reuses f<n> for
     those). Own connection (WAL, 5 s busy timeout), used from the simulation thread; readers open theirs."""
 
-    def __init__(self, path, sc, speed=1.0, speeds=None, wall=None):
+    def __init__(self, path, sc, speed=1.0, speeds=None, wall=None, providers=None):
+        """providers: the live server's provider split ({'map': text, 'of': {operator: provider}}), kept in the run's
+        summary so the log says who served whom."""
         self.path = path
         self.db = connect(path, check_same_thread=False)
         self.lock = threading.RLock()
@@ -498,7 +518,8 @@ class LiveRecorder:
             self.db.execute('INSERT INTO runs (run_id, scenario, map, seed, source_file, recorded_at, summary, started_at, speed, speeds) '
                             'VALUES (?,?,?,?,?,?,?,?,?,?)',
                             (self.run_id, sc.get('name'), json.dumps(sc.get('map')), sc.get('seed'), 'live', _iso(wall),
-                             json.dumps({'live': True}), _iso(wall), float(speed), json.dumps(speeds) if speeds else None))
+                             json.dumps({'live': True, **({'providers': providers} if providers else {})}), _iso(wall),
+                             float(speed), json.dumps(speeds) if speeds else None))
         self.seq, self.n_refused, self.closed = 0, 0, False
         self.wall0, self.t_last, self.pace_at = wall, 0.0, wall                        # to measure the pace the simulation really runs at
         self.rows = {}                                    # flight id -> {act_dep, last, dist, returned}
@@ -514,8 +535,10 @@ class LiveRecorder:
         self.db.execute(f'UPDATE flights SET {sets} WHERE run_id = :run_id AND flight_id = :fid',
                         {**kw, 'run_id': self.run_id, 'fid': fid})
 
-    def _event(self, t, fid, kind, text):
-        self.db.execute('INSERT INTO events VALUES (?,?,?,?,?,?)', (self.run_id, self.seq, round(float(t), 2), fid, kind, text))
+    def _event(self, t, fid, kind, text, provider=None, source=None, node=None, detail=None):
+        self.db.execute(f'INSERT INTO events ({",".join(EVENT_COLS)}) VALUES ({",".join("?" * len(EVENT_COLS))})',
+                        (self.run_id, self.seq, round(float(t), 2), fid, kind, text, provider, source, node,
+                         json.dumps(detail, separators=(',', ':')) if detail else None))
         self.seq += 1
 
     # -- what the server reports
@@ -528,31 +551,34 @@ class LiveRecorder:
                          operator=f['operator'], kind=f['kind'], origin=f['from'], dest=f['to'],
                          origin_x=round(a[0], 1), origin_y=round(a[1], 1), dest_x=round(b[0], 1), dest_y=round(b[1], 1),
                          layer=layer, cruise_z=f['layer_z'], t_request=round(float(t_request), 2), sched_dep=f['t_dep'],
-                         sched_arr=f['arrival'], status='Booked', n_replans=0, n_alerts=0, distance_m=0.0)
+                         sched_arr=f['arrival'], status='Booked', n_replans=0, n_alerts=0, distance_m=0.0,
+                         provider=f.get('provider'))
             self.rows[f['id']] = {'act_dep': None, 'last': None, 'dist': 0.0, 'returned': False}
 
     @_open
-    def refused(self, t, operator, frm, to, reason):
+    def refused(self, t, operator, frm, to, reason, provider=None, source='planner', detail=None):
         """A refused booking: a Rejected row (id r<n>) and its event. Returns the id."""
         with self.lock, self.db:
             self.n_refused += 1
             fid = f'r{self.n_refused}'
             self._insert(flight_id=fid, callsign=callsign(operator, 'flight', fid).replace('-', '-R', 1), operator=operator or '', kind='flight',
                          origin=frm, dest=to, t_request=round(float(t), 2), status='Rejected', n_replans=0, n_alerts=0,
-                         distance_m=0.0)
-            self._event(t, fid, 'refused', f'{fid}: booking refused' + (f' ({reason})' if reason else ''))
+                         distance_m=0.0, provider=provider)
+            self._event(t, fid, 'refused', f'{fid}: booking refused' + (f' ({reason})' if reason else ''), provider,
+                        source, operator, detail)
         return fid
 
     @_open
     def event(self, e):
         """One of the server's events ({t, type, text, flight?, ...}). A refusal by E1 becomes a Rejected row."""
         if e['type'] == 'rejected':
-            return self.refused(e['t'], e.get('node'), e.get('frm'), e.get('to'), e.get('reason'))
+            return self.refused(e['t'], e.get('node'), e.get('frm'), e.get('to'), e.get('reason'), e.get('provider'),
+                                e.get('source', 'planner'), e.get('detail'))
         fid = e.get('flight')
         with self.lock, self.db:
             if e.get('tag') == 'back to its pad' and fid in self.rows:
                 self.rows[fid]['returned'] = True
-            self._event(e['t'], fid, e['type'], e['text'])
+            self._event(e['t'], fid, e['type'], e['text'], e.get('provider'), e.get('source'), e.get('node'), e.get('detail'))
             if e['type'] == 'arrived' and fid in self.rows:
                 self._update(fid, act_arr=round(e['t'], 2))
 
@@ -568,7 +594,7 @@ class LiveRecorder:
             if s == 'flying' and st['act_dep'] is None:
                 st['act_dep'] = round(float(t), 2)
                 kw.update(act_dep=st['act_dep'], dep_delay=round(st['act_dep'] - f['t_dep'], 2))
-                self._event(t, fid, 'takeoff', f'{fid} took off')
+                self._event(t, fid, 'takeoff', f'{fid} took off', f.get('provider'), 'flight', f.get('operator'))
             if s == 'landed' and name == 'Landed':
                 row = self.db.execute('SELECT act_arr FROM flights WHERE run_id = ? AND flight_id = ?',
                                       (self.run_id, fid)).fetchone()

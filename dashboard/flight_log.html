@@ -105,6 +105,7 @@ a.trk:hover { text-decoration: underline; }
 .tl .k-crashed, .tl .k-forced_down, .tl .k-failure, .tl .k-refused { color: var(--danger); }
 .tl .k-alert { color: var(--warn); }
 .tl .run-ev { color: var(--muted); font-style: italic; }
+.tl .src { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 999px; background: var(--raised); color: var(--muted); font-size: 11px; font-style: normal; }
 .btn { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: var(--r-control); background: var(--ink); color: var(--surface);
   text-decoration: none; font-weight: 500; font-size: 13px; width: fit-content; }
 .note { color: var(--muted); font-size: 12px; margin: 0; }
@@ -278,6 +279,13 @@ async function load() {
   });
   tableBuilt = true;
   checkScenes(); draw();
+  // ?flight=f0 (&run=...): open that flight's history, in that run or the newest run that has it (links from the consoles)
+  const q = new URLSearchParams(location.search), fl = q.get('flight');
+  if (fl) {
+    const f = ROWS.filter(x => x.flight_id === fl && (!q.get('run') || x.run_id === q.get('run')))
+      .sort((a, b) => (RUNS[b.run_id].start_epoch || 0) - (RUNS[a.run_id].start_epoch || 0))[0];
+    if (f) { $('f-run').value = f.run_id; sel = `${f.run_id}/${f.flight_id}`; draw(); show(f); }
+  }
   if (SERVED_LIVE) setInterval(refresh, REFRESH_MS);
 }
 
@@ -403,6 +411,7 @@ function show(f) {
   const both = (t) => t == null ? '–' : `${clock(abs(f, t))} (${tplus(t)})`;
   row('Run', `${sceneName(run.scenario)} · seed ${run.seed ?? '–'}`);
   row('Operator', f.operator || '–');
+  if (f.provider) row('UTM provider', f.provider);                      // --providers: whose Planner, Monitor and Responder
   row('Drone', f.drone || '–');
   const pad = (k) => `${f[k] || '?'}${f[k + '_x'] == null || f[k] === at(f, k) ? '' : ' ' + at(f, k)}`;
   row('From', pad('origin')); row('To', pad('dest'));
@@ -419,7 +428,10 @@ function show(f) {
   for (const e of evs) {
     const li = el('li', e.own ? 'k-' + e.type : 'run-ev');
     const t = el('time', '', clock(abs(f, e.t))); t.append(el('small', '', tplus(e.t)));
-    li.append(t, el('span', '', e.text));
+    const body = el('span', '');                               // who logged it: a provider's Planner, Monitor or Responder, the authority
+    const src = { planner: 'Planner', monitor: 'Monitor', responder: 'Responder', authority: 'Authority', provider: 'Provider', flight: 'Drone' }[e.source];
+    if (src) body.append(el('span', 'src', src + (e.provider && e.source !== 'authority' && e.source !== 'flight' ? ' ' + e.provider : '')));
+    body.append(e.text); li.append(t, body);
     tl.append(li);
   }
   const head = el('div'); head.append(el('div', 'id', f.callsign), el('div', 'sub', `${f.flight_id} · ${f.kind}`));

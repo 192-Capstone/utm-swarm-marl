@@ -57,6 +57,8 @@ td.id { font-family: var(--mono); }
 .feed li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; }
 .feed time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .feed .bad { color: var(--danger); } .feed .note { color: var(--warn); } .feed .alert { color: var(--warn); font-weight: 500; }
+.feed .src { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 999px; background: var(--raised); color: var(--muted); font-size: 11px; font-weight: 400; }
+.notice { background: var(--warn-soft); color: var(--warn); border-radius: var(--r-card); padding: 10px 14px; font-size: 13px; }
 .empty { color: var(--muted); }
 .toasts { position: fixed; top: 12px; right: 12px; display: grid; gap: 8px; width: min(360px, calc(100vw - 24px)); z-index: 5; }
 .toast { background: var(--surface); border-radius: var(--r-control); padding: 10px 14px; font-size: 13px; box-shadow: inset 3px 0 0 var(--warn), 0 6px 20px rgba(0,0,0,.25); cursor: pointer; }
@@ -75,10 +77,12 @@ td.id { font-family: var(--mono); }
     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
       <label id="opBox" style="display:flex;gap:6px;align-items:center">Operator <select id="op"></select></label>
       <span class="clock" id="clock"></span>
+      <a href="provider.html" id="provLink" hidden>Provider console</a>
       <a href="index.html#live">Live map</a>
       <a href="flight_log.html">Flight log</a>
     </div>
   </header>
+  <div class="notice" id="zones" role="status" hidden></div>
   <div class="grid">
     <section class="card">
       <h2 id="formTitle">Request a flight</h2>
@@ -101,15 +105,19 @@ td.id { font-family: var(--mono); }
 const $ = (id) => document.getElementById(id);
 const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const alertAt = {}; let high = new Set(), scene = null, me = null, op = new URLSearchParams(location.search).get('op'), since = 0, notes = [], flights = [], busy = false;
+const alertAt = {}; let lastT = 0, high = new Set(), scene = null, me = null, op = new URLSearchParams(location.search).get('op'), since = 0, notes = [], flights = [], busy = false;
+const SRC = { planner: 'Planner', monitor: 'Monitor', responder: 'Responder', authority: 'Authority', provider: 'Provider', flight: 'Drone' };
+const who = (e) => !e.source || e.source === 'system' ? '' : `<span class="src">${SRC[e.source] || esc(e.source)}${e.provider && e.source !== 'authority' && e.source !== 'flight' ? ' ' + esc(e.provider) : ''}</span>`;
 
 async function init() {
-  me = await Auth.init();                      // logged in as an operator: that operator only; the admin (or the offline view) may pick
+  me = await Auth.init();                      // an operator: itself only; a provider: the operators it serves; the authority: anyone
   scene = await (await fetch('api/scene')).json();
-  if (!me.admin) op = me.role;
-  $('opBox').hidden = !me.admin;
-  if (!scene.operators.includes(op)) op = scene.operators[0];
-  $('op').innerHTML = scene.operators.map(o => `<option${o === op ? ' selected' : ''}>${esc(o)}</option>`).join('');
+  const allowed = me.admin ? scene.operators : me.kind === 'provider' ? scene.operators.filter(o => (me.operators || []).includes(o)) : [me.role];
+  if (!allowed.length) { $('role').textContent = `${me.role} serves no operator on this map`; return; }
+  if (!allowed.includes(op)) op = allowed[0];
+  $('opBox').hidden = allowed.length < 2;
+  if (scene.providers && (me.admin || me.kind === 'provider')) $('provLink').hidden = false;
+  $('op').innerHTML = allowed.map(o => `<option${o === op ? ' selected' : ''}>${esc(o)}</option>`).join('');
   $('op').onchange = (e) => { op = e.target.value; history.replaceState(null, '', `?op=${encodeURIComponent(op)}`); notes = []; setup(); };
   setup(); poll(); setInterval(poll, 1000);
 }
@@ -118,7 +126,10 @@ function setup() {
   const hub = scene.places.find(p => p.kind === 'hub' && p.operator === op);
   const emergency = !hub;
   $('who').textContent = `Operator console \u00b7 ${op}`;
-  $('role').textContent = hub ? `Delivery operator, ${hub.name}` : 'Files emergency flights';
+  const prov = scene.providers && scene.providers.of[op];   // --providers: the UTM provider that books this operator's flights
+  $('role').textContent = (hub ? `Delivery operator, ${hub.name}` : 'Files emergency flights') + (prov ? ` · flights booked by UTM provider ${prov}` : '')
+    + (me.kind === 'provider' ? ` · you book for it as ${me.role}` : '');
+  if (prov) $('provLink').href = 'provider.html' + (me.admin ? '#' + encodeURIComponent(prov) : '');
   $('formTitle').textContent = emergency ? 'Request an emergency flight' : 'Request a flight';
   $('go').textContent = emergency ? 'Request emergency' : 'Request flight';
   $('go').className = emergency ? 'em' : '';
@@ -136,7 +147,10 @@ function setup() {
 $('go').onclick = async () => {
   const emergency = !scene.places.some(p => p.kind === 'hub' && p.operator === op);
   const body = emergency ? { operator: op, from: $('from').value, to: $('to').value } : { operator: op, to: $('to').value };
-  $('go').disabled = true; $('reply').className = 'reply'; $('reply').textContent = 'Asking the Planner\u2026';
+  const ask = 'Asking the Planner\u2026';
+  $('go').disabled = true; $('reply').className = 'reply'; $('reply').textContent = ask;
+  const t0 = Date.now(), wait = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000);   // a long route can take the Planner seconds
+    if (s >= 2) $('reply').textContent = `${ask} (${s} s: searching routes at each height)`; }, 1000);
   try {
     const r = await (await fetch(emergency ? 'api/emergency' : 'api/request', { method: 'POST', body: JSON.stringify(body) })).json();
     if (r.status === 'approved') {
@@ -147,12 +161,12 @@ $('go').onclick = async () => {
       $('reply').innerHTML = `<b>Refused</b>${esc(r.reason || 'no plan')}`;
     }
   } catch (e) { $('reply').className = 'reply no'; $('reply').textContent = 'The UTM server did not answer.'; }
-  $('go').disabled = false; poll();
+  clearInterval(wait); $('go').disabled = false; poll();
 };
 
 function toast(e) {
   const el = document.createElement('div'); el.className = 'toast' + (e.type === 'crashed' ? ' bad' : '');
-  el.innerHTML = `<b>${esc(e.text)}</b><small>${fmt(e.t)} \u00b7 from the UTM to ${esc(op)}</small>`;
+  el.innerHTML = `<b>${esc(e.text)}</b><small>${fmt(e.t)} \u00b7 ${e.type === 'zone_on' ? 'from the airspace authority to everyone' : 'from the UTM to ' + esc(op)}</small>`;
   el.onclick = () => el.remove(); $('toasts').prepend(el);
   while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
   setTimeout(() => el.remove(), 12000);
@@ -164,10 +178,12 @@ async function poll() {
   try {
     const s = await (await fetch(`api/state?since=${since}`)).json();
     const first = since === 0;
-    since = s.n_events; flights = s.flights;
+    if (s.n_events < since) { location.reload(); return; }   // the UTM server restarted: start over with its new run
+    since = s.n_events; flights = s.flights; lastT = s.t;
     notes.push(...s.events);
     high = new Set(s.high || []);
     const mineIds = new Set(flights.filter(f => f.operator === op).map(f => f.id));
+    for (const e of s.events) if (e.type === 'zone_on' && !first) toast(e);   // the authority closed an area: everyone is told
     for (const e of s.events) if ((e.type === 'alert' || e.type === 'crashed') && (e.node === op || mineIds.has(e.flight))) {
       if (e.type === 'alert') { const quiet = e.t - (alertAt[e.flight] ?? -99) < 30 || !(e.state === 'intrusion' || e.state === 'unknown'); alertAt[e.flight] = e.t; if (quiet) continue; }
       if (!first || s.t - e.t < 10) toast(e);                // the page has just opened: old alerts are in the notices only
@@ -186,11 +202,18 @@ function render() {
     <td>${fmt(f.arrival)}</td><td>${f.layer_z} m</td><td>${f.replans}</td></tr>`).join('')
     : '<tr><td colspan="7" class="empty">No flights yet.</td></tr>';
   const ids = new Set(flights.filter(f => f.operator === op).map(f => f.id));
-  const mineNotes = notes.filter(e => e.node === op || ids.has(e.flight)).slice(-12).reverse();
+  const mineNotes = notes.filter(e => e.node === op || ids.has(e.flight) || e.type === 'zone_on').slice(-12).reverse();
+  const zones = notes.filter(e => e.type === 'zone_on');
+  const open = zones.filter(z => (z.detail || {}).until == null || z.detail.until > lastT);   // the closures still in force
+  $('zones').hidden = !open.length;
+  if (open.length) { const z = open[open.length - 1], held = ((z.detail || {}).flights || []).filter(f => ids.has(f));
+    $('zones').textContent = `${fmt(z.t)} · the airspace authority closed an area${z.detail && z.detail.until != null ? ` until ${fmt(z.detail.until)}` : ''}. `
+      + (held.length === 1 ? `Your flight ${held[0]} was re-planned around it by your provider.` : held.length ? `Your flights ${held.join(', ')} were re-planned around it by your provider.`
+         : 'None of your flights had to change.') + (open.length > 1 ? ` (${open.length} closures in force)` : ''); }
   $('feed').innerHTML = mineNotes.length ? mineNotes.map(e => {
-    const k = e.type === 'rejected' || e.type === 'crashed' ? 'bad' : e.type === 'alert' ? 'alert' : e.type === 'replan' ? 'note' : '';
+    const k = e.type === 'rejected' || e.type === 'crashed' ? 'bad' : e.type === 'alert' ? 'alert' : e.type === 'replan' || e.type === 'zone_on' ? 'note' : '';
     const more = e.later >= 1 ? ` (+${Math.round(e.later)} s)` : '';
-    return `<li><time>${fmt(e.t)}</time><span class="${k}">${esc(e.text)}${more}</span></li>`; }).join('')
+    return `<li><time>${fmt(e.t)}</time><span class="${k}">${who(e)}${esc(e.text)}${more}</span></li>`; }).join('')
     : '<li class="empty" style="grid-template-columns:1fr">Nothing yet.</li>';
 }
 init().catch(() => { $('role').textContent = 'Start the UTM server: python scripts/utm_server.py scenarios/ecity_rooftops.yaml'; });

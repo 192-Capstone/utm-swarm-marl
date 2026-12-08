@@ -178,3 +178,26 @@ def test_wait_clear_ignores_a_drone_passing_at_cruise_and_is_off_by_default():
     env = make_env()                                              # off: lands onto the busy pad
     assert np.allclose(carrot_with_drone_1_at(env, [8.0, 0.3, 1.2]), GOALS['drone_0'])
     env.close()
+
+
+def test_pad_wait_max_s_a_drone_held_above_its_pad_lands_after_waiting_that_long():
+    env = make_env(land_wait_clear_m=1.5, pad_wait_max_s=0.2)
+    steps = int(0.2 / env.control_dt)
+    for _ in range(steps - 1):                                    # still within pad_wait_max_s: hold
+        assert np.allclose(carrot_with_drone_1_at(env, [8.0, 0.3, 1.2]), [8.0, 0.0, 4.0])
+    assert not env.pad_wait_gave_up[0]
+    for _ in range(3):
+        carrot = carrot_with_drone_1_at(env, [8.0, 0.3, 1.2])     # drone_1 never clears the pad
+    assert np.allclose(carrot, GOALS['drone_0']) and env.pad_wait_gave_up[0]   # waited long enough: lands
+    env.close()
+
+
+def test_pad_wait_restarts_when_the_pad_clears_in_between():
+    env = make_env(land_wait_clear_m=1.5, pad_wait_max_s=0.2)
+    steps = int(0.2 / env.control_dt)
+    for _ in range(steps - 1):
+        carrot_with_drone_1_at(env, [8.0, 0.3, 1.2])
+    carrot_with_drone_1_at(env, [8.0, 6.0, 1.2])                  # clear for a step: the wait ends
+    assert np.allclose(carrot_with_drone_1_at(env, [8.0, 0.3, 1.2]), [8.0, 0.0, 4.0])   # a new wait: hold again
+    assert not env.pad_wait_gave_up[0]
+    env.close()

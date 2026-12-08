@@ -11,9 +11,13 @@ The file (deployment/access.yaml):
     admin: admin                     # the role that sees everything
     roles: {admin: 'pbkdf2_sha256$...', op0: '...', op1: '...', Hospital: '...'}
 
-Rules (enforced by the server, this module holds the pure parts):
-    admin         everything, and may book for any operator
+Rules (enforced by the server, this module holds the pure parts). Three kinds of login, as in a real UTM:
+    admin         the airspace authority: sees everything, closes airspace (no-fly zones), adds birds, may book for anyone
+    a provider    (the server's --providers: P0, P1, ...) a UTM service provider: sees and books for the operators it
+                  serves, sets their fleets, and sees its own Planner, Monitor and Responder at work and what it
+                  exchanged with the other providers; not the other providers' flights
     an operator   only its own flights and their events; books only as itself; 403 on another operator's flight
+Everyone sees the authority's airspace notices (a no-fly zone closing).
 """
 
 import hashlib
@@ -58,6 +62,29 @@ class Access:
     def __init__(self, roles=None, admin=ADMIN, no_auth=False, ttl=SESSION_S, clock=time.time):
         self.hashes, self.admin, self.no_auth, self.ttl, self.clock = dict(roles or {}), admin, bool(no_auth), ttl, clock
         self.sessions = {}                   # token -> (role, expires)
+        self.providers = {}                  # provider name -> the operators it serves (set_providers; none: one central UTM)
+
+    def set_providers(self, of):
+        """of: {operator: provider} (the server's --providers split). The provider names become roles of their own."""
+        self.providers = {}
+        for op, p in (of or {}).items():
+            self.providers.setdefault(p, []).append(op)
+        return self
+
+    def kind(self, role):
+        """'authority' (the admin), 'provider' or 'operator'."""
+        return 'authority' if self.is_admin(role) else 'provider' if role in self.providers else 'operator'
+
+    def operators_of(self, role):
+        """The operators a role acts for: a provider's, an operator itself; None for the admin (everyone)."""
+        if self.is_admin(role):
+            return None
+        return sorted(self.providers[role]) if role in self.providers else [role]
+
+    def may_act_for(self, role, operator):
+        """May `role` book for (or manage the fleet of) `operator`?"""
+        ops = self.operators_of(role)
+        return ops is None or operator in ops
 
     @classmethod
     def load(cls, path=DEFAULT_FILE):
@@ -72,9 +99,10 @@ class Access:
         return cls(roles, admin)
 
     def role_names(self, operators=None):
-        """The roles that can log in: the admin, and the scenario's operators that have a passcode."""
-        ops = [o for o in (operators or self.hashes) if o in self.hashes and o != self.admin]
-        return [self.admin] + sorted(ops)
+        """The roles that can log in: the admin, the providers and the scenario's operators that have a passcode."""
+        ops = [o for o in (operators or self.hashes) if o in self.hashes and o != self.admin and o not in self.providers]
+        provs = [p for p in self.providers if p in self.hashes and p != self.admin]
+        return [self.admin] + sorted(provs) + sorted(ops)
 
     def is_admin(self, role):
         return role == self.admin
@@ -118,19 +146,59 @@ def cookie_token(header):
 BIRD_VISIBLE_M = 15.0       # an operator sees the birds this close to one of its flying drones
 
 
-def filter_state(state, role, admin=False):
-    """/api/state for a role: its own flights, and the events of its own flights or addressed to it. The cursor
-    (n_events) is the server's, so a polling page keeps its place."""
+PUBLIC_EVENTS = ('zone_on',)    # the authority's airspace notices: everyone is told
+
+
+def _sees(item, role, ops, provider):
+    """A flight (or a flight log row) that `role` may see: its operator's, or (a provider) one it handles."""
+    return item.get('operator') in ops or (provider and item.get('provider') == role)
+
+
+def _notice(e, ids, role, provider):
+    """An authority notice as `role` sees it: what it says and its counts stay; of the flights it names (a zone's held
+    flights, and which provider re-plans each) only the role's own remain."""
+    d = e.get('detail')
+    if e.get('type') not in PUBLIC_EVENTS or not isinstance(d, dict):
+        return e
+    d = dict(d)
+    if 'flights' in d:
+        d['flights'] = [f for f in d['flights'] if f in ids]
+    if 'by_provider' in d:
+        d['by_provider'] = {p: [f for f in fs if f in ids] for p, fs in d['by_provider'].items() if provider and p == role}
+    return {**e, 'detail': d}
+
+
+def filter_state(state, role, admin=False, operators=None):
+    """/api/state for a role: its own flights, and the events of its own flights or addressed to it, and the authority's
+    notices. operators: a provider's operators (the role is then a provider: also the flights and events it handled, its
+    own entry in the providers view and the exchange it took part in). The cursor (n_events) is the server's, so a
+    polling page keeps its place."""
     if admin:
         return state
-    flights = [f for f in state['flights'] if f.get('operator') == role]
+    provider = operators is not None
+    ops = set(operators) if provider else {role}
+    flights = [f for f in state['flights'] if _sees(f, role, ops, provider)]
     ids = {f['id'] for f in flights}
-    events = [e for e in state['events'] if e.get('node') == role or e.get('flight') in ids]
+    events = [_notice(e, ids, role, provider) for e in state['events'] if e.get('node') in ops or e.get('flight') in ids
+              or (provider and e.get('provider') == role) or e.get('type') in PUBLIC_EVENTS]
     out = {**state, 'flights': flights, 'events': events}
     if 'fleet' in state:
-        out['fleet'] = {k: v for k, v in state['fleet'].items() if k == role}
+        out['fleet'] = {k: v for k, v in state['fleet'].items() if k in ops}
     if 'high' in state:                         # the flights at high risk: its own only
         out['high'] = [f for f in state['high'] if f in ids]
+    if state.get('providers'):                  # --providers
+        pv = state['providers']
+        ps = pv['providers']
+        if provider:                            # its own numbers; of the others only their names (and the exchange with them)
+            mine = next((q for q in ps if q['name'] == role), None)
+            out['providers'] = {**{k: v for k, v in pv.items() if k not in ('providers', 'pairs')},
+                                'providers': [] if mine is None else [mine],
+                                'peers': [q['name'] for q in ps if q['name'] != role],
+                                'pairs': [x for x in pv.get('pairs', []) if role in (x['from'], x['to'])]}
+        else:                                   # an operator: its own provider only (who it is, whom else it serves)
+            mine = next((q for q in ps if role in q['operators']), None) or next((q for q in ps if q['others']), None)
+            out['providers'] = {'providers': [] if mine is None else
+                                [{'name': mine['name'], 'operators': mine['operators'], 'others': mine['others']}]}
     if 'birds' in state:                        # birds are environment, not data of anyone: an operator sees those near its drones
         mine = [f['pos'] for f in flights if f.get('status') == 'flying' and f.get('pos')]
         out['birds'] = [b for b in state['birds'] if any(
@@ -138,18 +206,28 @@ def filter_state(state, role, admin=False):
     return out
 
 
-def filter_flightlog(log, role, admin=False):
-    """/api/flightlog for a role: its own flights with their events, and the runs they belong to (no run-wide events)."""
+def filter_flightlog(log, role, admin=False, operators=None):
+    """/api/flightlog for a role: its own flights with their events, and the runs they belong to, with the run-wide events
+    it may see (the authority's notices; a provider: also its own). operators: a provider's, as filter_state."""
     if admin:
         return log
-    flights = [f for f in log['flights'] if f.get('operator') == role]
+    provider = operators is not None
+    ops = set(operators) if provider else {role}
+    flights = [f for f in log['flights'] if _sees(f, role, ops, provider)]
     runs = {f['run_id'] for f in flights} | ({log['active_run']} if log.get('active_run') else set())
-    return {**log, 'flights': flights, 'runs': [{**r, 'events': []} for r in log['runs'] if r['run_id'] in runs]}
+    keep = lambda e: e.get('type') in PUBLIC_EVENTS or (provider and e.get('provider') == role)   # noqa: E731
+    ids = {f.get('flight_id') for f in flights}
+    return {**log, 'flights': flights,
+            'runs': [{**r, 'events': [_notice(e, ids, role, provider) for e in r['events'] if keep(e)]}
+                     for r in log['runs'] if r['run_id'] in runs]}
 
 
-def may_see_track(track, role, admin=False):
-    """/api/track: only the admin, or the operator of that flight."""
-    return admin or track['flight'].get('operator') == role
+def may_see_track(track, role, admin=False, operators=None):
+    """/api/track: the admin, the operator of that flight, or (operators given) the provider that handled it."""
+    if admin:
+        return True
+    provider = operators is not None
+    return _sees(track['flight'], role, set(operators) if provider else {role}, provider)
 
 
 # Pages and scripts that every visitor may load (they hold no data: it all comes from the API). Anything else in the
