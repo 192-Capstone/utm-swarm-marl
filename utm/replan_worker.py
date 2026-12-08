@@ -128,6 +128,8 @@ def decide(state, fid, held, t, wait, grace):
 def main():
     inp, out = sys.stdin.buffer, sys.stdout.buffer
     sys.stdout = sys.stderr                       # a stray print must not break the replies
+    from envs.route_planner import warm_up
+    warm_up()                                     # compile the route search before the first request
     calls = {'init': init, 'warm': warm, 'decide': decide}
     while True:
         try:

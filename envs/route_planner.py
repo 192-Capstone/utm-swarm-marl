@@ -113,47 +113,196 @@ STEPS = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
          (-1, -1, SQRT2), (-1, 1, SQRT2), (1, -1, SQRT2), (1, 1, SQRT2)]
 
 
-def astar(grid, start, goal):
-    """8-connected A* on cells, no corner cutting (a diagonal step needs both side cells free).
-    Returns a list of cells from start to goal, or None."""
-    occ, (ny, nx) = grid.occ, grid.shape
-    if occ[start] or occ[goal]:
-        return None
+try:                                            # optional: the same search compiled (pip install numba)
+    import numba as _nb
+except ImportError:                             # pragma: no cover - plain Python below
+    _nb = None
 
-    def h(c):                                   # octile distance: exact on an empty 8-connected grid
-        dy, dx = abs(c[0] - goal[0]), abs(c[1] - goal[1])
-        return (dx + dy) + (SQRT2 - 2) * min(dx, dy)
 
-    g = {start: 0.0}
-    parent = {start: None}
-    heap = [(h(start), 0, start)]
-    tie = 0
-    closed = set()
-    while heap:
-        _, _, cur = heapq.heappop(heap)
-        if cur in closed:
+# astar's search compiled with numba: same costs, heuristic and pop order (a min-heap on (f, tie)), so the same
+# path; about 10 times faster on the big maps. Defined at module level so numba can cache the compiled code on disk.
+_njit = _nb.njit if _nb is not None else (lambda **kw: (lambda f: f))
+
+
+@_njit(cache=True)
+def _heap_push(hf, ht, hn, size, f, t, n):
+    i = size
+    hf[i], ht[i], hn[i] = f, t, n
+    while i > 0:
+        p = (i - 1) >> 1
+        if hf[p] < hf[i] or (hf[p] == hf[i] and ht[p] < ht[i]):
+            break
+        hf[p], hf[i] = hf[i], hf[p]
+        ht[p], ht[i] = ht[i], ht[p]
+        hn[p], hn[i] = hn[i], hn[p]
+        i = p
+
+@_njit(cache=True)
+def _heap_pop(hf, ht, hn, size):
+    n = hn[0]
+    size -= 1
+    hf[0], ht[0], hn[0] = hf[size], ht[size], hn[size]
+    i = 0
+    while True:
+        a, b, m = 2 * i + 1, 2 * i + 2, i
+        if a < size and (hf[a] < hf[m] or (hf[a] == hf[m] and ht[a] < ht[m])):
+            m = a
+        if b < size and (hf[b] < hf[m] or (hf[b] == hf[m] and ht[b] < ht[m])):
+            m = b
+        if m == i:
+            break
+        hf[m], hf[i] = hf[i], hf[m]
+        ht[m], ht[i] = ht[i], ht[m]
+        hn[m], hn[i] = hn[i], hn[m]
+        i = m
+    return n
+
+@_njit(cache=True)
+def _astar_jit_search(occ, ny, nx, s0, g0, gy, gx):
+    k = SQRT2 - 2.0
+    N = ny * nx
+    g = np.full(N, np.inf)
+    parent = np.full(N, -1, dtype=np.int64)
+    closed = np.zeros(N, dtype=np.uint8)
+    cap = 1 << 16
+    hf, ht, hn = np.empty(cap), np.empty(cap, dtype=np.int64), np.empty(cap, dtype=np.int64)
+    sy, sx = s0 // nx, s0 % nx
+    dy0, dx0 = abs(sy - gy), abs(sx - gx)
+    g[s0] = 0.0
+    _heap_push(hf, ht, hn, 0, (dx0 + dy0) + k * min(dx0, dy0), 0, s0)
+    size, tie = 1, 0
+    sdy = np.array([-1, 1, 0, 0, -1, -1, 1, 1])
+    sdx = np.array([0, 0, -1, 1, -1, 1, -1, 1])
+    sw = np.array([1.0, 1.0, 1.0, 1.0, SQRT2, SQRT2, SQRT2, SQRT2])
+    while size > 0:
+        cur = _heap_pop(hf, ht, hn, size)
+        size -= 1
+        if closed[cur]:
             continue
-        if cur == goal:
-            path = []
-            while cur is not None:
-                path.append(cur)
-                cur = parent[cur]
-            return path[::-1]
-        closed.add(cur)
-        cy, cx = cur
-        for dy, dx, w in STEPS:
-            ny_, nx_ = cy + dy, cx + dx
-            if not (0 <= ny_ < ny and 0 <= nx_ < nx) or occ[ny_, nx_]:
+        if cur == g0:
+            return parent, True
+        closed[cur] = 1
+        cy, cx = cur // nx, cur % nx
+        gc = g[cur]
+        for j in range(8):
+            dy, dx = sdy[j], sdx[j]
+            y, x = cy + dy, cx + dx
+            if y < 0 or y >= ny or x < 0 or x >= nx:
                 continue
-            if dy and dx and (occ[cy + dy, cx] or occ[cy, cx + dx]):
-                continue                        # no squeezing between two blocked cells
-            nxt = (ny_, nx_)
-            cand = g[cur] + w
-            if cand < g.get(nxt, np.inf):
+            nxt = y * nx + x
+            if occ[nxt]:
+                continue
+            if dy != 0 and dx != 0 and (occ[cur + dy * nx] or occ[cur + dx]):
+                continue
+            cand = gc + sw[j]
+            if cand < g[nxt]:
                 g[nxt] = cand
                 parent[nxt] = cur
                 tie += 1
-                heapq.heappush(heap, (cand + h(nxt), tie, nxt))
+                if size == cap:
+                    cap *= 2
+                    hf2, ht2, hn2 = np.empty(cap), np.empty(cap, dtype=np.int64), np.empty(cap, dtype=np.int64)
+                    hf2[:size], ht2[:size], hn2[:size] = hf[:size], ht[:size], hn[:size]
+                    hf, ht, hn = hf2, ht2, hn2
+                ddy, ddx = abs(y - gy), abs(x - gx)
+                _heap_push(hf, ht, hn, size, cand + ((ddx + ddy) + k * min(ddx, ddy)), tie, nxt)
+                size += 1
+    return parent, False
+
+
+_astar_jit = _astar_jit_search if _nb is not None else None
+USE_JIT = _astar_jit is not None                # tests switch it off to check the plain Python search too
+
+
+def warm_up():
+    """Compile (or load from numba's disk cache) the compiled search now, so the first real booking does not wait
+    for it (a few seconds the first time numba is used on a machine). No-op without numba."""
+    if _astar_jit is not None:
+        astar(Grid(np.zeros((3, 3), dtype=bool), np.arange(3.0), np.arange(3.0), 1.0), (0, 0), (2, 2))
+
+
+def astar(grid, start, goal):
+    """8-connected A* on cells, no corner cutting (a diagonal step needs both side cells free).
+    Returns a list of cells from start to goal, or None. Compiled when numba is installed, else plain Python;
+    both return exactly the path of the first-paper version (tests/test_astar_same_paths.py)."""
+    if not USE_JIT:
+        return _astar_py(grid, start, goal)
+    occ_a, (ny, nx) = grid.occ, grid.shape
+    if occ_a[start] or occ_a[goal]:
+        return None
+    occ = np.ascontiguousarray(occ_a, dtype=bool).view(np.uint8).ravel()
+    s0, g0 = int(start[0]) * nx + int(start[1]), int(goal[0]) * nx + int(goal[1])
+    parent, ok = _astar_jit(occ, ny, nx, s0, g0, int(goal[0]), int(goal[1]))
+    if not ok:
+        return None
+    path, cur = [], g0
+    while cur != -1:
+        path.append(divmod(int(cur), nx))
+        cur = parent[cur]
+    path[-1] = tuple(start)
+    path[0] = tuple(goal)
+    return path[::-1]
+
+
+def _astar_py(grid, start, goal):
+    """8-connected A* on cells, no corner cutting (a diagonal step needs both side cells free).
+    Returns a list of cells from start to goal, or None.
+
+    Cells are kept as flat indices (y * nx + x) in plain lists, and the map as bytes: the same search as
+    before (same costs, same heuristic, same heap order with the same tie counter), so it returns exactly the
+    same path, but without a numpy lookup per neighbour (about 5 s per height layer on the 500 m E-City map)."""
+    occ_a, (ny, nx) = grid.occ, grid.shape
+    if occ_a[start] or occ_a[goal]:
+        return None
+    occ = np.ascontiguousarray(occ_a, dtype=bool).tobytes()
+    sy, sx = int(start[0]), int(start[1])
+    gy, gx = int(goal[0]), int(goal[1])
+    s0, g0 = sy * nx + sx, gy * nx + gx
+    k = SQRT2 - 2
+
+    def h(y, x):                                # octile distance: exact on an empty 8-connected grid
+        dy, dx = abs(y - gy), abs(x - gx)
+        return (dx + dy) + k * min(dx, dy)
+
+    inf = math.inf
+    g = [inf] * (ny * nx)
+    parent = [-1] * (ny * nx)
+    closed = bytearray(ny * nx)
+    g[s0] = 0.0
+    heap = [(h(sy, sx), 0, s0)]
+    tie = 0
+    push, pop = heapq.heappush, heapq.heappop
+    steps = [(dy, dx, w, dy * nx + dx) for dy, dx, w in STEPS]
+    while heap:
+        _, _, cur = pop(heap)
+        if closed[cur]:
+            continue
+        if cur == g0:
+            path = []
+            while cur != -1:
+                path.append(divmod(cur, nx))
+                cur = parent[cur]
+            path[-1] = tuple(start)
+            path[0] = tuple(goal)
+            return path[::-1]
+        closed[cur] = 1
+        cy, cx = divmod(cur, nx)
+        gc = g[cur]
+        for dy, dx, w, dc in steps:
+            ny_, nx_ = cy + dy, cx + dx
+            if not (0 <= ny_ < ny and 0 <= nx_ < nx):
+                continue
+            nxt = cur + dc
+            if occ[nxt]:
+                continue
+            if dy and dx and (occ[cur + dy * nx] or occ[cur + dx]):
+                continue                        # no squeezing between two blocked cells
+            cand = gc + w
+            if cand < g[nxt]:
+                g[nxt] = cand
+                parent[nxt] = cur
+                tie += 1
+                push(heap, (cand + h(ny_, nx_), tie, nxt))
     return None
 
 
