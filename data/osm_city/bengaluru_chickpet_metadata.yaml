@@ -1,0 +1,4819 @@
+source: OpenStreetMap building footprints via OSMnx
+attribution: © OpenStreetMap contributors; data available under the Open Database
+  License (ODbL).
+retrieved_at_utc: '2026-12-08T05:15:03.804998+00:00'
+query_center_latitude: 12.968
+query_center_longitude: 77.5775
+query_distance_m: 300.0
+projected_crs: EPSG:32643
+local_coordinate_frame: X east, Y north, metres; query centre is (0, 0)
+footprint_approximation: minimum rotated rectangles for near-rectangular footprints;
+  concave shapes are decomposed and greedily merged into oriented boxes. Boxes may
+  conservatively cover small areas outside footprints.
+box_orientation: optional yaw in radians, counter-clockwise about +Z from the local
+  east/X axis; omitted means zero yaw
+target_box_union_area_ratio: 1.15
+default_height_m: 12.0
+floor_height_m: 3.0
+minimum_box_side_m: 2.0
+height_assignment:
+  priority:
+  - OSM height tag (metres; ft/feet converted)
+  - building:levels multiplied by floor-height assumption
+  - default assumed height
+  floor_height_assumption_m: 3.0
+  default_assumed_height_m: 12.0
+  source_counts: &id001
+    osm_height: 1
+    building_levels_estimate: 7
+    default_assumption: 674
+  per_building_sources:
+  - feature_id: relation/20597544
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/23494413
+    height_m: 9.0
+    source: building_levels_estimate
+  - feature_id: way/323961217
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206005
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206016
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206019
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206026
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206078
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206099
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206102
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206126
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206155
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206158
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206166
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206186
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206223
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206243
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206248
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206250
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206273
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206277
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206280
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206343
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206358
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206394
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206424
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206451
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206473
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206484
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206512
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206520
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206549
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206570
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206572
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206588
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206618
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206622
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346206628
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346233162
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346253211
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346269368
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346493967
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346494009
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346494043
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346494046
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346494088
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346494093
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346494103
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346494113
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346494172
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346507927
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346507975
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346507996
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783280
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783320
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783424
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783463
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783491
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783556
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783616
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783623
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783663
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783669
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783732
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783806
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346783940
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784024
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784050
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784121
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784191
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784280
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784330
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784335
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784380
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784442
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784508
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784563
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784610
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784614
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784623
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784633
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784743
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784759
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784808
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784832
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784866
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346784932
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346785048
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346785059
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346785210
+    height_m: 12.0
+    source: building_levels_estimate
+  - feature_id: way/346785236
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346785247
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346785255
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346810382
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346810409
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346810411
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346810449
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346810676
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346810723
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/346810798
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347018815
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347019297
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347042431
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077028
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077073
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077101
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077141
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077148
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077186
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077269
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077320
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077395
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077417
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077421
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077498
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077519
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077588
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077592
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077626
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077654
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077666
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077675
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077716
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077783
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347077851
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347078168
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347078222
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347078346
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347078354
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347078426
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347078615
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347078676
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347078771
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347078788
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347078862
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347091827
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347091832
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347091838
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347091846
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347091903
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347091908
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347091931
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347091934
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347091946
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347110084
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347110242
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347110445
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347110585
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347110598
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347110651
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/347110662
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350513864
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350513867
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350579156
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350579157
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350579161
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350579163
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350579165
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350579168
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350761235
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769078
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769082
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769088
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769096
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769108
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769110
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769120
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769122
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769129
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769137
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769149
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769151
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769154
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769155
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769158
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350769162
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790230
+    height_m: 12.0
+    source: building_levels_estimate
+  - feature_id: way/350790231
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790234
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790237
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790240
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790243
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790244
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790247
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790252
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790253
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790263
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790266
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790269
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790281
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790285
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790298
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790304
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350790307
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350795746
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801520
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801526
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801538
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801549
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801553
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801558
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801570
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801581
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801592
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801600
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801606
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801619
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350801633
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350816294
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350816319
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350816340
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350816348
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350816363
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350816407
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350854680
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350854717
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350854719
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350854726
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350859933
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350859959
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350859976
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350860020
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/350860025
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351202946
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351341913
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351341955
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351341961
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351341968
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351341982
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351341983
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351341989
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351341990
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351341997
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342004
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342008
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342029
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342032
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342033
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342049
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342050
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342058
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342063
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342073
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342081
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342083
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342086
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342094
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342101
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342112
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342123
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342127
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342138
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342140
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342144
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342149
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342153
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342155
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342203
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342205
+    height_m: 18.3
+    source: osm_height
+  - feature_id: way/351342208
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342210
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342219
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342228
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342232
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342252
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342287
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342291
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342293
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342298
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342328
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342334
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342336
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342360
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342362
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342366
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342370
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342385
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342398
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342403
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342405
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342414
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342423
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342431
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342438
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342446
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342459
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342465
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342469
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342471
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342475
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342486
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342510
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342524
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342531
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342538
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342542
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342544
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342546
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342562
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342572
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342579
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342583
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342586
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342588
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342596
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342602
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342604
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342629
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342632
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342648
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342650
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342654
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342656
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342664
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342675
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342678
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342689
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342716
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342722
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342726
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342730
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342734
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342742
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342746
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342752
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342764
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342776
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342780
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342782
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342789
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342801
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342807
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342814
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342819
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342824
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351342853
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351384824
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351384828
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351384834
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351384843
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351384850
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351384852
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351384855
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351384868
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351384869
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351384876
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351384880
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351384896
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351753171
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351753174
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351753180
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351753191
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351753195
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/351753196
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/410858825
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421123033
+    height_m: 21.0
+    source: building_levels_estimate
+  - feature_id: way/421123034
+    height_m: 21.0
+    source: building_levels_estimate
+  - feature_id: way/421123035
+    height_m: 15.0
+    source: building_levels_estimate
+  - feature_id: way/421123036
+    height_m: 21.0
+    source: building_levels_estimate
+  - feature_id: way/421123539
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421123541
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421123542
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421123544
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421123545
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421123546
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421125206
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421125207
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421125208
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421125209
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421125210
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421125211
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421125212
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421125213
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421125214
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421125215
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421125216
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421126579
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421126580
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421126581
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421126582
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421126583
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421126584
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421126585
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421126586
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421126587
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421127199
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421127200
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421127201
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421127202
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421127203
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421127205
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421127206
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421127207
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128959
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128960
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128961
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128962
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128964
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128965
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128966
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128967
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128968
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128969
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128970
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128971
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128972
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128974
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128975
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128976
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128978
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128979
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421128980
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129528
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129531
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129533
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129535
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129537
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129540
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129542
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129544
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129546
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129549
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129552
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129554
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129555
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129558
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129559
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129560
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129561
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129563
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129564
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129565
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129566
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129567
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129568
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129569
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129570
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129571
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129572
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129573
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129574
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129575
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129576
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129577
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129578
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129579
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129580
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129581
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129582
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129583
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129584
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129585
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421129586
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421132588
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421132589
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421132591
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421132592
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/421132594
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/685009796
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/685009797
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/685009798
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/685009799
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/685009800
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/810396145
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1103714606
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1103714607
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1105141059
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1105141060
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1220567447
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1220567460
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1220567462
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1220567463
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1311064549
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1363818704
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1363818705
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1363818706
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1363818707
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1363818708
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1363818709
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1363818710
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1363818711
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1363818712
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1363818713
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1363818714
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1504781831
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1504781832
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1504781833
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1504781834
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1504781835
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1504781840
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1504781841
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1504781842
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517852
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517856
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517857
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517861
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517862
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517863
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517864
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517865
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517870
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517871
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517872
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517873
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517874
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517875
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517876
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517877
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517878
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517879
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517880
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517889
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517890
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517969
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517970
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517971
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517972
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517973
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517974
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517975
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557517977
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916586
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916587
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916588
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916589
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916590
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916591
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916592
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916593
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916594
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916595
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916596
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916597
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916598
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916599
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916600
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916601
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916602
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916603
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916604
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916605
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916606
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916607
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916608
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916609
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916610
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916611
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916612
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916613
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916614
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916615
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916616
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916617
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916618
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916619
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916620
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916621
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916622
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916623
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916624
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916625
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916626
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916627
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916628
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916629
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916630
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916631
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916632
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916633
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916634
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916635
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916636
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916637
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916638
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916639
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916640
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916641
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916642
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916643
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916644
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1557916645
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237855
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237856
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237857
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237858
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237859
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237860
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237861
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237862
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237863
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237864
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237865
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237866
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237867
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237868
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237869
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237870
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237871
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237872
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237873
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237874
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237875
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237876
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237877
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237878
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237879
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237880
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237881
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237882
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237883
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237884
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237885
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237886
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237889
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237890
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237891
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237892
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237893
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237894
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237896
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237897
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237898
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237899
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237900
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237901
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237902
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237903
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237904
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237905
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237906
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237907
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237908
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237909
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237910
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237911
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237912
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237913
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237914
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237915
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237916
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237917
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237918
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237919
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237920
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237921
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237922
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237923
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237924
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237925
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237927
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237928
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237929
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237930
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237931
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237932
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237933
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237934
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237935
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237936
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237937
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237938
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237939
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1559237940
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132448
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132449
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132450
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132451
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132452
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132453
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132454
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132455
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132456
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132457
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132458
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132459
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132460
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132461
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132462
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132463
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132464
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132465
+    height_m: 12.0
+    source: default_assumption
+  - feature_id: way/1562132466
+    height_m: 12.0
+    source: default_assumption
+  note: Records which source supplied each represented building's exported height;
+    default_assumption means no usable OSM height/levels tag was available.
+stats:
+  features_received: 686
+  buildings_exported: 682
+  exported: 793
+  skipped_geometry: 3
+  skipped_too_small: 1
+  height_source_counts: *id001
+  building_coverage_ratios:
+  - feature_id: relation/20597544
+    area_ratio: 1.00384
+    obstacle_boxes: 4
+    footprint_area_m2: 210.703
+  - feature_id: way/23494413
+    area_ratio: 1.00494
+    obstacle_boxes: 1
+    footprint_area_m2: 9259.542
+  - feature_id: way/323961217
+    area_ratio: 1.01083
+    obstacle_boxes: 3
+    footprint_area_m2: 5675.133
+  - feature_id: way/346206005
+    area_ratio: 1.00342
+    obstacle_boxes: 1
+    footprint_area_m2: 93.708
+  - feature_id: way/346206016
+    area_ratio: 1.00365
+    obstacle_boxes: 1
+    footprint_area_m2: 60.806
+  - feature_id: way/346206019
+    area_ratio: 1.00311
+    obstacle_boxes: 1
+    footprint_area_m2: 46.222
+  - feature_id: way/346206026
+    area_ratio: 1.00228
+    obstacle_boxes: 1
+    footprint_area_m2: 105.666
+  - feature_id: way/346206078
+    area_ratio: 1.00234
+    obstacle_boxes: 1
+    footprint_area_m2: 78.333
+  - feature_id: way/346206099
+    area_ratio: 1.00441
+    obstacle_boxes: 1
+    footprint_area_m2: 28.291
+  - feature_id: way/346206102
+    area_ratio: 1.00366
+    obstacle_boxes: 1
+    footprint_area_m2: 59.711
+  - feature_id: way/346206126
+    area_ratio: 1.00608
+    obstacle_boxes: 1
+    footprint_area_m2: 78.077
+  - feature_id: way/346206155
+    area_ratio: 1.00378
+    obstacle_boxes: 1
+    footprint_area_m2: 89.944
+  - feature_id: way/346206158
+    area_ratio: 1.0019
+    obstacle_boxes: 1
+    footprint_area_m2: 41.102
+  - feature_id: way/346206166
+    area_ratio: 1.00224
+    obstacle_boxes: 1
+    footprint_area_m2: 65.472
+  - feature_id: way/346206186
+    area_ratio: 1.00432
+    obstacle_boxes: 1
+    footprint_area_m2: 147.523
+  - feature_id: way/346206223
+    area_ratio: 1.00291
+    obstacle_boxes: 1
+    footprint_area_m2: 31.936
+  - feature_id: way/346206243
+    area_ratio: 1.00469
+    obstacle_boxes: 1
+    footprint_area_m2: 174.952
+  - feature_id: way/346206248
+    area_ratio: 1.00257
+    obstacle_boxes: 1
+    footprint_area_m2: 128.298
+  - feature_id: way/346206250
+    area_ratio: 1.05059
+    obstacle_boxes: 1
+    footprint_area_m2: 243.92
+  - feature_id: way/346206273
+    area_ratio: 1.00257
+    obstacle_boxes: 1
+    footprint_area_m2: 173.124
+  - feature_id: way/346206277
+    area_ratio: 1.00298
+    obstacle_boxes: 1
+    footprint_area_m2: 144.28
+  - feature_id: way/346206280
+    area_ratio: 1.00317
+    obstacle_boxes: 1
+    footprint_area_m2: 71.904
+  - feature_id: way/346206343
+    area_ratio: 1.00296
+    obstacle_boxes: 1
+    footprint_area_m2: 81.514
+  - feature_id: way/346206358
+    area_ratio: 1.00307
+    obstacle_boxes: 1
+    footprint_area_m2: 160.955
+  - feature_id: way/346206394
+    area_ratio: 1.00512
+    obstacle_boxes: 1
+    footprint_area_m2: 51.423
+  - feature_id: way/346206424
+    area_ratio: 1.00297
+    obstacle_boxes: 1
+    footprint_area_m2: 80.675
+  - feature_id: way/346206451
+    area_ratio: 1.00326
+    obstacle_boxes: 1
+    footprint_area_m2: 142.778
+  - feature_id: way/346206473
+    area_ratio: 1.00262
+    obstacle_boxes: 1
+    footprint_area_m2: 93.237
+  - feature_id: way/346206484
+    area_ratio: 1.00247
+    obstacle_boxes: 1
+    footprint_area_m2: 96.382
+  - feature_id: way/346206512
+    area_ratio: 1.0055
+    obstacle_boxes: 1
+    footprint_area_m2: 65.323
+  - feature_id: way/346206520
+    area_ratio: 1.00405
+    obstacle_boxes: 1
+    footprint_area_m2: 193.606
+  - feature_id: way/346206549
+    area_ratio: 1.00294
+    obstacle_boxes: 1
+    footprint_area_m2: 90.873
+  - feature_id: way/346206570
+    area_ratio: 1.00251
+    obstacle_boxes: 1
+    footprint_area_m2: 101.867
+  - feature_id: way/346206572
+    area_ratio: 1.00174
+    obstacle_boxes: 1
+    footprint_area_m2: 70.021
+  - feature_id: way/346206588
+    area_ratio: 1.00407
+    obstacle_boxes: 1
+    footprint_area_m2: 56.041
+  - feature_id: way/346206618
+    area_ratio: 1.00301
+    obstacle_boxes: 2
+    footprint_area_m2: 127.878
+  - feature_id: way/346206622
+    area_ratio: 1.00239
+    obstacle_boxes: 2
+    footprint_area_m2: 142.724
+  - feature_id: way/346206628
+    area_ratio: 1.00257
+    obstacle_boxes: 2
+    footprint_area_m2: 274.937
+  - feature_id: way/346233162
+    area_ratio: 1.0027
+    obstacle_boxes: 2
+    footprint_area_m2: 372.397
+  - feature_id: way/346253211
+    area_ratio: 1.00563
+    obstacle_boxes: 1
+    footprint_area_m2: 183.657
+  - feature_id: way/346269368
+    area_ratio: 1.00345
+    obstacle_boxes: 1
+    footprint_area_m2: 275.621
+  - feature_id: way/346493967
+    area_ratio: 1.00351
+    obstacle_boxes: 1
+    footprint_area_m2: 112.629
+  - feature_id: way/346494009
+    area_ratio: 1.005
+    obstacle_boxes: 1
+    footprint_area_m2: 195.342
+  - feature_id: way/346494043
+    area_ratio: 1.00422
+    obstacle_boxes: 1
+    footprint_area_m2: 185.554
+  - feature_id: way/346494046
+    area_ratio: 1.00261
+    obstacle_boxes: 1
+    footprint_area_m2: 90.97
+  - feature_id: way/346494088
+    area_ratio: 1.00432
+    obstacle_boxes: 1
+    footprint_area_m2: 129.59
+  - feature_id: way/346494093
+    area_ratio: 1.0048
+    obstacle_boxes: 1
+    footprint_area_m2: 99.877
+  - feature_id: way/346494103
+    area_ratio: 1.00288
+    obstacle_boxes: 1
+    footprint_area_m2: 87.98
+  - feature_id: way/346494113
+    area_ratio: 1.00309
+    obstacle_boxes: 1
+    footprint_area_m2: 363.595
+  - feature_id: way/346494172
+    area_ratio: 1.00325
+    obstacle_boxes: 2
+    footprint_area_m2: 337.596
+  - feature_id: way/346507927
+    area_ratio: 1.00316
+    obstacle_boxes: 1
+    footprint_area_m2: 131.439
+  - feature_id: way/346507975
+    area_ratio: 1.0043
+    obstacle_boxes: 1
+    footprint_area_m2: 137.277
+  - feature_id: way/346507996
+    area_ratio: 1.00464
+    obstacle_boxes: 1
+    footprint_area_m2: 415.35
+  - feature_id: way/346783280
+    area_ratio: 1.00232
+    obstacle_boxes: 1
+    footprint_area_m2: 306.688
+  - feature_id: way/346783320
+    area_ratio: 1.00439
+    obstacle_boxes: 1
+    footprint_area_m2: 151.428
+  - feature_id: way/346783424
+    area_ratio: 1.00321
+    obstacle_boxes: 1
+    footprint_area_m2: 145.161
+  - feature_id: way/346783463
+    area_ratio: 1.00397
+    obstacle_boxes: 1
+    footprint_area_m2: 79.211
+  - feature_id: way/346783491
+    area_ratio: 1.00396
+    obstacle_boxes: 1
+    footprint_area_m2: 213.585
+  - feature_id: way/346783556
+    area_ratio: 1.00227
+    obstacle_boxes: 1
+    footprint_area_m2: 238.028
+  - feature_id: way/346783616
+    area_ratio: 1.00536
+    obstacle_boxes: 1
+    footprint_area_m2: 114.716
+  - feature_id: way/346783623
+    area_ratio: 1.00603
+    obstacle_boxes: 1
+    footprint_area_m2: 179.147
+  - feature_id: way/346783663
+    area_ratio: 1.00287
+    obstacle_boxes: 1
+    footprint_area_m2: 306.657
+  - feature_id: way/346783669
+    area_ratio: 1.0031
+    obstacle_boxes: 1
+    footprint_area_m2: 106.14
+  - feature_id: way/346783732
+    area_ratio: 1.00347
+    obstacle_boxes: 1
+    footprint_area_m2: 354.622
+  - feature_id: way/346783806
+    area_ratio: 1.00448
+    obstacle_boxes: 1
+    footprint_area_m2: 118.26
+  - feature_id: way/346783940
+    area_ratio: 1.00279
+    obstacle_boxes: 1
+    footprint_area_m2: 150.111
+  - feature_id: way/346784024
+    area_ratio: 1.00346
+    obstacle_boxes: 1
+    footprint_area_m2: 349.21
+  - feature_id: way/346784050
+    area_ratio: 1.00419
+    obstacle_boxes: 1
+    footprint_area_m2: 102.323
+  - feature_id: way/346784121
+    area_ratio: 1.00347
+    obstacle_boxes: 1
+    footprint_area_m2: 367.414
+  - feature_id: way/346784191
+    area_ratio: 1.00465
+    obstacle_boxes: 1
+    footprint_area_m2: 249.923
+  - feature_id: way/346784280
+    area_ratio: 1.00493
+    obstacle_boxes: 1
+    footprint_area_m2: 318.112
+  - feature_id: way/346784330
+    area_ratio: 1.00344
+    obstacle_boxes: 1
+    footprint_area_m2: 377.818
+  - feature_id: way/346784335
+    area_ratio: 1.00344
+    obstacle_boxes: 1
+    footprint_area_m2: 133.373
+  - feature_id: way/346784380
+    area_ratio: 1.00459
+    obstacle_boxes: 1
+    footprint_area_m2: 121.811
+  - feature_id: way/346784442
+    area_ratio: 1.00367
+    obstacle_boxes: 1
+    footprint_area_m2: 91.195
+  - feature_id: way/346784508
+    area_ratio: 1.00428
+    obstacle_boxes: 1
+    footprint_area_m2: 222.588
+  - feature_id: way/346784563
+    area_ratio: 1.00442
+    obstacle_boxes: 1
+    footprint_area_m2: 73.883
+  - feature_id: way/346784610
+    area_ratio: 1.00489
+    obstacle_boxes: 1
+    footprint_area_m2: 89.392
+  - feature_id: way/346784614
+    area_ratio: 1.00439
+    obstacle_boxes: 1
+    footprint_area_m2: 251.651
+  - feature_id: way/346784623
+    area_ratio: 1.09297
+    obstacle_boxes: 1
+    footprint_area_m2: 201.583
+  - feature_id: way/346784633
+    area_ratio: 1.00387
+    obstacle_boxes: 1
+    footprint_area_m2: 91.165
+  - feature_id: way/346784743
+    area_ratio: 1.00443
+    obstacle_boxes: 1
+    footprint_area_m2: 689.666
+  - feature_id: way/346784759
+    area_ratio: 1.00399
+    obstacle_boxes: 1
+    footprint_area_m2: 176.553
+  - feature_id: way/346784808
+    area_ratio: 1.00438
+    obstacle_boxes: 1
+    footprint_area_m2: 133.645
+  - feature_id: way/346784832
+    area_ratio: 1.00453
+    obstacle_boxes: 1
+    footprint_area_m2: 114.854
+  - feature_id: way/346784866
+    area_ratio: 1.00244
+    obstacle_boxes: 1
+    footprint_area_m2: 188.287
+  - feature_id: way/346784932
+    area_ratio: 1.00445
+    obstacle_boxes: 1
+    footprint_area_m2: 452.428
+  - feature_id: way/346785048
+    area_ratio: 1.00259
+    obstacle_boxes: 1
+    footprint_area_m2: 186.499
+  - feature_id: way/346785059
+    area_ratio: 1.00246
+    obstacle_boxes: 1
+    footprint_area_m2: 280.323
+  - feature_id: way/346785210
+    area_ratio: 1.00391
+    obstacle_boxes: 1
+    footprint_area_m2: 497.612
+  - feature_id: way/346785236
+    area_ratio: 1.00224
+    obstacle_boxes: 1
+    footprint_area_m2: 179.698
+  - feature_id: way/346785247
+    area_ratio: 1.00303
+    obstacle_boxes: 1
+    footprint_area_m2: 56.926
+  - feature_id: way/346785255
+    area_ratio: 1.00459
+    obstacle_boxes: 3
+    footprint_area_m2: 489.25
+  - feature_id: way/346810382
+    area_ratio: 1.00334
+    obstacle_boxes: 1
+    footprint_area_m2: 202.174
+  - feature_id: way/346810409
+    area_ratio: 1.00553
+    obstacle_boxes: 1
+    footprint_area_m2: 60.044
+  - feature_id: way/346810411
+    area_ratio: 1.00374
+    obstacle_boxes: 1
+    footprint_area_m2: 105.187
+  - feature_id: way/346810449
+    area_ratio: 1.00365
+    obstacle_boxes: 1
+    footprint_area_m2: 253.539
+  - feature_id: way/346810676
+    area_ratio: 1.00315
+    obstacle_boxes: 1
+    footprint_area_m2: 237.762
+  - feature_id: way/346810723
+    area_ratio: 1.00455
+    obstacle_boxes: 1
+    footprint_area_m2: 102.434
+  - feature_id: way/346810798
+    area_ratio: 1.00367
+    obstacle_boxes: 1
+    footprint_area_m2: 84.98
+  - feature_id: way/347018815
+    area_ratio: 1.00362
+    obstacle_boxes: 1
+    footprint_area_m2: 232.702
+  - feature_id: way/347019297
+    area_ratio: 1.00272
+    obstacle_boxes: 1
+    footprint_area_m2: 187.447
+  - feature_id: way/347042431
+    area_ratio: 1.05931
+    obstacle_boxes: 1
+    footprint_area_m2: 1154.111
+  - feature_id: way/347077028
+    area_ratio: 1.00378
+    obstacle_boxes: 1
+    footprint_area_m2: 113.876
+  - feature_id: way/347077073
+    area_ratio: 1.00243
+    obstacle_boxes: 1
+    footprint_area_m2: 228.917
+  - feature_id: way/347077101
+    area_ratio: 1.00531
+    obstacle_boxes: 1
+    footprint_area_m2: 88.781
+  - feature_id: way/347077141
+    area_ratio: 1.00404
+    obstacle_boxes: 1
+    footprint_area_m2: 231.172
+  - feature_id: way/347077148
+    area_ratio: 1.00478
+    obstacle_boxes: 1
+    footprint_area_m2: 94.082
+  - feature_id: way/347077186
+    area_ratio: 1.0029
+    obstacle_boxes: 1
+    footprint_area_m2: 79.213
+  - feature_id: way/347077269
+    area_ratio: 1.00218
+    obstacle_boxes: 1
+    footprint_area_m2: 227.978
+  - feature_id: way/347077320
+    area_ratio: 1.00426
+    obstacle_boxes: 1
+    footprint_area_m2: 146.043
+  - feature_id: way/347077395
+    area_ratio: 1.00404
+    obstacle_boxes: 1
+    footprint_area_m2: 58.554
+  - feature_id: way/347077417
+    area_ratio: 1.00349
+    obstacle_boxes: 1
+    footprint_area_m2: 352.337
+  - feature_id: way/347077421
+    area_ratio: 1.00629
+    obstacle_boxes: 1
+    footprint_area_m2: 60.843
+  - feature_id: way/347077498
+    area_ratio: 1.00443
+    obstacle_boxes: 1
+    footprint_area_m2: 100.564
+  - feature_id: way/347077519
+    area_ratio: 1.00548
+    obstacle_boxes: 1
+    footprint_area_m2: 107.785
+  - feature_id: way/347077588
+    area_ratio: 1.00181
+    obstacle_boxes: 1
+    footprint_area_m2: 635.926
+  - feature_id: way/347077592
+    area_ratio: 1.00407
+    obstacle_boxes: 1
+    footprint_area_m2: 144.5
+  - feature_id: way/347077626
+    area_ratio: 1.00482
+    obstacle_boxes: 1
+    footprint_area_m2: 187.325
+  - feature_id: way/347077654
+    area_ratio: 1.0063
+    obstacle_boxes: 1
+    footprint_area_m2: 60.276
+  - feature_id: way/347077666
+    area_ratio: 1.00423
+    obstacle_boxes: 1
+    footprint_area_m2: 102.988
+  - feature_id: way/347077675
+    area_ratio: 1.0032
+    obstacle_boxes: 1
+    footprint_area_m2: 145.644
+  - feature_id: way/347077716
+    area_ratio: 1.00444
+    obstacle_boxes: 1
+    footprint_area_m2: 119.468
+  - feature_id: way/347077783
+    area_ratio: 1.00321
+    obstacle_boxes: 1
+    footprint_area_m2: 160.138
+  - feature_id: way/347077851
+    area_ratio: 1.00364
+    obstacle_boxes: 1
+    footprint_area_m2: 65.367
+  - feature_id: way/347078168
+    area_ratio: 1.00289
+    obstacle_boxes: 1
+    footprint_area_m2: 92.982
+  - feature_id: way/347078222
+    area_ratio: 1.00367
+    obstacle_boxes: 1
+    footprint_area_m2: 113.209
+  - feature_id: way/347078346
+    area_ratio: 1.0034
+    obstacle_boxes: 1
+    footprint_area_m2: 137.984
+  - feature_id: way/347078354
+    area_ratio: 1.00301
+    obstacle_boxes: 1
+    footprint_area_m2: 255.894
+  - feature_id: way/347078426
+    area_ratio: 1.00423
+    obstacle_boxes: 1
+    footprint_area_m2: 79.523
+  - feature_id: way/347078615
+    area_ratio: 1.00322
+    obstacle_boxes: 1
+    footprint_area_m2: 71.984
+  - feature_id: way/347078676
+    area_ratio: 1.00192
+    obstacle_boxes: 1
+    footprint_area_m2: 151.216
+  - feature_id: way/347078771
+    area_ratio: 1.00539
+    obstacle_boxes: 1
+    footprint_area_m2: 216.214
+  - feature_id: way/347078788
+    area_ratio: 1.01534
+    obstacle_boxes: 1
+    footprint_area_m2: 248.705
+  - feature_id: way/347078862
+    area_ratio: 1.00443
+    obstacle_boxes: 1
+    footprint_area_m2: 121.538
+  - feature_id: way/347091827
+    area_ratio: 1.00412
+    obstacle_boxes: 1
+    footprint_area_m2: 125.56
+  - feature_id: way/347091832
+    area_ratio: 1.00374
+    obstacle_boxes: 1
+    footprint_area_m2: 183.48
+  - feature_id: way/347091838
+    area_ratio: 1.0045
+    obstacle_boxes: 1
+    footprint_area_m2: 126.508
+  - feature_id: way/347091846
+    area_ratio: 1.0057
+    obstacle_boxes: 1
+    footprint_area_m2: 82.719
+  - feature_id: way/347091903
+    area_ratio: 1.00394
+    obstacle_boxes: 1
+    footprint_area_m2: 86.272
+  - feature_id: way/347091908
+    area_ratio: 1.00454
+    obstacle_boxes: 1
+    footprint_area_m2: 71.413
+  - feature_id: way/347091931
+    area_ratio: 1.00488
+    obstacle_boxes: 1
+    footprint_area_m2: 78.764
+  - feature_id: way/347091934
+    area_ratio: 1.0052
+    obstacle_boxes: 1
+    footprint_area_m2: 191.007
+  - feature_id: way/347091946
+    area_ratio: 1.00504
+    obstacle_boxes: 1
+    footprint_area_m2: 151.786
+  - feature_id: way/347110084
+    area_ratio: 1.00375
+    obstacle_boxes: 1
+    footprint_area_m2: 211.586
+  - feature_id: way/347110242
+    area_ratio: 1.00411
+    obstacle_boxes: 1
+    footprint_area_m2: 142.96
+  - feature_id: way/347110445
+    area_ratio: 1.00491
+    obstacle_boxes: 1
+    footprint_area_m2: 107.977
+  - feature_id: way/347110585
+    area_ratio: 1.00333
+    obstacle_boxes: 1
+    footprint_area_m2: 219.996
+  - feature_id: way/347110598
+    area_ratio: 1.00442
+    obstacle_boxes: 1
+    footprint_area_m2: 74.289
+  - feature_id: way/347110651
+    area_ratio: 1.00471
+    obstacle_boxes: 1
+    footprint_area_m2: 108.17
+  - feature_id: way/347110662
+    area_ratio: 1.00425
+    obstacle_boxes: 1
+    footprint_area_m2: 62.988
+  - feature_id: way/350513864
+    area_ratio: 1.00252
+    obstacle_boxes: 1
+    footprint_area_m2: 330.083
+  - feature_id: way/350513867
+    area_ratio: 1.0028
+    obstacle_boxes: 1
+    footprint_area_m2: 393.556
+  - feature_id: way/350579156
+    area_ratio: 1.00378
+    obstacle_boxes: 1
+    footprint_area_m2: 142.399
+  - feature_id: way/350579157
+    area_ratio: 1.0048
+    obstacle_boxes: 1
+    footprint_area_m2: 90.426
+  - feature_id: way/350579161
+    area_ratio: 1.00375
+    obstacle_boxes: 1
+    footprint_area_m2: 129.962
+  - feature_id: way/350579163
+    area_ratio: 1.00449
+    obstacle_boxes: 1
+    footprint_area_m2: 83.149
+  - feature_id: way/350579165
+    area_ratio: 1.00328
+    obstacle_boxes: 1
+    footprint_area_m2: 146.665
+  - feature_id: way/350579168
+    area_ratio: 1.00444
+    obstacle_boxes: 1
+    footprint_area_m2: 233.488
+  - feature_id: way/350761235
+    area_ratio: 1.00447
+    obstacle_boxes: 1
+    footprint_area_m2: 531.447
+  - feature_id: way/350769078
+    area_ratio: 1.00467
+    obstacle_boxes: 1
+    footprint_area_m2: 170.742
+  - feature_id: way/350769082
+    area_ratio: 1.00382
+    obstacle_boxes: 1
+    footprint_area_m2: 2565.216
+  - feature_id: way/350769088
+    area_ratio: 1.00668
+    obstacle_boxes: 1
+    footprint_area_m2: 80.647
+  - feature_id: way/350769096
+    area_ratio: 1.00241
+    obstacle_boxes: 1
+    footprint_area_m2: 159.056
+  - feature_id: way/350769108
+    area_ratio: 1.00305
+    obstacle_boxes: 1
+    footprint_area_m2: 125.086
+  - feature_id: way/350769110
+    area_ratio: 1.00341
+    obstacle_boxes: 1
+    footprint_area_m2: 142.346
+  - feature_id: way/350769120
+    area_ratio: 1.00446
+    obstacle_boxes: 1
+    footprint_area_m2: 229.443
+  - feature_id: way/350769122
+    area_ratio: 1.00387
+    obstacle_boxes: 1
+    footprint_area_m2: 133.777
+  - feature_id: way/350769129
+    area_ratio: 1.00308
+    obstacle_boxes: 1
+    footprint_area_m2: 135.22
+  - feature_id: way/350769137
+    area_ratio: 1.00402
+    obstacle_boxes: 1
+    footprint_area_m2: 132.157
+  - feature_id: way/350769149
+    area_ratio: 1.00172
+    obstacle_boxes: 1
+    footprint_area_m2: 414.066
+  - feature_id: way/350769151
+    area_ratio: 1.00214
+    obstacle_boxes: 2
+    footprint_area_m2: 168.715
+  - feature_id: way/350769154
+    area_ratio: 1.00401
+    obstacle_boxes: 1
+    footprint_area_m2: 194.91
+  - feature_id: way/350769155
+    area_ratio: 1.00298
+    obstacle_boxes: 1
+    footprint_area_m2: 221.884
+  - feature_id: way/350769158
+    area_ratio: 1.00452
+    obstacle_boxes: 1
+    footprint_area_m2: 52.821
+  - feature_id: way/350769162
+    area_ratio: 1.00383
+    obstacle_boxes: 1
+    footprint_area_m2: 112.452
+  - feature_id: way/350790230
+    area_ratio: 1.00323
+    obstacle_boxes: 1
+    footprint_area_m2: 313.995
+  - feature_id: way/350790231
+    area_ratio: 1.00573
+    obstacle_boxes: 1
+    footprint_area_m2: 102.738
+  - feature_id: way/350790234
+    area_ratio: 1.00324
+    obstacle_boxes: 1
+    footprint_area_m2: 206.527
+  - feature_id: way/350790237
+    area_ratio: 1.00304
+    obstacle_boxes: 1
+    footprint_area_m2: 292.521
+  - feature_id: way/350790240
+    area_ratio: 1.00233
+    obstacle_boxes: 1
+    footprint_area_m2: 232.838
+  - feature_id: way/350790243
+    area_ratio: 1.00448
+    obstacle_boxes: 1
+    footprint_area_m2: 118.079
+  - feature_id: way/350790244
+    area_ratio: 1.00288
+    obstacle_boxes: 1
+    footprint_area_m2: 216.686
+  - feature_id: way/350790247
+    area_ratio: 1.00407
+    obstacle_boxes: 1
+    footprint_area_m2: 318.11
+  - feature_id: way/350790252
+    area_ratio: 1.00244
+    obstacle_boxes: 1
+    footprint_area_m2: 224.067
+  - feature_id: way/350790253
+    area_ratio: 1.0036
+    obstacle_boxes: 1
+    footprint_area_m2: 181.729
+  - feature_id: way/350790263
+    area_ratio: 1.01944
+    obstacle_boxes: 1
+    footprint_area_m2: 241.496
+  - feature_id: way/350790266
+    area_ratio: 1.00431
+    obstacle_boxes: 1
+    footprint_area_m2: 270.3
+  - feature_id: way/350790269
+    area_ratio: 1.00274
+    obstacle_boxes: 1
+    footprint_area_m2: 152.148
+  - feature_id: way/350790281
+    area_ratio: 1.0046
+    obstacle_boxes: 1
+    footprint_area_m2: 229.237
+  - feature_id: way/350790285
+    area_ratio: 1.0039
+    obstacle_boxes: 1
+    footprint_area_m2: 89.951
+  - feature_id: way/350790298
+    area_ratio: 1.0025
+    obstacle_boxes: 1
+    footprint_area_m2: 250.731
+  - feature_id: way/350790304
+    area_ratio: 1.00286
+    obstacle_boxes: 1
+    footprint_area_m2: 269.521
+  - feature_id: way/350790307
+    area_ratio: 1.00378
+    obstacle_boxes: 1
+    footprint_area_m2: 106.897
+  - feature_id: way/350795746
+    area_ratio: 1.00446
+    obstacle_boxes: 1
+    footprint_area_m2: 102.176
+  - feature_id: way/350801520
+    area_ratio: 1.00276
+    obstacle_boxes: 1
+    footprint_area_m2: 154.974
+  - feature_id: way/350801526
+    area_ratio: 1.00198
+    obstacle_boxes: 1
+    footprint_area_m2: 336.629
+  - feature_id: way/350801538
+    area_ratio: 1.0046
+    obstacle_boxes: 1
+    footprint_area_m2: 272.581
+  - feature_id: way/350801549
+    area_ratio: 1.0035
+    obstacle_boxes: 1
+    footprint_area_m2: 128.221
+  - feature_id: way/350801553
+    area_ratio: 1.00195
+    obstacle_boxes: 1
+    footprint_area_m2: 196.989
+  - feature_id: way/350801558
+    area_ratio: 1.00278
+    obstacle_boxes: 1
+    footprint_area_m2: 201.242
+  - feature_id: way/350801570
+    area_ratio: 1.00617
+    obstacle_boxes: 1
+    footprint_area_m2: 206.007
+  - feature_id: way/350801581
+    area_ratio: 1.00367
+    obstacle_boxes: 1
+    footprint_area_m2: 135.74
+  - feature_id: way/350801592
+    area_ratio: 1.00445
+    obstacle_boxes: 1
+    footprint_area_m2: 317.541
+  - feature_id: way/350801600
+    area_ratio: 1.00261
+    obstacle_boxes: 1
+    footprint_area_m2: 145.979
+  - feature_id: way/350801606
+    area_ratio: 1.00293
+    obstacle_boxes: 1
+    footprint_area_m2: 117.892
+  - feature_id: way/350801619
+    area_ratio: 1.00316
+    obstacle_boxes: 1
+    footprint_area_m2: 262.171
+  - feature_id: way/350801633
+    area_ratio: 1.09668
+    obstacle_boxes: 1
+    footprint_area_m2: 937.847
+  - feature_id: way/350816294
+    area_ratio: 1.00599
+    obstacle_boxes: 1
+    footprint_area_m2: 198.111
+  - feature_id: way/350816319
+    area_ratio: 1.00304
+    obstacle_boxes: 1
+    footprint_area_m2: 144.492
+  - feature_id: way/350816340
+    area_ratio: 1.00434
+    obstacle_boxes: 1
+    footprint_area_m2: 1159.614
+  - feature_id: way/350816348
+    area_ratio: 1.00394
+    obstacle_boxes: 1
+    footprint_area_m2: 206.086
+  - feature_id: way/350816363
+    area_ratio: 1.00329
+    obstacle_boxes: 1
+    footprint_area_m2: 239.233
+  - feature_id: way/350816407
+    area_ratio: 1.00271
+    obstacle_boxes: 1
+    footprint_area_m2: 767.368
+  - feature_id: way/350854680
+    area_ratio: 1.00421
+    obstacle_boxes: 1
+    footprint_area_m2: 138.315
+  - feature_id: way/350854717
+    area_ratio: 1.00486
+    obstacle_boxes: 1
+    footprint_area_m2: 115.977
+  - feature_id: way/350854719
+    area_ratio: 1.0016
+    obstacle_boxes: 1
+    footprint_area_m2: 57.736
+  - feature_id: way/350854726
+    area_ratio: 1.00512
+    obstacle_boxes: 1
+    footprint_area_m2: 148.554
+  - feature_id: way/350859933
+    area_ratio: 1.00193
+    obstacle_boxes: 1
+    footprint_area_m2: 150.102
+  - feature_id: way/350859959
+    area_ratio: 1.00259
+    obstacle_boxes: 1
+    footprint_area_m2: 629.669
+  - feature_id: way/350859976
+    area_ratio: 1.00316
+    obstacle_boxes: 1
+    footprint_area_m2: 528.721
+  - feature_id: way/350860020
+    area_ratio: 1.00279
+    obstacle_boxes: 1
+    footprint_area_m2: 209.489
+  - feature_id: way/350860025
+    area_ratio: 1.00356
+    obstacle_boxes: 1
+    footprint_area_m2: 371.59
+  - feature_id: way/351202946
+    area_ratio: 1.00314
+    obstacle_boxes: 1
+    footprint_area_m2: 219.773
+  - feature_id: way/351341913
+    area_ratio: 1.00273
+    obstacle_boxes: 1
+    footprint_area_m2: 171.109
+  - feature_id: way/351341955
+    area_ratio: 1.00395
+    obstacle_boxes: 1
+    footprint_area_m2: 118.095
+  - feature_id: way/351341961
+    area_ratio: 1.00447
+    obstacle_boxes: 1
+    footprint_area_m2: 62.352
+  - feature_id: way/351341968
+    area_ratio: 1.00382
+    obstacle_boxes: 1
+    footprint_area_m2: 131.121
+  - feature_id: way/351341982
+    area_ratio: 1.00337
+    obstacle_boxes: 1
+    footprint_area_m2: 95.273
+  - feature_id: way/351341983
+    area_ratio: 1.00368
+    obstacle_boxes: 1
+    footprint_area_m2: 118.376
+  - feature_id: way/351341989
+    area_ratio: 1.00498
+    obstacle_boxes: 1
+    footprint_area_m2: 50.26
+  - feature_id: way/351341990
+    area_ratio: 1.00434
+    obstacle_boxes: 1
+    footprint_area_m2: 63.745
+  - feature_id: way/351341997
+    area_ratio: 1.00275
+    obstacle_boxes: 1
+    footprint_area_m2: 123.163
+  - feature_id: way/351342004
+    area_ratio: 1.00337
+    obstacle_boxes: 1
+    footprint_area_m2: 97.72
+  - feature_id: way/351342008
+    area_ratio: 1.00537
+    obstacle_boxes: 1
+    footprint_area_m2: 104.502
+  - feature_id: way/351342029
+    area_ratio: 1.00524
+    obstacle_boxes: 1
+    footprint_area_m2: 55.861
+  - feature_id: way/351342032
+    area_ratio: 1.00407
+    obstacle_boxes: 1
+    footprint_area_m2: 619.547
+  - feature_id: way/351342033
+    area_ratio: 1.00341
+    obstacle_boxes: 1
+    footprint_area_m2: 48.897
+  - feature_id: way/351342049
+    area_ratio: 1.00599
+    obstacle_boxes: 1
+    footprint_area_m2: 52.098
+  - feature_id: way/351342050
+    area_ratio: 1.00441
+    obstacle_boxes: 1
+    footprint_area_m2: 67.151
+  - feature_id: way/351342058
+    area_ratio: 1.00328
+    obstacle_boxes: 1
+    footprint_area_m2: 56.293
+  - feature_id: way/351342063
+    area_ratio: 1.00348
+    obstacle_boxes: 1
+    footprint_area_m2: 244.39
+  - feature_id: way/351342073
+    area_ratio: 1.0056
+    obstacle_boxes: 1
+    footprint_area_m2: 70.229
+  - feature_id: way/351342081
+    area_ratio: 1.0019
+    obstacle_boxes: 1
+    footprint_area_m2: 62.461
+  - feature_id: way/351342083
+    area_ratio: 1.004
+    obstacle_boxes: 1
+    footprint_area_m2: 19.917
+  - feature_id: way/351342086
+    area_ratio: 1.00278
+    obstacle_boxes: 1
+    footprint_area_m2: 154.29
+  - feature_id: way/351342094
+    area_ratio: 1.00385
+    obstacle_boxes: 1
+    footprint_area_m2: 69.936
+  - feature_id: way/351342101
+    area_ratio: 1.00395
+    obstacle_boxes: 1
+    footprint_area_m2: 44.72
+  - feature_id: way/351342112
+    area_ratio: 1.00372
+    obstacle_boxes: 1
+    footprint_area_m2: 44.807
+  - feature_id: way/351342123
+    area_ratio: 1.00338
+    obstacle_boxes: 1
+    footprint_area_m2: 116.084
+  - feature_id: way/351342127
+    area_ratio: 1.00851
+    obstacle_boxes: 1
+    footprint_area_m2: 71.969
+  - feature_id: way/351342138
+    area_ratio: 1.0042
+    obstacle_boxes: 1
+    footprint_area_m2: 53.581
+  - feature_id: way/351342140
+    area_ratio: 1.00551
+    obstacle_boxes: 1
+    footprint_area_m2: 38.303
+  - feature_id: way/351342144
+    area_ratio: 1.00528
+    obstacle_boxes: 1
+    footprint_area_m2: 62.508
+  - feature_id: way/351342149
+    area_ratio: 1.00178
+    obstacle_boxes: 1
+    footprint_area_m2: 51.965
+  - feature_id: way/351342153
+    area_ratio: 1.0053
+    obstacle_boxes: 1
+    footprint_area_m2: 122.836
+  - feature_id: way/351342155
+    area_ratio: 1.00317
+    obstacle_boxes: 1
+    footprint_area_m2: 66.005
+  - feature_id: way/351342203
+    area_ratio: 1.0057
+    obstacle_boxes: 1
+    footprint_area_m2: 102.759
+  - feature_id: way/351342205
+    area_ratio: 1.00327
+    obstacle_boxes: 1
+    footprint_area_m2: 136.927
+  - feature_id: way/351342208
+    area_ratio: 1.00226
+    obstacle_boxes: 1
+    footprint_area_m2: 56.17
+  - feature_id: way/351342210
+    area_ratio: 1.00192
+    obstacle_boxes: 1
+    footprint_area_m2: 114.381
+  - feature_id: way/351342219
+    area_ratio: 1.00414
+    obstacle_boxes: 1
+    footprint_area_m2: 106.307
+  - feature_id: way/351342228
+    area_ratio: 1.006
+    obstacle_boxes: 1
+    footprint_area_m2: 58.894
+  - feature_id: way/351342232
+    area_ratio: 1.00368
+    obstacle_boxes: 1
+    footprint_area_m2: 73.659
+  - feature_id: way/351342252
+    area_ratio: 1.00286
+    obstacle_boxes: 1
+    footprint_area_m2: 52.33
+  - feature_id: way/351342287
+    area_ratio: 1.00341
+    obstacle_boxes: 1
+    footprint_area_m2: 112.163
+  - feature_id: way/351342291
+    area_ratio: 1.00286
+    obstacle_boxes: 1
+    footprint_area_m2: 33.721
+  - feature_id: way/351342293
+    area_ratio: 1.00332
+    obstacle_boxes: 1
+    footprint_area_m2: 99.437
+  - feature_id: way/351342298
+    area_ratio: 1.00341
+    obstacle_boxes: 1
+    footprint_area_m2: 41.449
+  - feature_id: way/351342328
+    area_ratio: 1.00346
+    obstacle_boxes: 1
+    footprint_area_m2: 97.768
+  - feature_id: way/351342334
+    area_ratio: 1.00299
+    obstacle_boxes: 1
+    footprint_area_m2: 53.205
+  - feature_id: way/351342336
+    area_ratio: 1.00369
+    obstacle_boxes: 1
+    footprint_area_m2: 54.572
+  - feature_id: way/351342360
+    area_ratio: 1.0047
+    obstacle_boxes: 1
+    footprint_area_m2: 33.659
+  - feature_id: way/351342362
+    area_ratio: 1.00616
+    obstacle_boxes: 1
+    footprint_area_m2: 44.754
+  - feature_id: way/351342366
+    area_ratio: 1.004
+    obstacle_boxes: 1
+    footprint_area_m2: 145.968
+  - feature_id: way/351342370
+    area_ratio: 1.00418
+    obstacle_boxes: 1
+    footprint_area_m2: 138.098
+  - feature_id: way/351342385
+    area_ratio: 1.00312
+    obstacle_boxes: 1
+    footprint_area_m2: 22.93
+  - feature_id: way/351342398
+    area_ratio: 1.00379
+    obstacle_boxes: 1
+    footprint_area_m2: 57.3
+  - feature_id: way/351342403
+    area_ratio: 1.0029
+    obstacle_boxes: 1
+    footprint_area_m2: 123.44
+  - feature_id: way/351342405
+    area_ratio: 1.00132
+    obstacle_boxes: 1
+    footprint_area_m2: 37.255
+  - feature_id: way/351342414
+    area_ratio: 1.00286
+    obstacle_boxes: 1
+    footprint_area_m2: 80.466
+  - feature_id: way/351342423
+    area_ratio: 1.00462
+    obstacle_boxes: 1
+    footprint_area_m2: 110.108
+  - feature_id: way/351342431
+    area_ratio: 1.00576
+    obstacle_boxes: 1
+    footprint_area_m2: 168.167
+  - feature_id: way/351342438
+    area_ratio: 1.00431
+    obstacle_boxes: 1
+    footprint_area_m2: 93.66
+  - feature_id: way/351342446
+    area_ratio: 1.00371
+    obstacle_boxes: 1
+    footprint_area_m2: 93.104
+  - feature_id: way/351342459
+    area_ratio: 1.00489
+    obstacle_boxes: 1
+    footprint_area_m2: 72.423
+  - feature_id: way/351342465
+    area_ratio: 1.00266
+    obstacle_boxes: 1
+    footprint_area_m2: 38.05
+  - feature_id: way/351342469
+    area_ratio: 1.00417
+    obstacle_boxes: 1
+    footprint_area_m2: 153.139
+  - feature_id: way/351342471
+    area_ratio: 1.00355
+    obstacle_boxes: 1
+    footprint_area_m2: 79.225
+  - feature_id: way/351342475
+    area_ratio: 1.0025
+    obstacle_boxes: 1
+    footprint_area_m2: 91.799
+  - feature_id: way/351342486
+    area_ratio: 1.00267
+    obstacle_boxes: 1
+    footprint_area_m2: 53.018
+  - feature_id: way/351342510
+    area_ratio: 1.00465
+    obstacle_boxes: 1
+    footprint_area_m2: 21.256
+  - feature_id: way/351342524
+    area_ratio: 1.00445
+    obstacle_boxes: 1
+    footprint_area_m2: 109.739
+  - feature_id: way/351342531
+    area_ratio: 1.00493
+    obstacle_boxes: 1
+    footprint_area_m2: 46.742
+  - feature_id: way/351342538
+    area_ratio: 1.00495
+    obstacle_boxes: 1
+    footprint_area_m2: 85.594
+  - feature_id: way/351342542
+    area_ratio: 1.00463
+    obstacle_boxes: 1
+    footprint_area_m2: 219.748
+  - feature_id: way/351342544
+    area_ratio: 1.00324
+    obstacle_boxes: 1
+    footprint_area_m2: 117.759
+  - feature_id: way/351342546
+    area_ratio: 1.0026
+    obstacle_boxes: 1
+    footprint_area_m2: 84.481
+  - feature_id: way/351342562
+    area_ratio: 1.00379
+    obstacle_boxes: 1
+    footprint_area_m2: 52.858
+  - feature_id: way/351342572
+    area_ratio: 1.00369
+    obstacle_boxes: 1
+    footprint_area_m2: 63.19
+  - feature_id: way/351342579
+    area_ratio: 1.00334
+    obstacle_boxes: 1
+    footprint_area_m2: 51.27
+  - feature_id: way/351342583
+    area_ratio: 1.00622
+    obstacle_boxes: 1
+    footprint_area_m2: 204.77
+  - feature_id: way/351342586
+    area_ratio: 1.00279
+    obstacle_boxes: 1
+    footprint_area_m2: 79.253
+  - feature_id: way/351342588
+    area_ratio: 1.00522
+    obstacle_boxes: 1
+    footprint_area_m2: 60.057
+  - feature_id: way/351342596
+    area_ratio: 1.00424
+    obstacle_boxes: 1
+    footprint_area_m2: 186.865
+  - feature_id: way/351342602
+    area_ratio: 1.00449
+    obstacle_boxes: 1
+    footprint_area_m2: 49.255
+  - feature_id: way/351342604
+    area_ratio: 1.00334
+    obstacle_boxes: 1
+    footprint_area_m2: 45.814
+  - feature_id: way/351342629
+    area_ratio: 1.00165
+    obstacle_boxes: 1
+    footprint_area_m2: 230.078
+  - feature_id: way/351342632
+    area_ratio: 1.00567
+    obstacle_boxes: 1
+    footprint_area_m2: 57.214
+  - feature_id: way/351342648
+    area_ratio: 1.00385
+    obstacle_boxes: 1
+    footprint_area_m2: 44.457
+  - feature_id: way/351342650
+    area_ratio: 1.00641
+    obstacle_boxes: 1
+    footprint_area_m2: 56.943
+  - feature_id: way/351342654
+    area_ratio: 1.00449
+    obstacle_boxes: 1
+    footprint_area_m2: 124.46
+  - feature_id: way/351342656
+    area_ratio: 1.00319
+    obstacle_boxes: 1
+    footprint_area_m2: 51.158
+  - feature_id: way/351342664
+    area_ratio: 1.00458
+    obstacle_boxes: 1
+    footprint_area_m2: 24.51
+  - feature_id: way/351342675
+    area_ratio: 1.00332
+    obstacle_boxes: 1
+    footprint_area_m2: 56.549
+  - feature_id: way/351342678
+    area_ratio: 1.00196
+    obstacle_boxes: 1
+    footprint_area_m2: 70.598
+  - feature_id: way/351342689
+    area_ratio: 1.00435
+    obstacle_boxes: 1
+    footprint_area_m2: 81.812
+  - feature_id: way/351342716
+    area_ratio: 1.00289
+    obstacle_boxes: 1
+    footprint_area_m2: 47.209
+  - feature_id: way/351342722
+    area_ratio: 1.00492
+    obstacle_boxes: 1
+    footprint_area_m2: 384.288
+  - feature_id: way/351342726
+    area_ratio: 1.00221
+    obstacle_boxes: 1
+    footprint_area_m2: 35.599
+  - feature_id: way/351342730
+    area_ratio: 1.00311
+    obstacle_boxes: 1
+    footprint_area_m2: 102.271
+  - feature_id: way/351342734
+    area_ratio: 1.00451
+    obstacle_boxes: 1
+    footprint_area_m2: 173.123
+  - feature_id: way/351342742
+    area_ratio: 1.00581
+    obstacle_boxes: 1
+    footprint_area_m2: 65.715
+  - feature_id: way/351342746
+    area_ratio: 1.00463
+    obstacle_boxes: 1
+    footprint_area_m2: 44.073
+  - feature_id: way/351342752
+    area_ratio: 1.00458
+    obstacle_boxes: 1
+    footprint_area_m2: 57.605
+  - feature_id: way/351342764
+    area_ratio: 1.0036
+    obstacle_boxes: 1
+    footprint_area_m2: 59.686
+  - feature_id: way/351342776
+    area_ratio: 1.00636
+    obstacle_boxes: 1
+    footprint_area_m2: 61.849
+  - feature_id: way/351342780
+    area_ratio: 1.00452
+    obstacle_boxes: 1
+    footprint_area_m2: 34.411
+  - feature_id: way/351342782
+    area_ratio: 1.00355
+    obstacle_boxes: 1
+    footprint_area_m2: 55.466
+  - feature_id: way/351342789
+    area_ratio: 1.00388
+    obstacle_boxes: 1
+    footprint_area_m2: 316.548
+  - feature_id: way/351342801
+    area_ratio: 1.00463
+    obstacle_boxes: 1
+    footprint_area_m2: 131.143
+  - feature_id: way/351342807
+    area_ratio: 1.00197
+    obstacle_boxes: 1
+    footprint_area_m2: 100.835
+  - feature_id: way/351342814
+    area_ratio: 1.00348
+    obstacle_boxes: 1
+    footprint_area_m2: 85.185
+  - feature_id: way/351342819
+    area_ratio: 1.00196
+    obstacle_boxes: 1
+    footprint_area_m2: 88.668
+  - feature_id: way/351342824
+    area_ratio: 1.004
+    obstacle_boxes: 1
+    footprint_area_m2: 121.342
+  - feature_id: way/351342853
+    area_ratio: 1.14035
+    obstacle_boxes: 1
+    footprint_area_m2: 229.327
+  - feature_id: way/351384824
+    area_ratio: 1.00654
+    obstacle_boxes: 1
+    footprint_area_m2: 17.001
+  - feature_id: way/351384828
+    area_ratio: 1.00603
+    obstacle_boxes: 1
+    footprint_area_m2: 21.391
+  - feature_id: way/351384834
+    area_ratio: 1.00315
+    obstacle_boxes: 1
+    footprint_area_m2: 38.225
+  - feature_id: way/351384843
+    area_ratio: 1.00305
+    obstacle_boxes: 1
+    footprint_area_m2: 113.121
+  - feature_id: way/351384850
+    area_ratio: 1.0045
+    obstacle_boxes: 1
+    footprint_area_m2: 58.496
+  - feature_id: way/351384852
+    area_ratio: 1.00628
+    obstacle_boxes: 1
+    footprint_area_m2: 29.764
+  - feature_id: way/351384855
+    area_ratio: 1.00688
+    obstacle_boxes: 1
+    footprint_area_m2: 22.861
+  - feature_id: way/351384868
+    area_ratio: 1.07993
+    obstacle_boxes: 1
+    footprint_area_m2: 37.451
+  - feature_id: way/351384869
+    area_ratio: 1.0034
+    obstacle_boxes: 1
+    footprint_area_m2: 82.349
+  - feature_id: way/351384876
+    area_ratio: 1.00543
+    obstacle_boxes: 1
+    footprint_area_m2: 28.053
+  - feature_id: way/351384880
+    area_ratio: 1.0023
+    obstacle_boxes: 1
+    footprint_area_m2: 50.442
+  - feature_id: way/351384896
+    area_ratio: 1.00336
+    obstacle_boxes: 1
+    footprint_area_m2: 102.628
+  - feature_id: way/351753171
+    area_ratio: 1.00379
+    obstacle_boxes: 1
+    footprint_area_m2: 213.629
+  - feature_id: way/351753174
+    area_ratio: 1.00379
+    obstacle_boxes: 1
+    footprint_area_m2: 106.883
+  - feature_id: way/351753180
+    area_ratio: 1.00296
+    obstacle_boxes: 1
+    footprint_area_m2: 320.478
+  - feature_id: way/351753191
+    area_ratio: 1.00431
+    obstacle_boxes: 1
+    footprint_area_m2: 73.691
+  - feature_id: way/351753195
+    area_ratio: 1.00366
+    obstacle_boxes: 1
+    footprint_area_m2: 108.578
+  - feature_id: way/351753196
+    area_ratio: 1.00534
+    obstacle_boxes: 1
+    footprint_area_m2: 138.118
+  - feature_id: way/410858825
+    area_ratio: 1.00257
+    obstacle_boxes: 1
+    footprint_area_m2: 284.161
+  - feature_id: way/421123033
+    area_ratio: 1.08247
+    obstacle_boxes: 8
+    footprint_area_m2: 23.314
+  - feature_id: way/421123034
+    area_ratio: 1.1207
+    obstacle_boxes: 8
+    footprint_area_m2: 23.94
+  - feature_id: way/421123035
+    area_ratio: 1.11594
+    obstacle_boxes: 3
+    footprint_area_m2: 39.583
+  - feature_id: way/421123036
+    area_ratio: 1.117
+    obstacle_boxes: 8
+    footprint_area_m2: 23.772
+  - feature_id: way/421123539
+    area_ratio: 1.00767
+    obstacle_boxes: 1
+    footprint_area_m2: 48.879
+  - feature_id: way/421123541
+    area_ratio: 1.00816
+    obstacle_boxes: 1
+    footprint_area_m2: 29.293
+  - feature_id: way/421123542
+    area_ratio: 1.00266
+    obstacle_boxes: 1
+    footprint_area_m2: 26.61
+  - feature_id: way/421123544
+    area_ratio: 1.02371
+    obstacle_boxes: 1
+    footprint_area_m2: 25.255
+  - feature_id: way/421123545
+    area_ratio: 1.00711
+    obstacle_boxes: 1
+    footprint_area_m2: 20.603
+  - feature_id: way/421123546
+    area_ratio: 1.0044
+    obstacle_boxes: 1
+    footprint_area_m2: 59.833
+  - feature_id: way/421125206
+    area_ratio: 1.00892
+    obstacle_boxes: 1
+    footprint_area_m2: 35.895
+  - feature_id: way/421125207
+    area_ratio: 1.01552
+    obstacle_boxes: 1
+    footprint_area_m2: 35.365
+  - feature_id: way/421125208
+    area_ratio: 1.00464
+    obstacle_boxes: 1
+    footprint_area_m2: 83.326
+  - feature_id: way/421125209
+    area_ratio: 1.0228
+    obstacle_boxes: 1
+    footprint_area_m2: 43.739
+  - feature_id: way/421125210
+    area_ratio: 1.03268
+    obstacle_boxes: 1
+    footprint_area_m2: 59.707
+  - feature_id: way/421125211
+    area_ratio: 1.02523
+    obstacle_boxes: 1
+    footprint_area_m2: 66.942
+  - feature_id: way/421125212
+    area_ratio: 1.00405
+    obstacle_boxes: 1
+    footprint_area_m2: 159.309
+  - feature_id: way/421125213
+    area_ratio: 1.01834
+    obstacle_boxes: 1
+    footprint_area_m2: 130.539
+  - feature_id: way/421125214
+    area_ratio: 1.04413
+    obstacle_boxes: 1
+    footprint_area_m2: 121.45
+  - feature_id: way/421125215
+    area_ratio: 1.00269
+    obstacle_boxes: 1
+    footprint_area_m2: 82.285
+  - feature_id: way/421125216
+    area_ratio: 1.02174
+    obstacle_boxes: 2
+    footprint_area_m2: 368.191
+  - feature_id: way/421126579
+    area_ratio: 1.00336
+    obstacle_boxes: 1
+    footprint_area_m2: 19.884
+  - feature_id: way/421126580
+    area_ratio: 1.0044
+    obstacle_boxes: 1
+    footprint_area_m2: 15.859
+  - feature_id: way/421126581
+    area_ratio: 1.01595
+    obstacle_boxes: 1
+    footprint_area_m2: 48.663
+  - feature_id: way/421126582
+    area_ratio: 1.00439
+    obstacle_boxes: 1
+    footprint_area_m2: 24.855
+  - feature_id: way/421126583
+    area_ratio: 1.00378
+    obstacle_boxes: 1
+    footprint_area_m2: 20.708
+  - feature_id: way/421126584
+    area_ratio: 1.00249
+    obstacle_boxes: 1
+    footprint_area_m2: 68.456
+  - feature_id: way/421126585
+    area_ratio: 1.01163
+    obstacle_boxes: 1
+    footprint_area_m2: 91.865
+  - feature_id: way/421126586
+    area_ratio: 1.01115
+    obstacle_boxes: 1
+    footprint_area_m2: 39.646
+  - feature_id: way/421126587
+    area_ratio: 1.01118
+    obstacle_boxes: 1
+    footprint_area_m2: 76.384
+  - feature_id: way/421127199
+    area_ratio: 1.01288
+    obstacle_boxes: 1
+    footprint_area_m2: 25.16
+  - feature_id: way/421127200
+    area_ratio: 1.00749
+    obstacle_boxes: 1
+    footprint_area_m2: 24.87
+  - feature_id: way/421127201
+    area_ratio: 1.00575
+    obstacle_boxes: 1
+    footprint_area_m2: 26.546
+  - feature_id: way/421127202
+    area_ratio: 1.03257
+    obstacle_boxes: 1
+    footprint_area_m2: 47.503
+  - feature_id: way/421127203
+    area_ratio: 1.00464
+    obstacle_boxes: 1
+    footprint_area_m2: 23.307
+  - feature_id: way/421127205
+    area_ratio: 1.00514
+    obstacle_boxes: 1
+    footprint_area_m2: 15.984
+  - feature_id: way/421127206
+    area_ratio: 1.04922
+    obstacle_boxes: 1
+    footprint_area_m2: 40.389
+  - feature_id: way/421127207
+    area_ratio: 1.00678
+    obstacle_boxes: 1
+    footprint_area_m2: 26.367
+  - feature_id: way/421128959
+    area_ratio: 1.0064
+    obstacle_boxes: 1
+    footprint_area_m2: 37.24
+  - feature_id: way/421128960
+    area_ratio: 1.00343
+    obstacle_boxes: 1
+    footprint_area_m2: 52.399
+  - feature_id: way/421128961
+    area_ratio: 1.00422
+    obstacle_boxes: 1
+    footprint_area_m2: 82.532
+  - feature_id: way/421128962
+    area_ratio: 1.00509
+    obstacle_boxes: 1
+    footprint_area_m2: 29.658
+  - feature_id: way/421128964
+    area_ratio: 1.00397
+    obstacle_boxes: 1
+    footprint_area_m2: 40.575
+  - feature_id: way/421128965
+    area_ratio: 1.00359
+    obstacle_boxes: 1
+    footprint_area_m2: 220.939
+  - feature_id: way/421128966
+    area_ratio: 1.00334
+    obstacle_boxes: 1
+    footprint_area_m2: 113.531
+  - feature_id: way/421128967
+    area_ratio: 1.00426
+    obstacle_boxes: 1
+    footprint_area_m2: 42.885
+  - feature_id: way/421128968
+    area_ratio: 1.03245
+    obstacle_boxes: 1
+    footprint_area_m2: 97.272
+  - feature_id: way/421128969
+    area_ratio: 1.00492
+    obstacle_boxes: 1
+    footprint_area_m2: 109.207
+  - feature_id: way/421128970
+    area_ratio: 1.00372
+    obstacle_boxes: 1
+    footprint_area_m2: 23.725
+  - feature_id: way/421128971
+    area_ratio: 1.00295
+    obstacle_boxes: 1
+    footprint_area_m2: 76.646
+  - feature_id: way/421128972
+    area_ratio: 1.00497
+    obstacle_boxes: 1
+    footprint_area_m2: 457.864
+  - feature_id: way/421128974
+    area_ratio: 1.00295
+    obstacle_boxes: 1
+    footprint_area_m2: 82.527
+  - feature_id: way/421128975
+    area_ratio: 1.01036
+    obstacle_boxes: 1
+    footprint_area_m2: 125.59
+  - feature_id: way/421128976
+    area_ratio: 1.00336
+    obstacle_boxes: 1
+    footprint_area_m2: 89.911
+  - feature_id: way/421128978
+    area_ratio: 1.0042
+    obstacle_boxes: 1
+    footprint_area_m2: 69.571
+  - feature_id: way/421128979
+    area_ratio: 1.01703
+    obstacle_boxes: 1
+    footprint_area_m2: 152.412
+  - feature_id: way/421128980
+    area_ratio: 1.01056
+    obstacle_boxes: 3
+    footprint_area_m2: 199.5
+  - feature_id: way/421129528
+    area_ratio: 1.00413
+    obstacle_boxes: 1
+    footprint_area_m2: 88.904
+  - feature_id: way/421129531
+    area_ratio: 1.00316
+    obstacle_boxes: 1
+    footprint_area_m2: 33.095
+  - feature_id: way/421129533
+    area_ratio: 1.0038
+    obstacle_boxes: 1
+    footprint_area_m2: 57.211
+  - feature_id: way/421129535
+    area_ratio: 1.00287
+    obstacle_boxes: 1
+    footprint_area_m2: 50.11
+  - feature_id: way/421129537
+    area_ratio: 1.0037
+    obstacle_boxes: 1
+    footprint_area_m2: 73.76
+  - feature_id: way/421129540
+    area_ratio: 1.00375
+    obstacle_boxes: 1
+    footprint_area_m2: 61.323
+  - feature_id: way/421129542
+    area_ratio: 1.00408
+    obstacle_boxes: 1
+    footprint_area_m2: 51.407
+  - feature_id: way/421129544
+    area_ratio: 1.00229
+    obstacle_boxes: 1
+    footprint_area_m2: 71.706
+  - feature_id: way/421129546
+    area_ratio: 1.00285
+    obstacle_boxes: 1
+    footprint_area_m2: 41.339
+  - feature_id: way/421129549
+    area_ratio: 1.00376
+    obstacle_boxes: 1
+    footprint_area_m2: 88.904
+  - feature_id: way/421129552
+    area_ratio: 1.00523
+    obstacle_boxes: 1
+    footprint_area_m2: 24.992
+  - feature_id: way/421129554
+    area_ratio: 1.00312
+    obstacle_boxes: 1
+    footprint_area_m2: 64.759
+  - feature_id: way/421129555
+    area_ratio: 1.00606
+    obstacle_boxes: 1
+    footprint_area_m2: 73.984
+  - feature_id: way/421129558
+    area_ratio: 1.00449
+    obstacle_boxes: 1
+    footprint_area_m2: 58.236
+  - feature_id: way/421129559
+    area_ratio: 1.00389
+    obstacle_boxes: 1
+    footprint_area_m2: 65.827
+  - feature_id: way/421129560
+    area_ratio: 1.00398
+    obstacle_boxes: 1
+    footprint_area_m2: 106.107
+  - feature_id: way/421129561
+    area_ratio: 1.00424
+    obstacle_boxes: 1
+    footprint_area_m2: 62.163
+  - feature_id: way/421129563
+    area_ratio: 1.0025
+    obstacle_boxes: 1
+    footprint_area_m2: 91.789
+  - feature_id: way/421129564
+    area_ratio: 1.00414
+    obstacle_boxes: 1
+    footprint_area_m2: 66.753
+  - feature_id: way/421129565
+    area_ratio: 1.00386
+    obstacle_boxes: 1
+    footprint_area_m2: 57.645
+  - feature_id: way/421129566
+    area_ratio: 1.06566
+    obstacle_boxes: 1
+    footprint_area_m2: 94.838
+  - feature_id: way/421129567
+    area_ratio: 1.00326
+    obstacle_boxes: 1
+    footprint_area_m2: 162.435
+  - feature_id: way/421129568
+    area_ratio: 1.00399
+    obstacle_boxes: 1
+    footprint_area_m2: 87.139
+  - feature_id: way/421129569
+    area_ratio: 1.00334
+    obstacle_boxes: 1
+    footprint_area_m2: 60.234
+  - feature_id: way/421129570
+    area_ratio: 1.00493
+    obstacle_boxes: 1
+    footprint_area_m2: 84.29
+  - feature_id: way/421129571
+    area_ratio: 1.00346
+    obstacle_boxes: 1
+    footprint_area_m2: 31.898
+  - feature_id: way/421129572
+    area_ratio: 1.00365
+    obstacle_boxes: 1
+    footprint_area_m2: 57.32
+  - feature_id: way/421129573
+    area_ratio: 1.00254
+    obstacle_boxes: 1
+    footprint_area_m2: 27.118
+  - feature_id: way/421129574
+    area_ratio: 1.00334
+    obstacle_boxes: 1
+    footprint_area_m2: 50.548
+  - feature_id: way/421129575
+    area_ratio: 1.00354
+    obstacle_boxes: 1
+    footprint_area_m2: 45.09
+  - feature_id: way/421129576
+    area_ratio: 1.0025
+    obstacle_boxes: 1
+    footprint_area_m2: 139.843
+  - feature_id: way/421129577
+    area_ratio: 1.00311
+    obstacle_boxes: 1
+    footprint_area_m2: 56.5
+  - feature_id: way/421129578
+    area_ratio: 1.00378
+    obstacle_boxes: 1
+    footprint_area_m2: 138.287
+  - feature_id: way/421129579
+    area_ratio: 1.00571
+    obstacle_boxes: 1
+    footprint_area_m2: 51.298
+  - feature_id: way/421129580
+    area_ratio: 1.00323
+    obstacle_boxes: 1
+    footprint_area_m2: 28.067
+  - feature_id: way/421129581
+    area_ratio: 1.00299
+    obstacle_boxes: 1
+    footprint_area_m2: 40.073
+  - feature_id: way/421129582
+    area_ratio: 1.00575
+    obstacle_boxes: 1
+    footprint_area_m2: 94.779
+  - feature_id: way/421129583
+    area_ratio: 1.0038
+    obstacle_boxes: 1
+    footprint_area_m2: 47.875
+  - feature_id: way/421129584
+    area_ratio: 1.0034
+    obstacle_boxes: 1
+    footprint_area_m2: 55.72
+  - feature_id: way/421129585
+    area_ratio: 1.00153
+    obstacle_boxes: 2
+    footprint_area_m2: 219.025
+  - feature_id: way/421129586
+    area_ratio: 1.05072
+    obstacle_boxes: 2
+    footprint_area_m2: 197.307
+  - feature_id: way/421132588
+    area_ratio: 1.00465
+    obstacle_boxes: 1
+    footprint_area_m2: 143.909
+  - feature_id: way/421132589
+    area_ratio: 1.00183
+    obstacle_boxes: 1
+    footprint_area_m2: 541.843
+  - feature_id: way/421132591
+    area_ratio: 1.00362
+    obstacle_boxes: 1
+    footprint_area_m2: 131.742
+  - feature_id: way/421132592
+    area_ratio: 1.00331
+    obstacle_boxes: 1
+    footprint_area_m2: 80.181
+  - feature_id: way/421132594
+    area_ratio: 1.02361
+    obstacle_boxes: 3
+    footprint_area_m2: 1205.324
+  - feature_id: way/685009796
+    area_ratio: 1.12431
+    obstacle_boxes: 2
+    footprint_area_m2: 134.978
+  - feature_id: way/685009797
+    area_ratio: 1.01487
+    obstacle_boxes: 1
+    footprint_area_m2: 81.143
+  - feature_id: way/685009798
+    area_ratio: 1.08804
+    obstacle_boxes: 1
+    footprint_area_m2: 56.292
+  - feature_id: way/685009799
+    area_ratio: 1.0837
+    obstacle_boxes: 1
+    footprint_area_m2: 241.42
+  - feature_id: way/685009800
+    area_ratio: 1.04087
+    obstacle_boxes: 1
+    footprint_area_m2: 164.511
+  - feature_id: way/810396145
+    area_ratio: 1.00268
+    obstacle_boxes: 1
+    footprint_area_m2: 66.111
+  - feature_id: way/1103714606
+    area_ratio: 1.00273
+    obstacle_boxes: 3
+    footprint_area_m2: 77.945
+  - feature_id: way/1103714607
+    area_ratio: 1.00349
+    obstacle_boxes: 1
+    footprint_area_m2: 42.19
+  - feature_id: way/1105141059
+    area_ratio: 1.00129
+    obstacle_boxes: 1
+    footprint_area_m2: 768.735
+  - feature_id: way/1105141060
+    area_ratio: 1.00119
+    obstacle_boxes: 1
+    footprint_area_m2: 662.932
+  - feature_id: way/1220567447
+    area_ratio: 1.0045
+    obstacle_boxes: 1
+    footprint_area_m2: 350.146
+  - feature_id: way/1220567460
+    area_ratio: 1.01073
+    obstacle_boxes: 4
+    footprint_area_m2: 302.68
+  - feature_id: way/1220567462
+    area_ratio: 1.00074
+    obstacle_boxes: 3
+    footprint_area_m2: 591.442
+  - feature_id: way/1220567463
+    area_ratio: 1.00172
+    obstacle_boxes: 1
+    footprint_area_m2: 302.237
+  - feature_id: way/1311064549
+    area_ratio: 1.06577
+    obstacle_boxes: 1
+    footprint_area_m2: 459.426
+  - feature_id: way/1363818704
+    area_ratio: 1.09043
+    obstacle_boxes: 8
+    footprint_area_m2: 737.869
+  - feature_id: way/1363818705
+    area_ratio: 1.00489
+    obstacle_boxes: 1
+    footprint_area_m2: 40.489
+  - feature_id: way/1363818706
+    area_ratio: 1.00327
+    obstacle_boxes: 1
+    footprint_area_m2: 165.185
+  - feature_id: way/1363818707
+    area_ratio: 1.00468
+    obstacle_boxes: 1
+    footprint_area_m2: 386.591
+  - feature_id: way/1363818708
+    area_ratio: 1.00554
+    obstacle_boxes: 1
+    footprint_area_m2: 164.354
+  - feature_id: way/1363818709
+    area_ratio: 1.00287
+    obstacle_boxes: 1
+    footprint_area_m2: 269.637
+  - feature_id: way/1363818710
+    area_ratio: 1.00446
+    obstacle_boxes: 1
+    footprint_area_m2: 292.405
+  - feature_id: way/1363818711
+    area_ratio: 1.00424
+    obstacle_boxes: 1
+    footprint_area_m2: 212.304
+  - feature_id: way/1363818712
+    area_ratio: 1.00424
+    obstacle_boxes: 1
+    footprint_area_m2: 320.58
+  - feature_id: way/1363818713
+    area_ratio: 1.0024
+    obstacle_boxes: 1
+    footprint_area_m2: 225.628
+  - feature_id: way/1363818714
+    area_ratio: 1.0041
+    obstacle_boxes: 1
+    footprint_area_m2: 351.97
+  - feature_id: way/1504781831
+    area_ratio: 1.09718
+    obstacle_boxes: 1
+    footprint_area_m2: 132.667
+  - feature_id: way/1504781832
+    area_ratio: 1.00504
+    obstacle_boxes: 1
+    footprint_area_m2: 94.314
+  - feature_id: way/1504781833
+    area_ratio: 1.00383
+    obstacle_boxes: 1
+    footprint_area_m2: 64.385
+  - feature_id: way/1504781834
+    area_ratio: 1.00293
+    obstacle_boxes: 1
+    footprint_area_m2: 36.039
+  - feature_id: way/1504781835
+    area_ratio: 1.00367
+    obstacle_boxes: 1
+    footprint_area_m2: 85.476
+  - feature_id: way/1504781840
+    area_ratio: 1.00314
+    obstacle_boxes: 1
+    footprint_area_m2: 77.314
+  - feature_id: way/1504781841
+    area_ratio: 1.00348
+    obstacle_boxes: 1
+    footprint_area_m2: 57.729
+  - feature_id: way/1504781842
+    area_ratio: 1.11127
+    obstacle_boxes: 1
+    footprint_area_m2: 266.451
+  - feature_id: way/1557517852
+    area_ratio: 1.00181
+    obstacle_boxes: 1
+    footprint_area_m2: 65.038
+  - feature_id: way/1557517856
+    area_ratio: 1.00309
+    obstacle_boxes: 1
+    footprint_area_m2: 112.613
+  - feature_id: way/1557517857
+    area_ratio: 1.00337
+    obstacle_boxes: 1
+    footprint_area_m2: 97.222
+  - feature_id: way/1557517861
+    area_ratio: 1.002
+    obstacle_boxes: 1
+    footprint_area_m2: 39.133
+  - feature_id: way/1557517862
+    area_ratio: 1.03549
+    obstacle_boxes: 1
+    footprint_area_m2: 92.548
+  - feature_id: way/1557517863
+    area_ratio: 1.08165
+    obstacle_boxes: 1
+    footprint_area_m2: 113.313
+  - feature_id: way/1557517864
+    area_ratio: 1.00226
+    obstacle_boxes: 1
+    footprint_area_m2: 72.407
+  - feature_id: way/1557517865
+    area_ratio: 1.0037
+    obstacle_boxes: 1
+    footprint_area_m2: 133.927
+  - feature_id: way/1557517870
+    area_ratio: 1.0499
+    obstacle_boxes: 1
+    footprint_area_m2: 44.845
+  - feature_id: way/1557517871
+    area_ratio: 1.00254
+    obstacle_boxes: 2
+    footprint_area_m2: 64.58
+  - feature_id: way/1557517872
+    area_ratio: 1.05418
+    obstacle_boxes: 4
+    footprint_area_m2: 87.948
+  - feature_id: way/1557517873
+    area_ratio: 1.03845
+    obstacle_boxes: 1
+    footprint_area_m2: 60.472
+  - feature_id: way/1557517874
+    area_ratio: 1.05107
+    obstacle_boxes: 2
+    footprint_area_m2: 43.869
+  - feature_id: way/1557517875
+    area_ratio: 1.02208
+    obstacle_boxes: 3
+    footprint_area_m2: 96.064
+  - feature_id: way/1557517876
+    area_ratio: 1.02862
+    obstacle_boxes: 1
+    footprint_area_m2: 62.837
+  - feature_id: way/1557517877
+    area_ratio: 1.00202
+    obstacle_boxes: 1
+    footprint_area_m2: 64.263
+  - feature_id: way/1557517878
+    area_ratio: 1.00191
+    obstacle_boxes: 1
+    footprint_area_m2: 59.383
+  - feature_id: way/1557517879
+    area_ratio: 1.0033
+    obstacle_boxes: 1
+    footprint_area_m2: 56.187
+  - feature_id: way/1557517880
+    area_ratio: 1.12534
+    obstacle_boxes: 1
+    footprint_area_m2: 87.279
+  - feature_id: way/1557517889
+    area_ratio: 1.01463
+    obstacle_boxes: 3
+    footprint_area_m2: 62.216
+  - feature_id: way/1557517890
+    area_ratio: 1.00436
+    obstacle_boxes: 2
+    footprint_area_m2: 120.954
+  - feature_id: way/1557517969
+    area_ratio: 1.00573
+    obstacle_boxes: 1
+    footprint_area_m2: 69.466
+  - feature_id: way/1557517970
+    area_ratio: 1.13655
+    obstacle_boxes: 1
+    footprint_area_m2: 134.108
+  - feature_id: way/1557517971
+    area_ratio: 1.00435
+    obstacle_boxes: 1
+    footprint_area_m2: 89.166
+  - feature_id: way/1557517972
+    area_ratio: 1.00229
+    obstacle_boxes: 1
+    footprint_area_m2: 119.733
+  - feature_id: way/1557517973
+    area_ratio: 1.00278
+    obstacle_boxes: 1
+    footprint_area_m2: 64.193
+  - feature_id: way/1557517974
+    area_ratio: 1.00268
+    obstacle_boxes: 2
+    footprint_area_m2: 179.63
+  - feature_id: way/1557517975
+    area_ratio: 1.00264
+    obstacle_boxes: 1
+    footprint_area_m2: 114.597
+  - feature_id: way/1557517977
+    area_ratio: 1.04082
+    obstacle_boxes: 3
+    footprint_area_m2: 232.75
+  - feature_id: way/1557916586
+    area_ratio: 1.14664
+    obstacle_boxes: 1
+    footprint_area_m2: 28.566
+  - feature_id: way/1557916587
+    area_ratio: 1.10017
+    obstacle_boxes: 1
+    footprint_area_m2: 31.144
+  - feature_id: way/1557916588
+    area_ratio: 1.00311
+    obstacle_boxes: 1
+    footprint_area_m2: 82.459
+  - feature_id: way/1557916589
+    area_ratio: 1.06735
+    obstacle_boxes: 1
+    footprint_area_m2: 68.912
+  - feature_id: way/1557916590
+    area_ratio: 1.00351
+    obstacle_boxes: 1
+    footprint_area_m2: 60.491
+  - feature_id: way/1557916591
+    area_ratio: 1.00586
+    obstacle_boxes: 1
+    footprint_area_m2: 11.862
+  - feature_id: way/1557916592
+    area_ratio: 1.0032
+    obstacle_boxes: 1
+    footprint_area_m2: 17.693
+  - feature_id: way/1557916593
+    area_ratio: 1.00433
+    obstacle_boxes: 1
+    footprint_area_m2: 23.667
+  - feature_id: way/1557916594
+    area_ratio: 1.00422
+    obstacle_boxes: 1
+    footprint_area_m2: 48.891
+  - feature_id: way/1557916595
+    area_ratio: 1.00727
+    obstacle_boxes: 1
+    footprint_area_m2: 16.588
+  - feature_id: way/1557916596
+    area_ratio: 1.086
+    obstacle_boxes: 1
+    footprint_area_m2: 45.653
+  - feature_id: way/1557916597
+    area_ratio: 1.00537
+    obstacle_boxes: 1
+    footprint_area_m2: 23.091
+  - feature_id: way/1557916598
+    area_ratio: 1.00536
+    obstacle_boxes: 1
+    footprint_area_m2: 33.291
+  - feature_id: way/1557916599
+    area_ratio: 1.00511
+    obstacle_boxes: 1
+    footprint_area_m2: 19.581
+  - feature_id: way/1557916600
+    area_ratio: 1.00549
+    obstacle_boxes: 1
+    footprint_area_m2: 26.584
+  - feature_id: way/1557916601
+    area_ratio: 1.00537
+    obstacle_boxes: 1
+    footprint_area_m2: 48.648
+  - feature_id: way/1557916602
+    area_ratio: 1.00266
+    obstacle_boxes: 1
+    footprint_area_m2: 80.923
+  - feature_id: way/1557916603
+    area_ratio: 1.00271
+    obstacle_boxes: 2
+    footprint_area_m2: 206.988
+  - feature_id: way/1557916604
+    area_ratio: 1.00418
+    obstacle_boxes: 1
+    footprint_area_m2: 35.614
+  - feature_id: way/1557916605
+    area_ratio: 1.00353
+    obstacle_boxes: 1
+    footprint_area_m2: 40.834
+  - feature_id: way/1557916606
+    area_ratio: 1.00506
+    obstacle_boxes: 1
+    footprint_area_m2: 91.703
+  - feature_id: way/1557916607
+    area_ratio: 1.00312
+    obstacle_boxes: 1
+    footprint_area_m2: 224.631
+  - feature_id: way/1557916608
+    area_ratio: 1.00234
+    obstacle_boxes: 1
+    footprint_area_m2: 35.404
+  - feature_id: way/1557916609
+    area_ratio: 1.00274
+    obstacle_boxes: 1
+    footprint_area_m2: 64.888
+  - feature_id: way/1557916610
+    area_ratio: 1.0043
+    obstacle_boxes: 1
+    footprint_area_m2: 35.221
+  - feature_id: way/1557916611
+    area_ratio: 1.00478
+    obstacle_boxes: 1
+    footprint_area_m2: 36.719
+  - feature_id: way/1557916612
+    area_ratio: 1.00387
+    obstacle_boxes: 1
+    footprint_area_m2: 55.31
+  - feature_id: way/1557916613
+    area_ratio: 1.00341
+    obstacle_boxes: 1
+    footprint_area_m2: 66.925
+  - feature_id: way/1557916614
+    area_ratio: 1.0042
+    obstacle_boxes: 1
+    footprint_area_m2: 25.894
+  - feature_id: way/1557916615
+    area_ratio: 1.0038
+    obstacle_boxes: 1
+    footprint_area_m2: 104.161
+  - feature_id: way/1557916616
+    area_ratio: 1.02758
+    obstacle_boxes: 1
+    footprint_area_m2: 106.485
+  - feature_id: way/1557916617
+    area_ratio: 1.00487
+    obstacle_boxes: 1
+    footprint_area_m2: 51.001
+  - feature_id: way/1557916618
+    area_ratio: 1.00427
+    obstacle_boxes: 1
+    footprint_area_m2: 51.828
+  - feature_id: way/1557916619
+    area_ratio: 1.00485
+    obstacle_boxes: 1
+    footprint_area_m2: 51.736
+  - feature_id: way/1557916620
+    area_ratio: 1.0042
+    obstacle_boxes: 1
+    footprint_area_m2: 56.305
+  - feature_id: way/1557916621
+    area_ratio: 1.00357
+    obstacle_boxes: 1
+    footprint_area_m2: 26.732
+  - feature_id: way/1557916622
+    area_ratio: 1.00493
+    obstacle_boxes: 1
+    footprint_area_m2: 21.235
+  - feature_id: way/1557916623
+    area_ratio: 1.0049
+    obstacle_boxes: 1
+    footprint_area_m2: 43.131
+  - feature_id: way/1557916624
+    area_ratio: 1.00514
+    obstacle_boxes: 1
+    footprint_area_m2: 56.488
+  - feature_id: way/1557916625
+    area_ratio: 1.00513
+    obstacle_boxes: 1
+    footprint_area_m2: 87.043
+  - feature_id: way/1557916626
+    area_ratio: 1.00222
+    obstacle_boxes: 1
+    footprint_area_m2: 127.56
+  - feature_id: way/1557916627
+    area_ratio: 1.00552
+    obstacle_boxes: 2
+    footprint_area_m2: 147.145
+  - feature_id: way/1557916628
+    area_ratio: 1.03192
+    obstacle_boxes: 1
+    footprint_area_m2: 258.333
+  - feature_id: way/1557916629
+    area_ratio: 1.03646
+    obstacle_boxes: 1
+    footprint_area_m2: 139.247
+  - feature_id: way/1557916630
+    area_ratio: 1.00387
+    obstacle_boxes: 1
+    footprint_area_m2: 68.886
+  - feature_id: way/1557916631
+    area_ratio: 1.00242
+    obstacle_boxes: 1
+    footprint_area_m2: 197.745
+  - feature_id: way/1557916632
+    area_ratio: 1.00239
+    obstacle_boxes: 1
+    footprint_area_m2: 209.11
+  - feature_id: way/1557916633
+    area_ratio: 1.00376
+    obstacle_boxes: 1
+    footprint_area_m2: 94.863
+  - feature_id: way/1557916634
+    area_ratio: 1.02481
+    obstacle_boxes: 7
+    footprint_area_m2: 59.739
+  - feature_id: way/1557916635
+    area_ratio: 1.00161
+    obstacle_boxes: 1
+    footprint_area_m2: 246.778
+  - feature_id: way/1557916636
+    area_ratio: 1.13601
+    obstacle_boxes: 1
+    footprint_area_m2: 110.103
+  - feature_id: way/1557916637
+    area_ratio: 1.0575
+    obstacle_boxes: 1
+    footprint_area_m2: 99.537
+  - feature_id: way/1557916638
+    area_ratio: 1.03164
+    obstacle_boxes: 1
+    footprint_area_m2: 98.528
+  - feature_id: way/1557916639
+    area_ratio: 1.00271
+    obstacle_boxes: 1
+    footprint_area_m2: 109.752
+  - feature_id: way/1557916640
+    area_ratio: 1.00338
+    obstacle_boxes: 1
+    footprint_area_m2: 135.48
+  - feature_id: way/1557916641
+    area_ratio: 1.00255
+    obstacle_boxes: 1
+    footprint_area_m2: 148.192
+  - feature_id: way/1557916642
+    area_ratio: 1.00323
+    obstacle_boxes: 1
+    footprint_area_m2: 86.13
+  - feature_id: way/1557916643
+    area_ratio: 1.00219
+    obstacle_boxes: 1
+    footprint_area_m2: 85.783
+  - feature_id: way/1557916644
+    area_ratio: 1.00275
+    obstacle_boxes: 1
+    footprint_area_m2: 100.748
+  - feature_id: way/1557916645
+    area_ratio: 1.00223
+    obstacle_boxes: 1
+    footprint_area_m2: 381.985
+  - feature_id: way/1559237855
+    area_ratio: 1.00301
+    obstacle_boxes: 1
+    footprint_area_m2: 31.896
+  - feature_id: way/1559237856
+    area_ratio: 1.00385
+    obstacle_boxes: 2
+    footprint_area_m2: 51.837
+  - feature_id: way/1559237857
+    area_ratio: 1.02859
+    obstacle_boxes: 1
+    footprint_area_m2: 75.271
+  - feature_id: way/1559237858
+    area_ratio: 1.00326
+    obstacle_boxes: 1
+    footprint_area_m2: 27.385
+  - feature_id: way/1559237859
+    area_ratio: 1.04469
+    obstacle_boxes: 1
+    footprint_area_m2: 85.99
+  - feature_id: way/1559237860
+    area_ratio: 1.00427
+    obstacle_boxes: 1
+    footprint_area_m2: 61.098
+  - feature_id: way/1559237861
+    area_ratio: 1.00453
+    obstacle_boxes: 1
+    footprint_area_m2: 30.127
+  - feature_id: way/1559237862
+    area_ratio: 1.06886
+    obstacle_boxes: 1
+    footprint_area_m2: 36.024
+  - feature_id: way/1559237863
+    area_ratio: 1.00354
+    obstacle_boxes: 1
+    footprint_area_m2: 29.425
+  - feature_id: way/1559237864
+    area_ratio: 1.00195
+    obstacle_boxes: 3
+    footprint_area_m2: 49.247
+  - feature_id: way/1559237865
+    area_ratio: 1.00304
+    obstacle_boxes: 1
+    footprint_area_m2: 35.121
+  - feature_id: way/1559237866
+    area_ratio: 1.00412
+    obstacle_boxes: 1
+    footprint_area_m2: 38.809
+  - feature_id: way/1559237867
+    area_ratio: 1.11856
+    obstacle_boxes: 1
+    footprint_area_m2: 58.358
+  - feature_id: way/1559237868
+    area_ratio: 1.00417
+    obstacle_boxes: 1
+    footprint_area_m2: 35.226
+  - feature_id: way/1559237869
+    area_ratio: 1.00348
+    obstacle_boxes: 3
+    footprint_area_m2: 72.458
+  - feature_id: way/1559237870
+    area_ratio: 1.02692
+    obstacle_boxes: 1
+    footprint_area_m2: 162.21
+  - feature_id: way/1559237871
+    area_ratio: 1.0021
+    obstacle_boxes: 1
+    footprint_area_m2: 78.767
+  - feature_id: way/1559237872
+    area_ratio: 1.00159
+    obstacle_boxes: 1
+    footprint_area_m2: 75.041
+  - feature_id: way/1559237873
+    area_ratio: 1.00365
+    obstacle_boxes: 1
+    footprint_area_m2: 22.45
+  - feature_id: way/1559237874
+    area_ratio: 1.00591
+    obstacle_boxes: 1
+    footprint_area_m2: 87.079
+  - feature_id: way/1559237875
+    area_ratio: 1.00428
+    obstacle_boxes: 1
+    footprint_area_m2: 32.054
+  - feature_id: way/1559237876
+    area_ratio: 1.00316
+    obstacle_boxes: 1
+    footprint_area_m2: 58.663
+  - feature_id: way/1559237877
+    area_ratio: 1.00388
+    obstacle_boxes: 1
+    footprint_area_m2: 72.152
+  - feature_id: way/1559237878
+    area_ratio: 1.00431
+    obstacle_boxes: 1
+    footprint_area_m2: 49.081
+  - feature_id: way/1559237879
+    area_ratio: 1.00296
+    obstacle_boxes: 1
+    footprint_area_m2: 50.852
+  - feature_id: way/1559237880
+    area_ratio: 1.00347
+    obstacle_boxes: 1
+    footprint_area_m2: 65.085
+  - feature_id: way/1559237881
+    area_ratio: 1.00166
+    obstacle_boxes: 1
+    footprint_area_m2: 118.76
+  - feature_id: way/1559237882
+    area_ratio: 1.00271
+    obstacle_boxes: 1
+    footprint_area_m2: 141.734
+  - feature_id: way/1559237883
+    area_ratio: 1.00294
+    obstacle_boxes: 1
+    footprint_area_m2: 125.846
+  - feature_id: way/1559237884
+    area_ratio: 1.00169
+    obstacle_boxes: 1
+    footprint_area_m2: 97.613
+  - feature_id: way/1559237885
+    area_ratio: 1.00176
+    obstacle_boxes: 1
+    footprint_area_m2: 106.352
+  - feature_id: way/1559237886
+    area_ratio: 1.00204
+    obstacle_boxes: 1
+    footprint_area_m2: 110.749
+  - feature_id: way/1559237889
+    area_ratio: 1.00483
+    obstacle_boxes: 1
+    footprint_area_m2: 64.844
+  - feature_id: way/1559237890
+    area_ratio: 1.00421
+    obstacle_boxes: 1
+    footprint_area_m2: 106.005
+  - feature_id: way/1559237891
+    area_ratio: 1.00363
+    obstacle_boxes: 1
+    footprint_area_m2: 135.894
+  - feature_id: way/1559237892
+    area_ratio: 1.09232
+    obstacle_boxes: 1
+    footprint_area_m2: 111.799
+  - feature_id: way/1559237893
+    area_ratio: 1.00329
+    obstacle_boxes: 1
+    footprint_area_m2: 116.388
+  - feature_id: way/1559237894
+    area_ratio: 1.00163
+    obstacle_boxes: 1
+    footprint_area_m2: 609.709
+  - feature_id: way/1559237896
+    area_ratio: 1.00299
+    obstacle_boxes: 1
+    footprint_area_m2: 17.984
+  - feature_id: way/1559237897
+    area_ratio: 1.00434
+    obstacle_boxes: 1
+    footprint_area_m2: 36.735
+  - feature_id: way/1559237898
+    area_ratio: 1.00361
+    obstacle_boxes: 1
+    footprint_area_m2: 60.747
+  - feature_id: way/1559237899
+    area_ratio: 1.01368
+    obstacle_boxes: 5
+    footprint_area_m2: 488.748
+  - feature_id: way/1559237900
+    area_ratio: 1.01396
+    obstacle_boxes: 3
+    footprint_area_m2: 177.258
+  - feature_id: way/1559237901
+    area_ratio: 1.00419
+    obstacle_boxes: 2
+    footprint_area_m2: 43.884
+  - feature_id: way/1559237902
+    area_ratio: 1.00333
+    obstacle_boxes: 2
+    footprint_area_m2: 33.601
+  - feature_id: way/1559237903
+    area_ratio: 1.00332
+    obstacle_boxes: 1
+    footprint_area_m2: 25.175
+  - feature_id: way/1559237904
+    area_ratio: 1.00253
+    obstacle_boxes: 1
+    footprint_area_m2: 20.486
+  - feature_id: way/1559237905
+    area_ratio: 1.00288
+    obstacle_boxes: 1
+    footprint_area_m2: 25.685
+  - feature_id: way/1559237906
+    area_ratio: 1.00301
+    obstacle_boxes: 1
+    footprint_area_m2: 27.975
+  - feature_id: way/1559237907
+    area_ratio: 1.00227
+    obstacle_boxes: 1
+    footprint_area_m2: 17.776
+  - feature_id: way/1559237908
+    area_ratio: 1.00355
+    obstacle_boxes: 1
+    footprint_area_m2: 44.798
+  - feature_id: way/1559237909
+    area_ratio: 1.13247
+    obstacle_boxes: 1
+    footprint_area_m2: 86.896
+  - feature_id: way/1559237910
+    area_ratio: 1.0041
+    obstacle_boxes: 1
+    footprint_area_m2: 22.832
+  - feature_id: way/1559237911
+    area_ratio: 1.00437
+    obstacle_boxes: 1
+    footprint_area_m2: 19.247
+  - feature_id: way/1559237912
+    area_ratio: 1.00234
+    obstacle_boxes: 1
+    footprint_area_m2: 22.877
+  - feature_id: way/1559237913
+    area_ratio: 1.00456
+    obstacle_boxes: 1
+    footprint_area_m2: 86.088
+  - feature_id: way/1559237914
+    area_ratio: 1.00335
+    obstacle_boxes: 1
+    footprint_area_m2: 32.005
+  - feature_id: way/1559237915
+    area_ratio: 1.00427
+    obstacle_boxes: 1
+    footprint_area_m2: 49.475
+  - feature_id: way/1559237916
+    area_ratio: 1.00413
+    obstacle_boxes: 1
+    footprint_area_m2: 54.006
+  - feature_id: way/1559237917
+    area_ratio: 1.00356
+    obstacle_boxes: 1
+    footprint_area_m2: 52.255
+  - feature_id: way/1559237918
+    area_ratio: 1.0052
+    obstacle_boxes: 1
+    footprint_area_m2: 36.756
+  - feature_id: way/1559237919
+    area_ratio: 1.06023
+    obstacle_boxes: 1
+    footprint_area_m2: 79.228
+  - feature_id: way/1559237920
+    area_ratio: 1.0032
+    obstacle_boxes: 1
+    footprint_area_m2: 23.442
+  - feature_id: way/1559237921
+    area_ratio: 1.00468
+    obstacle_boxes: 1
+    footprint_area_m2: 25.589
+  - feature_id: way/1559237922
+    area_ratio: 1.03142
+    obstacle_boxes: 1
+    footprint_area_m2: 29.358
+  - feature_id: way/1559237923
+    area_ratio: 1.14401
+    obstacle_boxes: 2
+    footprint_area_m2: 18.439
+  - feature_id: way/1559237924
+    area_ratio: 1.00519
+    obstacle_boxes: 1
+    footprint_area_m2: 34.102
+  - feature_id: way/1559237925
+    area_ratio: 1.00569
+    obstacle_boxes: 1
+    footprint_area_m2: 19.878
+  - feature_id: way/1559237927
+    area_ratio: 1.00417
+    obstacle_boxes: 1
+    footprint_area_m2: 39.703
+  - feature_id: way/1559237928
+    area_ratio: 1.00311
+    obstacle_boxes: 1
+    footprint_area_m2: 25.961
+  - feature_id: way/1559237929
+    area_ratio: 1.00409
+    obstacle_boxes: 1
+    footprint_area_m2: 22.63
+  - feature_id: way/1559237930
+    area_ratio: 1.00385
+    obstacle_boxes: 1
+    footprint_area_m2: 29.455
+  - feature_id: way/1559237931
+    area_ratio: 1.13353
+    obstacle_boxes: 5
+    footprint_area_m2: 248.26
+  - feature_id: way/1559237932
+    area_ratio: 1.08093
+    obstacle_boxes: 1
+    footprint_area_m2: 43.197
+  - feature_id: way/1559237933
+    area_ratio: 1.0097
+    obstacle_boxes: 1
+    footprint_area_m2: 107.073
+  - feature_id: way/1559237934
+    area_ratio: 1.06236
+    obstacle_boxes: 1
+    footprint_area_m2: 73.343
+  - feature_id: way/1559237935
+    area_ratio: 1.00256
+    obstacle_boxes: 1
+    footprint_area_m2: 58.831
+  - feature_id: way/1559237936
+    area_ratio: 1.06634
+    obstacle_boxes: 1
+    footprint_area_m2: 99.601
+  - feature_id: way/1559237937
+    area_ratio: 1.05342
+    obstacle_boxes: 1
+    footprint_area_m2: 104.845
+  - feature_id: way/1559237938
+    area_ratio: 1.00255
+    obstacle_boxes: 1
+    footprint_area_m2: 232.18
+  - feature_id: way/1559237939
+    area_ratio: 1.00214
+    obstacle_boxes: 1
+    footprint_area_m2: 403.18
+  - feature_id: way/1559237940
+    area_ratio: 1.07295
+    obstacle_boxes: 1
+    footprint_area_m2: 346.292
+  - feature_id: way/1562132448
+    area_ratio: 1.00401
+    obstacle_boxes: 1
+    footprint_area_m2: 38.087
+  - feature_id: way/1562132449
+    area_ratio: 1.03674
+    obstacle_boxes: 1
+    footprint_area_m2: 169.511
+  - feature_id: way/1562132450
+    area_ratio: 1.00218
+    obstacle_boxes: 1
+    footprint_area_m2: 109.598
+  - feature_id: way/1562132451
+    area_ratio: 1.05715
+    obstacle_boxes: 1
+    footprint_area_m2: 76.304
+  - feature_id: way/1562132452
+    area_ratio: 1.00363
+    obstacle_boxes: 1
+    footprint_area_m2: 144.278
+  - feature_id: way/1562132453
+    area_ratio: 1.00414
+    obstacle_boxes: 1
+    footprint_area_m2: 109.65
+  - feature_id: way/1562132454
+    area_ratio: 1.00414
+    obstacle_boxes: 1
+    footprint_area_m2: 80.158
+  - feature_id: way/1562132455
+    area_ratio: 1.00341
+    obstacle_boxes: 1
+    footprint_area_m2: 136.609
+  - feature_id: way/1562132456
+    area_ratio: 1.09432
+    obstacle_boxes: 1
+    footprint_area_m2: 119.08
+  - feature_id: way/1562132457
+    area_ratio: 1.12731
+    obstacle_boxes: 2
+    footprint_area_m2: 31.918
+  - feature_id: way/1562132458
+    area_ratio: 1.00356
+    obstacle_boxes: 1
+    footprint_area_m2: 19.396
+  - feature_id: way/1562132459
+    area_ratio: 1.02172
+    obstacle_boxes: 5
+    footprint_area_m2: 155.533
+  - feature_id: way/1562132460
+    area_ratio: 1.00255
+    obstacle_boxes: 3
+    footprint_area_m2: 300.171
+  - feature_id: way/1562132461
+    area_ratio: 1.00352
+    obstacle_boxes: 1
+    footprint_area_m2: 159.325
+  - feature_id: way/1562132462
+    area_ratio: 1.09502
+    obstacle_boxes: 7
+    footprint_area_m2: 285.355
+  - feature_id: way/1562132463
+    area_ratio: 1.0053
+    obstacle_boxes: 2
+    footprint_area_m2: 102.807
+  - feature_id: way/1562132464
+    area_ratio: 1.00255
+    obstacle_boxes: 1
+    footprint_area_m2: 482.068
+  - feature_id: way/1562132465
+    area_ratio: 1.0944
+    obstacle_boxes: 1
+    footprint_area_m2: 105.351
+  - feature_id: way/1562132466
+    area_ratio: 1.00383
+    obstacle_boxes: 1
+    footprint_area_m2: 101.845
+  coverage_area_ratio_mean: 1.01132
+  coverage_area_ratio_max: 1.14664
+  buildings_over_area_ratio: 0
+layout_file: bengaluru_chickpet_layout.yaml
+preview_file: bengaluru_chickpet_preview.png
