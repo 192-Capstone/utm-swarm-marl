@@ -37,12 +37,18 @@ Config (block 'shield', all optional):
       hold_s: 0.5         # s, keep giving way this long after the last threat
       evade_ms: 1.0       # m/s to the right while giving way
       wall_m: 1.2         # m, no sideways step towards an obstacle closer than this
+      wall_guard_m: 0.0   # m, wall guard (0: off): every step, for every LiDAR ring ray that sees an obstacle
+                          #   closer than this, the part of the command towards it is removed, so the drone
+                          #   never closes on a wall (a route hugging a wall, drift while climbing, a dodge)
+
+The wall guard is separate from giving way: it acts on every drone at every step, whether or not another
+drone is near, and only ever removes motion towards a wall (it never adds any).
 """
 
 import numpy as np
 
 DEFAULTS = {'horizon_s': 2.0, 'miss_m': 1.0, 'near_m': 0.8, 'vertical_m': 0.6, 'hold_s': 0.5, 'evade_ms': 1.0,
-            'wall_m': 1.2}
+            'wall_m': 1.2, 'wall_guard_m': 0.0}
 SIDE_DEG = 30.0                   # rays within this of the sideways direction are checked for walls
 
 
@@ -84,6 +90,26 @@ def clearance(ring, yaw, direction, lidar_range, side_deg=SIDE_DEG):
     return float(((1.0 - np.asarray(ring)[hit]) * lidar_range).min()) if hit.any() else np.inf
 
 
+def wall_guard(cmd_xy, ring, yaw, lidar_range, guard_m):
+    """The horizontal command with the part towards every obstacle the ring sees within guard_m removed
+    (closest first). ring: proximity per ray (1 - d / range, 0 = no hit), ray 0 at heading yaw, counter-clockwise.
+    Returns (command, guarded?)."""
+    ring = np.asarray(ring, float)
+    d = np.where(ring > 0.0, (1.0 - ring) * lidar_range, np.inf)
+    v = np.asarray(cmd_xy, float).copy()
+    hit = False
+    for k in np.argsort(d):
+        if d[k] >= guard_m:
+            break
+        a = yaw + 2.0 * np.pi * k / len(ring)
+        u = np.array([np.cos(a), np.sin(a)])
+        closing = float(v @ u)
+        if closing > 0.0:
+            v = v - closing * u
+            hit = True
+    return v, hit
+
+
 def give_way(cmd_xy, rel_xy, evade_ms, v_max):
     """The pilot's horizontal command with the part towards the other drone (at rel_xy) removed and
     evade_ms to the right of the line to it added (evade_ms 0: only stop closing), capped at v_max."""
@@ -112,15 +138,15 @@ class DroneShieldPolicy:
         for k in DEFAULTS:
             setattr(self, k, float(cfg[k]))
         if min(self.horizon_s, self.miss_m, self.vertical_m, self.evade_ms) <= 0 or self.near_m < 0 \
-                or self.hold_s < 0:
+                or self.hold_s < 0 or self.wall_guard_m < 0:
             raise ValueError("shield: horizon_s, miss_m, vertical_m and evade_ms must be positive, "
-                             "near_m and hold_s >= 0")
+                             "near_m, hold_s and wall_guard_m >= 0")
         self.inner = inner
         self.dt = float(config['environment'].get('control_timestep', 0.032))
         self.v_max = float(config['environment'].get('v_max', 2.0))
         self.last = self.rel = self.active = None    # per drone: s since its last threat; the line to it
         self._episode = None
-        self.stats = {'drone_steps': 0, 'shield_steps': 0, 'takeovers': 0, 'wall_steps': 0}
+        self.stats = {'drone_steps': 0, 'shield_steps': 0, 'takeovers': 0, 'wall_steps': 0, 'wall_guard_steps': 0}
         self._yaw = {}                # last ring heading per drone
 
     def __getattr__(self, name):
@@ -167,6 +193,21 @@ class DroneShieldPolicy:
                     self.stats['wall_steps'] += 1
             a[:2] = give_way(a[:2], self.rel[i], evade, self.v_max).tolist()
             actions[k] = a
+        if self.wall_guard_m > 0 and getattr(proc, 'ring_rays', 0):
+            lf = _as_numpy(obs['local_fixed']).astype(np.float64)
+            goal, ring = lf[:, 9:11], lf[:, 42:42 + proc.ring_rays]
+            for i in range(n_agents):
+                k = f'drone_{i}'
+                if k not in actions:
+                    continue
+                if goal[i] @ goal[i] >= 1e-8:
+                    self._yaw[i] = float(np.arctan2(goal[i, 1], goal[i, 0]))
+                a = [float(x) for x in actions[k]]
+                v, hit = wall_guard(a[:2], ring[i], self._yaw.get(i, 0.0), env.lidar_range, self.wall_guard_m)
+                if hit:
+                    a[:2] = v.tolist()
+                    actions[k] = a
+                    self.stats['wall_guard_steps'] += 1
         self.stats['drone_steps'] += n_agents
         self.stats['shield_steps'] += int(self.active.sum())
         self.stats['takeovers'] += int((self.active & ~was).sum())

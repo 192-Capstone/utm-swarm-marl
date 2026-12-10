@@ -167,6 +167,30 @@ def test_hubs_mode():
     assert all((-20.0, -20.0) in (fp.start, fp.goal) for fp in d.plans)
 
 
+
+def test_open_pads_sit_in_open_spots_and_spread_out():
+    layout, bounds = city('downtown', 31)
+    kw = dict(rate=80, duration_s=60, mode='hubs', n_hubs=3, n_drops=16, pads_per_hub=4)
+    rand = generate_demand(layout, bounds, DemandSettings(**kw), seed=31)
+    opn = generate_demand(layout, bounds, DemandSettings(drop_place='open', drop_sep=6.0, **kw), seed=31)
+    assert opn.pads == generate_demand(layout, bounds, DemandSettings(drop_place='open', drop_sep=6.0, **kw),
+                                       seed=31).pads                              # same seed, same pads
+    clear = lambda d, k: surface_clearance(layout, [(p.x, p.y) for p in d.pads if p.kind == k])
+    assert clear(opn, 'drop').min() > clear(rand, 'drop').min() + 3.0              # drops: open spots, so even
+    assert np.median(clear(opn, 'drop')) > np.median(clear(rand, 'drop'))          #   the closest is well clear
+    assert np.median(clear(opn, 'hub')) >= np.median(clear(rand, 'hub'))           # depots too
+    drops = np.array([(p.x, p.y) for p in opn.pads if p.kind == 'drop'])
+    assert len(drops) == 16
+    (x0, x1), (y0, y1) = bounds                                                    # one per tile: all of the
+    tiles = set(zip(((drops[:, 0] - x0) / (x1 - x0) * 4).astype(int), ((drops[:, 1] - y0) / (y1 - y0) * 4).astype(int)))
+    assert len(tiles) == 16                                                        #   map gets deliveries
+    d = np.linalg.norm(drops[:, None] - drops[None], axis=2) + np.eye(len(drops)) * 99
+    assert d.min() >= 6.0 - 1e-9                                                    # drop_sep apart
+    hubs = np.array([(p.x, p.y) for p in opn.pads if p.kind == 'hub'])
+    assert np.abs(hubs).max() < (x1 - x0) / 2 * (1 - 0.12) + 6.0 + 1e-9           # depots off the border
+    assert all(fp.start != fp.goal for fp in opn.plans) and len(opn.plans) > 40
+
+
 # ----------------------------------------------------------------------------- C. routability
 def test_unroutable_requests_are_dropped_and_counted():
     layout, bounds = walled()
@@ -315,6 +339,7 @@ def test_random_requests_zero_clearance_is_the_old_output():
     (dict(hub_share=1.5), 'hub_share'), (dict(max_tries=0), 'max_tries'),
     (dict(mode='hubs', n_hubs=0), 'n_hubs'), (dict(mode='hubs', n_drops=0), 'n_drops'),
     (dict(layers=()), 'layers'), (dict(layers=(-1,)), 'layers'), (dict(operators={'a': 0.0}), 'operators'),
+    (dict(drop_place='roof'), 'drop_place'), (dict(drop_sep=-1.0), 'drop_sep'),
 ])
 def test_bad_settings_raise_a_clear_error(kw, msg):
     with pytest.raises(ValueError, match=msg):

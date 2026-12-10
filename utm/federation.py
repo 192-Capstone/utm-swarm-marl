@@ -389,6 +389,7 @@ class FedContingency(ContingencyManager):
                 self.mon.check(t, mine, paths)
         out = []
         with self.dir.tx('respond'):
+            out += self._retry_held(t)
             for fid, pos in mine.items():
                 if fid not in self.p.plans:
                     out += self._intruder(fid, pos, t, positions)
@@ -555,7 +556,8 @@ class FederatedUTM:
         mkw = {k: v for k, v in monitor_kw.items() if k in ('debounce', 'risk_horizon', 'risk', 'vertical_sep',
                                                              'blind_margin')}
         ckw = {k: v for k, v in monitor_kw.items() if k in ('persist', 'grace', 'cooldown', 'intruder_horizon',
-                                                             'refile_wait', 'max_wait')}
+                                                             'refile_wait', 'max_wait', 'depots', 'requeue',
+                                                             'give_up')}
         for name, p in self.planners.items():
             self.monitors[name] = ConformanceMonitor(p, **mkw)
             FedContingency(name, self.dir, p, self.monitors[name], **ckw)

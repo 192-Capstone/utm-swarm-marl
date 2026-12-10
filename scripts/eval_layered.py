@@ -175,7 +175,9 @@ def hub_requests(seed, layout, bounds, sky, n, window, args, with_depots=False):
     generator's report (pads placed, requests drawn, ...); with_depots, also each depot's pads (lists of (x, y))."""
     s = DemandSettings(rate=n * (60.0 / window) * DISTRICT_AREA / map_area(bounds), duration_s=window, mode='hubs',
                        n_hubs=args.hubs, n_drops=args.drops, pads_per_hub=args.pads_per_hub,
-                       hub_share=args.hub_share)
+                       hub_share=args.hub_share,
+                       **({'pad_clearance': args.pad_clearance} if getattr(args, 'pad_clearance', None) is not None else {}),
+                       **({'drop_place': 'open', 'drop_sep': args.drop_sep} if getattr(args, 'open_pads', False) else {}))
     dem = generate_demand(layout, bounds, s, seed=seed, planner_settings=sky.s)
     if with_depots:
         depots = {}
@@ -189,8 +191,14 @@ def hub_requests(seed, layout, bounds, sky, n, window, args, with_depots=False):
 PLANNER_FIXES = ('pad', 'queue', 'prof')
 PROFILE = dict(v_climb=1.0, v_descent=0.5, v_descent_high=1.0, slow_band_m=3.0)   # --planner-fixes prof: as the scenarios book
 PAD_QUEUE_M, PAD_QUEUE_STALL_M = 6.0, 2.6        # --pad-queue: as scenarios/ecity_city.yaml (sim pad_queue_m, hold_stall_m)
+# --demo-landing: the landing options the scenarios (utm/scenario.py, scenarios/ecity_city.yaml) fly with: latch onto
+# the pad from LAND_LATCH_M, slow descent for the last metres. They also mark a drone as landing, which goal-hold's
+# stall rescue (--pad-queue) and the pad queue's hand-over need: without them a drone that stops ~1 m short of its pad,
+# or one queued behind a drone further out, hovers there for good.
+DEMO_LANDING = dict(land_latch_m=2.4, land_vz_max=0.5, land_vz_high=1.0, land_slow_m=3.0)
 RETRY_S = 10.0                    # s: --planner-fixes queue asks again this often
 GIVE_UP_S = 900.0                 # s: ... and gives up this long after the first request
+REFILE_GIVE_UP_S = 300.0          # s: --refile-fixes: E4 holds a re-filed flight on its pad this long at most
 
 
 def plans_fixed(sky, reqs, fixes, depots=(), retry=RETRY_S, give_up=GIVE_UP_S):
@@ -492,6 +500,9 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     longest = max(sum(math.dist(a[:2], b[:2]) for a, b in zip(r, r[1:])) for r in routes)
     last = max([d for d in deps if np.isfinite(d)] + [x['t'] for x in calls.values()])
     extra_s = float(getattr(args, 'extra_time', 0.0))       # E6: room for E4's delays (zones waited out)
+    refile = mode in ('e4', 'fed') and getattr(args, 'refile_fixes', False)
+    if refile:                                    # room for a flight E4 holds on its pad, then books later
+        extra_s += REFILE_GIVE_UP_S
     # an emergency's route is in `longest`; E1 may still delay its take-off by up to max_delay
     wait_em = sky.s.max_delay if calls else 0.0
     cfg['environment']['max_steps'] = int((last + wait_em + 3.0 * longest / factor.min() + 30.0 + extra_s) / dt)
@@ -544,8 +555,13 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     monitor = (ConformanceMonitor(sky, risk=args.risk, blind_margin=float(getattr(args, 'blind_margin', 0.0) or 0.0),
                                   **({'failures': True, 'noise_m': tm.noise} if on else {}))
                if mode in ('e1', 'e4') else None)
+    # --refile-fixes: E4 re-files a flight on its pad as the Planner booked it (any free depot pad; held and asked
+    # again every RETRY_S s instead of cancelled, utm/contingency.py)
+    refile_kw = ({'depots': getattr(args, 'depots', ()) if 'pad' in (getattr(args, 'planner_fixes', None) or []) else (),
+                  'requeue': RETRY_S, 'give_up': REFILE_GIVE_UP_S} if refile else {})
     if mode == 'fed':                             # each provider: its own Monitor and Responder
-        monitor = copy.deepcopy(fed).attach(risk=args.risk, blind_margin=float(getattr(args, 'blind_margin', 0.0) or 0.0))
+        monitor = copy.deepcopy(fed).attach(risk=args.risk, blind_margin=float(getattr(args, 'blind_margin', 0.0) or 0.0),
+                                            **refile_kw)
         if getattr(args, 'wire_replan', False):   # a reported wire is told to every provider; each re-plans its own flights
             from utm.wire_response import WireResponder
             g0 = sky._grid(0)
@@ -594,7 +610,8 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
              'layer': sky.layer_of(routes[i][1][2]) if len(routes[i]) > 2 else 0} for i in range(n)],
             [z for _, z in zones])
     e4 = (ContingencyManager(sky, monitor, **({'failures': True, 'landing_descent_ms': env.failure_cfg['land_vz']}
-                                               if on else {})) if mode == 'e4' else monitor if mode == 'fed' else None)
+                                               if on else {}), **refile_kw) if mode == 'e4'
+          else monitor if mode == 'fed' else None)
     zkeys = [set(zone_keys(z, sky.sky, sky.s.n_layers)) for _, z in zones]
     zone_on, entered, inside_s, replans = [False] * len(zones), set(), 0.0, []
 
@@ -618,7 +635,11 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
                 continue
             i = ids.index(a['flight'])
             if d.status == 'approved':
+                if 'start' in a and env.waiting[i]:   # E4 booked it from another pad of its depot
+                    env._spawns[i][:2] = a['start']
                 env.set_route(i, d.waypoints, departure=d.t_dep)
+            elif a['why'].endswith('-> held') and env.waiting[i]:
+                env.departures[i] = np.inf            # stays parked until E4 books it again (or cancels it)
             elif a['why'].endswith('-> cancelled') and env.waiting[i]:
                 env.cancel(i)
 
@@ -778,6 +799,8 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
            'emergencies': [{'id': ids[i], **called.get(ids[i], {'t': None, 'status': 'never called'}),
                             'arrived': bool(reached[i])} for i in calls],
            'cancelled': int(env.cancelled[:n_f].sum()),
+           'refile_held': len({y['flight'] for y in replans if str(y['why']).endswith('-> held')}),
+           'refile_rebooked': len({y['flight'] for y in replans if str(y['why']).endswith('-> re-filed')}),
            'returned': len(home),
            'replans': replans,
            **crash_places(env, n_f, ids),
@@ -958,7 +981,8 @@ def apply_pad_queue(args, cfg):
 def planner_settings(args):
     """E1's settings, with --separation (m) turned into its booking radius: separation / 2 + the
     tracking margin. None keeps E1's own (2 m -> 2.1 m). --roof-z: layers 0, 1 and the ones over the roofs
-    are open, the penalty for leaving the preferred layer counted in open layers (the first band up is one step)."""
+    are open, the penalty for leaving the preferred layer counted in open layers (the first band up is one step).
+    --route-margin: routes keep this far (m) from walls beyond the drone's radius (E1's own: 0.35 m)."""
     s = Settings()
     if getattr(args, 'separation', None) is not None:
         s.radius = args.separation / 2.0 + TRACK_MARGIN_M
@@ -968,6 +992,9 @@ def planner_settings(args):
     if getattr(args, 'roof_z', None) is not None:
         ks = sorted({roof_layer(z) for z in args.roof_z})
         s.n_layers, s.layers_open, s.layer_penalty_by = ks[-1] + 1, (0, 1, *ks), 'open'
+    if getattr(args, 'route_margin', None) is not None:
+        from envs.scenario_manager import DRONE_RADIUS
+        s.inflate = DRONE_RADIUS + args.route_margin
     return s
 
 
@@ -975,8 +1002,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--config', required=True)
     ap.add_argument('--checkpoint', required=True)
-    ap.add_argument('--map', choices=['city', 'osm-crop', 'osm-chickpet'], default='city')
-    ap.add_argument('--level', default='medium')
+    ap.add_argument('--map', choices=['city', 'osm-crop', 'osm-chickpet', 'osm-ecity200', 'osm-chickpet200'], default='city',
+                    help='osm-ecity200 / osm-chickpet200: the 200 m crops (scripts/preview_route.py CROPS200)')
+    ap.add_argument('--level', default='medium', help="--map city: easy | medium | hard (50 m) or real (160 m, envs/city_generator.py REAL_SCALE)")
     ap.add_argument('--flights', type=int, default=20)
     ap.add_argument('--window', type=float, default=60.0)
     ap.add_argument('--seeds', type=int, nargs='+', default=[20, 21, 22])
@@ -1050,6 +1078,9 @@ def main():
     ap.add_argument('--pad-queue', action='store_true',
                     help=f"drones bound for one pad line up for it ({PAD_QUEUE_M:g} m apart) and goal-hold takes in one "
                          f"that stops within {PAD_QUEUE_STALL_M:g} m of its pad, as the dashboard's pad queue switch; default off")
+    ap.add_argument('--demo-landing', action='store_true',
+                    help='land as the scenarios and the dashboard do: ' + ', '.join(f'{k} {v:g}' for k, v in DEMO_LANDING.items())
+                         + ' (overrides --land-latch-m / --land-vz-max); default off')
     ap.add_argument('--max-delay', type=float, default=None,
                     help="s E1 may hold a flight before refusing it (default: E1's own, 60)")
     ap.add_argument('--separation', type=float, default=None,
@@ -1094,7 +1125,20 @@ def main():
                          'the drones booked on them fly '
                          'with the high-flight settings (cruise_z_bias 0.9, land_step_m 2, altitude cap 3.5 m), the '
                          'others exactly as without it (modes e1 / e4)')
+    ap.add_argument('--refile-fixes', action='store_true',
+                    help='E4 re-files a flight still on its pad (after an intruder, an alert or a zone) as the Planner '
+                         'books it: any free pad of its depot, and held and asked again every 10 s for up to 300 s '
+                         'instead of cancelled (utm/contingency.py; modes e4 / fed; pads need --planner-fixes pad)')
     ap.add_argument('--out', default=None)
+    ap.add_argument('--route-margin', type=float, default=None,
+                    help="m routes keep from walls beyond the drone's radius (E1's own 0.35 m; the pilot's p99 "
+                         "cross-track error is 1.1 m, utm/strategic_planner.py)")
+    ap.add_argument('--open-pads', action='store_true',
+                    help="--demand hubs: depots and drop points at the most open spots (crossings, plazas, parks; "
+                         "utm/demand.py drop_place 'open') instead of anywhere in the pad area")
+    ap.add_argument('--drop-sep', type=float, default=6.0, help='--open-pads: m between drop points')
+    ap.add_argument('--pad-clearance', type=float, default=None, help='m from any building to a generated pad (utm/demand.py default 1.5)')
+    ap.add_argument('--trace', default=None, help='record the run (utm.flight_log.FlightLog) to this file: one seed, one mode')
     args = ap.parse_args()
     if any(10 <= s <= 19 for s in args.seeds) and not args.final_test:
         ap.error('seeds 10-19 are reserved for test runs (the final run: --final-test)')
@@ -1141,6 +1185,9 @@ def main():
         cfg.setdefault('wire_guard', {})[k] = yaml.safe_load(v)
     if args.pad_queue:
         apply_pad_queue(args, cfg)
+    if args.demo_landing:
+        for k, v in DEMO_LANDING.items():
+            setattr(args, k, v)
     if args.bird_guard and not args.birds:
         ap.error('--bird-guard needs --birds')
     if args.birds and getattr(args, 'simulator', 'pybullet') != 'pybullet':
@@ -1171,10 +1218,12 @@ def main():
         if getattr(args, 'max_delay', None) is not None:
             sky.s.max_delay = float(args.max_delay)
         demand, depots = None, ()
+        args.depots = ()
         fixes = getattr(args, 'planner_fixes', None) or []
         if getattr(args, 'demand', 'random') == 'hubs' and 'pad' in fixes:
             reqs, demand, depots = hub_requests(seed, layout, bounds, sky, args.flights, args.window, args,
                                                 with_depots=True)
+            args.depots = [tuple(map(tuple, pads)) for pads in depots]
         elif getattr(args, 'demand', 'random') == 'hubs':
             reqs, demand = hub_requests(seed, layout, bounds, sky, args.flights, args.window, args)
         else:
@@ -1243,8 +1292,14 @@ def main():
                     r = fly(cfg, args, layout, sky, flights + refused, extra, late + late_r, slow + slow_r, mode,
                             pilot, seed, zone, failures=sched)
                 else:
+                    rec = None
+                    if args.trace:
+                        from utm.flight_log import FlightLog
+                        rec = FlightLog(progress_s=30.0)
                     r = fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, zone, failures=sched,
-                            fed=fed)
+                            fed=fed, rec=rec)
+                    if rec is not None:
+                        rec.save(args.trace)
                 row[f'{mode}/{pilot}'] = r
                 acts = [y for y in r['replans'] if y['status'] != 'logged']     # D5 handlers' log entries are not re-plans
                 print(f"seed {seed} {mode:5s} {pilot:7s}: arrived {r['arrived']}/{r['flights']}, crashed {r['crashed']} "

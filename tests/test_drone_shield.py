@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from modules.drone_shield import DroneShieldPolicy, clearance, give_way, threats  # noqa: E402
+from modules.drone_shield import DroneShieldPolicy, clearance, give_way, threats, wall_guard  # noqa: E402
 
 KW = dict(horizon_s=2.0, miss_m=1.0, near_m=0.8, vertical_m=0.6)
 
@@ -106,3 +106,32 @@ def test_clearance_reads_the_rays_on_that_side():
 def test_unknown_settings_are_refused():
     with pytest.raises(ValueError):
         DroneShieldPolicy(Fixed(1.0), {'environment': {}, 'shield': {'miss': 1.0}})
+
+
+def test_wall_guard_removes_only_the_motion_towards_a_close_wall():
+    ring = np.zeros(8)
+    ring[0] = 0.92                                             # 0.8 m ahead (+x, heading +x)
+    v, hit = wall_guard((1.0, 0.5), ring, 0.0, 10.0, 1.2)
+    assert hit and v == pytest.approx((0.0, 0.5))              # stops closing, keeps sliding along it
+    v, hit = wall_guard((-1.0, 0.5), ring, 0.0, 10.0, 1.2)     # moving away: untouched
+    assert not hit and v == pytest.approx((-1.0, 0.5))
+    v, hit = wall_guard((1.0, 0.5), ring, 0.0, 10.0, 0.5)      # further than guard_m: untouched
+    assert not hit and v == pytest.approx((1.0, 0.5))
+    ring[2] = 0.95                                             # and 0.5 m to the left (+y): a corner
+    v, hit = wall_guard((1.0, 1.0), ring, 0.0, 10.0, 1.2)
+    assert hit and v == pytest.approx((0.0, 0.0))
+
+
+def test_wall_guard_acts_on_every_drone_without_a_threat_and_is_off_by_default():
+    env, obs = env_obs((30.0, 0.0, 0.0))                       # no threat
+    obs['local_fixed'][1, 42 + 0] = 0.95                       # drone 1: a wall 0.5 m ahead
+    off = DroneShieldPolicy(Fixed(1.0), {'environment': {'control_timestep': 0.1, 'v_max': 2.0}})
+    assert off.act(obs, env, 2)['drone_1'][:2] == [1.0, 0.0] and off.stats['wall_guard_steps'] == 0
+    on = DroneShieldPolicy(Fixed(1.0), {'environment': {'control_timestep': 0.1, 'v_max': 2.0},
+                                        'shield': {'wall_guard_m': 1.2}})
+    a = on.act(obs, env, 2)
+    assert a['drone_1'][:2] == pytest.approx([0.0, 0.0]) and a['drone_1'][2:] == [0.0, 0.3]   # height, yaw kept
+    assert a['drone_0'] == [1.0, 0.0, 0.0, 0.3]                 # no wall: untouched
+    assert on.stats['wall_guard_steps'] == 1 and on.stats['shield_steps'] == 0
+    with pytest.raises(ValueError):
+        DroneShieldPolicy(Fixed(1.0), {'environment': {}, 'shield': {'wall_guard_m': -1.0}})

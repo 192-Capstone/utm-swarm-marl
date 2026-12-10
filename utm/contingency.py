@@ -31,6 +31,13 @@ with a known end, until the zone ends and `refile_wait` s more, but never more t
 released, it never takes off) only if that fails. A flight is re-planned at most once every
 `cooldown` s.
 
+Re-filing with the Planner's fixes (opt-in: ContingencyManager(..., depots=[pads, ...], requeue=10.0); off,
+nothing below runs): a flight on the ground is re-filed the way the Planner booked it (scripts/eval_layered.py
+--planner-fixes pad queue): from or to a depot it may take any free pad of that depot (submit_best), and if
+no slot fits it is not cancelled but held on its pad ('-> held') and asked again every `requeue` s
+('-> re-filed' once a slot fits). Only after `give_up` s (and never past the operator's `max_wait` from its
+first request) is it cancelled. An action that moves the flight to another pad carries 'start'.
+
     e4 = ContingencyManager(planner, monitor)
     actions = e4.step(t, positions)            # positions: {flight id: (x, y, z)} of airborne drones
     actions += e4.add_zone(zone, t, positions)
@@ -108,7 +115,8 @@ def cells_within(planner, x, y, radius):
 
 class ContingencyManager:
     def __init__(self, planner, monitor=None, persist=3.0, grace=2.0, cooldown=5.0, intruder_horizon=10.0,
-                 refile_wait=180.0, max_wait=1800.0, failures=False, landing_descent_ms=0.5):
+                 refile_wait=180.0, max_wait=1800.0, failures=False, landing_descent_ms=0.5, depots=(),
+                 requeue=None, give_up=300.0):
         if failures and (monitor is None or not getattr(monitor, 'failures', False)):
             raise ValueError('failures=True needs a ConformanceMonitor with failures=True')
         if landing_descent_ms <= 0:
@@ -124,6 +132,13 @@ class ContingencyManager:
         self._landing_end = {}            # flight -> when its landing column ends
         self.persist, self.grace, self.cooldown, self.horizon = persist, grace, cooldown, intruder_horizon
         self.refile_wait, self.max_wait = refile_wait, max_wait
+        self._depot_of = {}               # pad (x, y) -> every pad of its depot (the Planner's pad fix)
+        for pads in depots:
+            for xy in pads:
+                self._depot_of[(round(float(xy[0]), 3), round(float(xy[1]), 3))] = tuple(pads)
+        self.requeue = None if requeue is None else float(requeue)
+        self.give_up = float(give_up)
+        self._queued = {}                 # flight -> {'next', 'until', 'plan', 'why'}: held on its pad
         self.last = {}                    # flight id -> time of its last re-plan
         self.actions = []
 
@@ -149,18 +164,60 @@ class ContingencyManager:
             self.last[fid] = t
             p = self.p.plans[fid]
             self.p.release(fid, -float('inf'))
-            d = self.p._submit(FlightPlan(p.id, p.start, p.goal, p.layer, max(p.t_earliest, t), p.priority,
-                                          p.operator), max_delay=self.refile_wait if wait is None else wait)
-            if d.status != 'approved':                 # can't fly safely any more: cancel it
+            fp = FlightPlan(p.id, p.start, p.goal, p.layer, max(p.t_earliest, t), p.priority, p.operator)
+            if self.requeue is None and not self._depot_of:
+                d, q = self.p._submit(fp, max_delay=self.refile_wait if wait is None else wait), p
+            else:
+                d, q = self._best(fp)
+            if d.status != 'approved':
                 self.p.current.pop(fid, None)
-                why += ' -> cancelled'
+                until = min(t + max(self.give_up, wait or 0.0), p.t_earliest + self.max_wait)
+                if self.requeue is not None and t + self.requeue <= until:   # hold it on its pad, ask again
+                    self._queued[fid] = {'next': t + self.requeue, 'until': until, 'plan': p, 'why': why}
+                    why += ' -> held'
+                else:                                  # can't fly safely any more: cancel it
+                    why += ' -> cancelled'
+            return self._act(fid, t, why, d, p, q)
+        return self._act(fid, t, why, d)
+
+    def _best(self, fp):
+        """Decide fp as the Planner's pad fix does: any pad of its start's and goal's depots (submit_best)."""
+        def alts(xy):
+            return self._depot_of.get((round(float(xy[0]), 3), round(float(xy[1]), 3)), ())
+        return self.p.submit_best(fp, alts(fp.start), alts(fp.goal))
+
+    def _act(self, fid, t, why, d, p=None, q=None):
         if d.status == 'approved' and self.mon is not None:
             self.mon.plans[fid] = d                 # E3 now checks against the new booking
             self.mon.state.pop(fid, None)
             self.mon._pending.pop(fid, None)
         a = {'t': float(t), 'flight': fid, 'why': why, 'decision': d}
+        if d.status == 'approved' and p is not None and tuple(map(float, q.start)) != tuple(map(float, p.start)):
+            a['start'] = tuple(map(float, q.start))  # booked from another pad of its depot
         self.actions.append(a)
         return a
+
+    def _retry_held(self, t):
+        """Ask again for the flights held on their pads (requeue): booked ('-> re-filed'), still nothing
+        ('-> cancelled' once past their limit), or left to wait."""
+        out = []
+        for fid, h in list(self._queued.items()):
+            if t < h['next']:
+                continue
+            p = h['plan']
+            d, q = self._best(FlightPlan(p.id, p.start, p.goal, p.layer, max(p.t_earliest, t), p.priority, p.operator))
+            if d.status == 'approved':
+                why = h['why'] + ' -> re-filed'
+                self.last[fid] = t
+            elif t + self.requeue > h['until']:
+                self.p.current.pop(fid, None)
+                why = h['why'] + ' -> cancelled'
+            else:
+                h['next'] = t + self.requeue
+                continue
+            del self._queued[fid]
+            out.append(self._act(fid, t, why, d, p, q))
+        return out
 
     def _future_clashes(self, owner, t):
         """Flights whose booking (from t on) shares a key and a time with `owner`'s."""
@@ -188,6 +245,7 @@ class ContingencyManager:
             else:
                 self.mon.check(t, positions, paths)
         out = self._failures(t, positions) if self.failures else []
+        out += self._retry_held(t)
         for fid, pos in positions.items():
             if fid not in self.p.plans:             # unknown: an intruder
                 out += self._intruder(fid, pos, t, positions)

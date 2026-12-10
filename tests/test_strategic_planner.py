@@ -174,3 +174,32 @@ def test_traffic_detour_ignores_air_booked_at_other_times():
     sky.submit(FlightPlan('A', (-15, 0), (15, 0)))
     b = sky.submit(FlightPlan('B', (0, -15), (0, 15), t_earliest=300.0))
     assert (b.layer, b.delay, b.around_traffic) == (0, 0.0, False)
+
+
+@pytest.mark.parametrize('level, seed, max_delay, blocked', [('medium', 4, 180.0, 0), ('hard', 7, 20.0, 3)])
+def test_fast_booking_search_decides_exactly_as_the_full_search(level, seed, max_delay, blocked):
+    """_first_free (the one-pass search over delays) must give the very same decisions as checking every delay in
+    turn: busy depot traffic, so flights wait and (with max_delay 20 s) some are refused, and with blocked cells."""
+    import numpy as np
+    from envs.city_generator import generate_city
+    from utm.demand import DemandSettings, generate_demand
+    c = generate_city(np.random.RandomState(seed), level)
+    W, H = c['size']
+    bounds = ((-W / 2, W / 2), (-H / 2, H / 2))
+    reqs = generate_demand(c['layout'], bounds, DemandSettings(rate=60, duration_s=40, mode='hubs', n_hubs=2,
+                                                               n_drops=10), seed=seed).plans
+    out = []
+    for fast in (True, False):
+        sky = StrategicPlanner(c['layout'], bounds)
+        sky.s.max_delay = max_delay
+        if blocked:
+            sky.blocked |= {(cell, 0) for cell in list(sky.cells_near(0.0, 0.0))[:blocked]}
+        if not fast:
+            sky._first_free = lambda fp, options, cands, sc, gc: (cands, set())
+        out.append([(d.id, d.status, d.layer, d.t_dep, d.arrival, d.reason, d.waypoints, d.reservation, d.delay)
+                    for d in (sky.submit(fp) for fp in reqs)])
+    assert out[0] == out[1]
+    delays = [d[8] for d in out[0] if d[1] == 'approved']
+    assert len(out[0]) > 30 and sum(t > 0 for t in delays) >= 5         # flights really had to wait
+    if max_delay < 60:
+        assert any(d[1] == 'rejected' for d in out[0])                 # the refusal path was exercised too

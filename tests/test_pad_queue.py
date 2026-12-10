@@ -93,3 +93,23 @@ def test_other_pads_do_not_queue_and_it_is_off_by_default():
 def test_it_must_be_positive():
     with pytest.raises(ValueError):
         make_env(pad_queue_m=0)
+
+
+def test_demo_landing_marks_a_drone_stopped_short_of_its_pad_as_landing():
+    """The stuck drones of the 200 m Downtown runs: one hovers ~0.9 m short of its pad, just above it. Goal-hold's
+    stall rescue (--pad-queue) only takes in a drone the env marks as landing, and only the landing options
+    (eval_layered --demo-landing) set that mark; without them it hovers there for good."""
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'scripts'))
+    from eval_layered import DEMO_LANDING
+    marked = []
+    for sched in ({'pad_queue_m': 6.0}, {'pad_queue_m': 6.0, **DEMO_LANDING}):
+        env = make_env(**sched)
+        for p in ([PAD[0] - 5.0, 0.0, Z], [PAD[0] - 0.9, 0.0, 1.3]):     # at cruise height first (climbed), then just short
+            for _ in range(2):
+                env.adapter.place(0, p)
+                env.adapter.place(1, [-20.0, 3.0, 1.0])
+                env.step({'drone_0': [0.0] * 4, 'drone_1': [0.0] * 4})
+        marked.append(bool(env._landing[0]))
+        assert np.allclose(np.asarray(env.adapter.goals['drone_0'])[:2], PAD)    # its carrot is the pad either way
+        env.close()
+    assert marked == [False, True]

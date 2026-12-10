@@ -43,6 +43,12 @@ DIFFICULTY = {
 }
 COMMON = dict(size=(50.0, 50.0), height=(6.0, 20.0), setback=(0.0, 0.4), wall=(0.6, 1.0),
               entrance=(1.6, 2.4), grid_res=0.25, route_margin=0.35)
+# 'real': a real-scale downtown for the paper runs (not a training level, so not in DIFFICULTY): 160 x 160 m,
+# streets 6-12 m like Bengaluru's side and main roads, blocks 15-30 m, buildings 10-40 m tall.
+REAL_SCALE = dict(size=(160.0, 160.0), street=(6.0, 12.0), block=(15.0, 30.0), avenue_every=3, avenue_scale=1.5,
+                  park=0.15, courtyard=0.10, alley=(2.5, 4.0), lots=(0.3, 0.4, 0.3), height=(10.0, 40.0),
+                  setback=(0.0, 1.0), wall=(1.0, 2.0), entrance=(3.0, 5.0))
+LEVELS = dict(DIFFICULTY, real=REAL_SCALE)
 
 
 def _cuts(rng, length, cfg):
@@ -142,7 +148,10 @@ def generate_city(rng, level='medium', **overrides):
     Retains the existing city dictionary keys and adds ``grid`` for route queries.
     ``occ`` marks cells a drone centre cannot use, inflated by drone radius + margin.
     """
-    cfg = dict(COMMON, **DIFFICULTY[level], **overrides)
+    if level == 'downtown':                     # the paper's planned 200 m downtown (envs/downtown.py)
+        from envs.downtown import generate_downtown
+        return generate_downtown(rng, **overrides)
+    cfg = dict(COMMON, **LEVELS[level], **overrides)
     W, H = cfg['size']
     bx, sx = _cuts(rng, W, cfg)
     by, sy = _cuts(rng, H, cfg)

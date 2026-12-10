@@ -165,6 +165,8 @@ class StrategicPlanner:
         self.current = {}                 # flight id -> its booked Decision now
         self._grids = {}
         self._routes = {}                 # route() results: the same pads and layer are planned once
+        self._reserve = {}                # (route, layer, z_start, settings) -> (total, relative reservation): asked again
+                                          #   (a refused request retried, other pads tried) it is not rebuilt
         self._centres = {}
         self._polys = {}
         if self.s.cover not in ('corner', 'exact'):
@@ -176,7 +178,7 @@ class StrategicPlanner:
         """Wires learned later (a drone reported one: utm/wires.py wire_from_points): from now on routed around like
         the others. Bookings already made are not changed (re-plan those flights, E4, if they must)."""
         self.wires.extend(wires)
-        self._grids, self._routes = {}, {}            # the maps and the routes planned on them change
+        self._grids, self._routes, self._reserve = {}, {}, {}   # the maps and the routes planned on them change
 
     # ------------------------------------------------------------- geometry
     def layer_of(self, z):
@@ -475,8 +477,12 @@ class StrategicPlanner:
             for kind, r in ((0, direct), (1, around), (2, swerve)):
                 if r is None or (kind == 1 and r == direct):
                     continue
-                prof, total = self.profile(r, layer, z_start)
-                options[layer, kind] = (r, total, self._relative_reservation(prof))
+                rk = (tuple(map(tuple, r)), layer, None if z_start is None else float(z_start), repr(vars(s)))
+                if rk not in self._reserve:
+                    prof, total = self.profile(r, layer, z_start)
+                    self._reserve[rk] = (total, self._relative_reservation(prof))
+                total, rel = self._reserve[rk]
+                options[layer, kind] = (r, total, rel)
         if not options:
             d = Decision(fp.id, 'rejected', reason='no route on any layer')
             self.decisions.append(d)
@@ -493,6 +499,8 @@ class StrategicPlanner:
         start_cells = self.cells_near(*fp.start) if pad_start else []
         goal_cells = self.cells_near(*fp.goal)
         blockers = set()
+        if after is None and s.pad_mode == 'window' and fp.priority <= 0:
+            cands, blockers = self._first_free(fp, options, cands, start_cells, goal_cells)
         for cost, delay, layer, kind in cands:
             r, total, rel = options[layer, kind]
             t_dep = fp.t_earliest + delay
@@ -520,6 +528,51 @@ class StrategicPlanner:
         d = Decision(fp.id, 'rejected', reason=why, blockers=sorted(blockers))
         self.decisions.append(d)
         return d
+
+    FAST_EPS = 1e-6                   # s: _first_free only skips delays that clash by more than this
+
+    def _first_free(self, fp, options, cands, start_cells, goal_cells):
+        """The same search as _submit's candidate loop, faster on long routes: with the pads in 'window' mode a
+        flight's whole reservation moves with its departure, so the delays at which an option clashes with
+        the ledger are open intervals, found in one pass instead of one full check per delay. Returns the
+        candidates from the first one not found clashing on (_submit then checks and books it the usual way,
+        so the decision is the same), and the zones / 'blocked' the skipped candidates ran into (for the
+        refusal reason). Only for flights that can't displace others (priority <= 0) and with no `after`."""
+        skip = set(self.exempt.get(fp.id, ())) | {fp.id}
+        eps = self.FAST_EPS
+        clash = {}                                     # option -> (sorted starts, ends, owners), or 'blocked'
+        for opt, (_, total, rel) in options.items():
+            full = self._absolute(rel, 0.0, start_cells, goal_cells, total)   # relative to departure
+            if any(k in self.blocked for k in full):
+                clash[opt] = 'blocked'
+                continue
+            ivs = []
+            for key, mine in full.items():
+                for lo2, hi2, owner in self.ledger.get(key, ()):
+                    if owner in skip:
+                        continue
+                    for lo, hi in mine:                # departure t clashes when lo + t < hi2 and lo2 < hi + t
+                        a, b = lo2 - hi + eps, hi2 - lo - eps
+                        if a < b:
+                            ivs.append((a, b, owner))
+            ivs.sort()
+            starts = np.array([a for a, _, _ in ivs])
+            ends = np.maximum.accumulate(np.array([b for _, b, _ in ivs])) if ivs else np.array([])
+            zones = [iv for iv in ivs if str(iv[2]).startswith('zone:')]
+            clash[opt] = (starts, ends, zones)
+        blockers = set()
+        for n, (cost, delay, layer, kind) in enumerate(cands):
+            c = clash[layer, kind]
+            if c == 'blocked':
+                blockers.add('blocked')
+                continue
+            starts, ends, zones = c
+            t = fp.t_earliest + delay
+            k = int(np.searchsorted(starts, t, side='left'))     # intervals starting before t
+            if k == 0 or ends[k - 1] <= t:
+                return cands[n:], blockers                         # nothing found clashing here
+            blockers |= {o for a, b, o in zones if a < t < b}
+        return [], blockers
 
     def _yields(self, owner, fp):
         """Does a booking owner give way to this request? Only a flight of lower priority, and

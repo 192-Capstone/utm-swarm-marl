@@ -108,6 +108,9 @@ class DemandSettings:
     edge: float = 2.0                           # m from the map border to a generated pad
     pads_per_hub: int = 1                       # 'hubs': pads per depot (1 = one pad per depot)
     hub_radius: float = 6.0                     # 'hubs': m, a depot's pads lie within this of its centre
+    drop_place: str = 'random'                  # 'hubs': 'random' (anywhere in the pad area) | 'open' (depots and
+                                                #   drop points at the most open spots first: crossings, plazas, parks)
+    drop_sep: float = 6.0                       # drop_place 'open': m between drop points (spreads them out)
 
 
 @dataclass
@@ -330,19 +333,54 @@ def _as_pads(pads):
     return out
 
 
-def hub_pads(rng, area, n_hubs, n_drops, min_sep=3.0, candidates=400, per_hub=1, radius=6.0):
+OPEN_SHARE = 0.25                               # drop_place 'open': depots go among the most open quarter of spots
+DEPOT_BORDER = 0.12                             #   ... and not in the outer 12% of the map (not in a corner)
+
+
+def hub_pads(rng, area, n_hubs, n_drops, min_sep=3.0, candidates=400, per_hub=1, radius=6.0, clearance=None, drop_sep=None):
     """n_hubs depots spread over the area (farthest-point sampling over random candidates), each a
     cluster of up to per_hub pads within radius of its centre (the centre is the first), then
     n_drops drop points; every added pad is at least min_sep from every other pad. Pads that don't
-    fit are left out (the caller reports the shortfall). per_hub = 1 draws exactly as before."""
+    fit are left out (the caller reports the shortfall). per_hub = 1 draws exactly as before.
+    clearance (drop_place 'open'): a function giving each point's distance (m) to the nearest building;
+    the depots are then spread over the most open OPEN_SHARE of the candidates (kept off the border), and
+    the drop points cover the map: it is cut into about n_drops square tiles and each tile's drop point is
+    its most open spot, keeping drop_sep (if larger than min_sep) between drop points. So pads sit in
+    crossings, plazas and parks, not against a wall, and every part of the map gets deliveries.
+    Without it the draws are exactly as before."""
     cand = np.array([area.sample(rng) for _ in range(candidates)])
+    if clearance is not None:
+        g0 = area.grid
+        span = min(g0.xs[-1] - g0.xs[0], g0.ys[-1] - g0.ys[0])
+        m = DEPOT_BORDER * span
+        inner = ((cand[:, 0] > g0.xs[0] + m) & (cand[:, 0] < g0.xs[-1] - m)
+                 & (cand[:, 1] > g0.ys[0] + m) & (cand[:, 1] < g0.ys[-1] - m))
+        cand = cand[inner] if inner.sum() >= n_hubs else cand
+        cand = cand[np.argsort(-np.asarray(clearance(cand)), kind='stable')]
+        cand = cand[:max(n_hubs, int(np.ceil(OPEN_SHARE * len(cand))))]
     hubs = [cand[rng.randint(len(cand))]]
     while len(hubs) < n_hubs:
         d = np.min(np.linalg.norm(cand[:, None, :] - np.array(hubs)[None, :, :], axis=2), axis=1)
         hubs.append(cand[int(np.argmax(d))])
     pads = [Pad(float(x), float(y), 'hub', i) for i, (x, y) in enumerate(hubs)]
     g = area.grid
-    for i, (cx, cy) in enumerate(hubs if per_hub > 1 else []):
+    for i, (cx, cy) in enumerate(hubs if per_hub > 1 and clearance is not None else []):
+        # 'open': a depot's other pads are its most open spots within radius
+        ring = []
+        for _ in range(200 * per_hub):
+            r, ang = radius * np.sqrt(rng.uniform()), rng.uniform(0.0, 2 * np.pi)
+            q = (cx + r * np.cos(ang), cy + r * np.sin(ang))
+            if area.contains(q):
+                x, y = g.to_world(g.to_cell(q))
+                if np.hypot(x - cx, y - cy) <= radius:
+                    ring.append((x, y))
+        ring = np.array(ring).reshape(-1, 2)
+        for x, y in ring[np.argsort(-np.asarray(clearance(ring)), kind='stable')] if len(ring) else []:
+            if sum(p.group == i for p in pads) >= per_hub:
+                break
+            if all(np.hypot(x - p.x, y - p.y) >= min_sep for p in pads):
+                pads.append(Pad(float(x), float(y), 'hub', i))
+    for i, (cx, cy) in enumerate(hubs if per_hub > 1 and clearance is None else []):
         tries = 0
         while sum(p.group == i for p in pads) < per_hub and tries < 200 * per_hub:
             tries += 1
@@ -353,6 +391,29 @@ def hub_pads(rng, area, n_hubs, n_drops, min_sep=3.0, candidates=400, per_hub=1,
             x, y = g.to_world(g.to_cell(q))
             if np.hypot(x - cx, y - cy) <= radius and all(np.hypot(x - p.x, y - p.y) >= min_sep for p in pads):
                 pads.append(Pad(float(x), float(y), 'hub', i))
+    if clearance is not None:
+        # tiles: the map cut into about n_drops equal squares; each tile's drop point is its most open spot
+        # (tiles in random order, a second round for the next most open spots if tiles run out)
+        pool = np.array([area.sample(rng) for _ in range(max(candidates, 50 * n_drops))])
+        c = np.asarray(clearance(pool))
+        sep = max(min_sep, drop_sep or 0.0)
+        g = area.grid
+        x0, x1, y0, y1 = g.xs[0], g.xs[-1], g.ys[0], g.ys[-1]
+        k = int(np.ceil(np.sqrt(n_drops)))
+        tile = (np.minimum(((pool[:, 0] - x0) / max(x1 - x0, 1e-9) * k).astype(int), k - 1) * k
+                + np.minimum(((pool[:, 1] - y0) / max(y1 - y0, 1e-9) * k).astype(int), k - 1))
+        ranked = {t: list(np.flatnonzero(tile == t)[np.argsort(-c[tile == t], kind='stable')]) for t in np.unique(tile)}
+        order = list(rng.permutation(sorted(ranked)))
+        for _ in range(3):                              # rounds
+            for t in order:
+                if sum(p.kind == 'drop' for p in pads) >= n_drops:
+                    return pads
+                while ranked[t]:
+                    x, y = pool[ranked[t].pop(0)]
+                    if all(np.hypot(x - p.x, y - p.y) >= (sep if p.kind == 'drop' else min_sep) for p in pads):
+                        pads.append(Pad(float(x), float(y), 'drop'))
+                        break
+        return pads
     tries = 0
     while sum(p.kind == 'drop' for p in pads) < n_drops and tries < 100 * n_drops:
         tries += 1
@@ -387,6 +448,10 @@ def validate(s, given_pads=False):
         raise ValueError(f"layers must be a non-empty list of layers >= 0, got {s.layers}")
     if not s.pad_clearance >= 0 or not s.edge >= 0:
         raise ValueError(f"pad_clearance and edge must be >= 0 m, got {s.pad_clearance}, {s.edge}")
+    if s.drop_place not in ('random', 'open'):
+        raise ValueError(f"drop_place must be 'random' or 'open', got {s.drop_place!r}")
+    if not s.drop_sep >= 0:
+        raise ValueError(f"drop_sep must be >= 0 m, got {s.drop_sep}")
     if int(s.pads_per_hub) < 1 or not s.hub_radius >= 0:
         raise ValueError(f"pads_per_hub must be >= 1 and hub_radius >= 0, got {s.pads_per_hub}, {s.hub_radius}")
     if s.operators:
@@ -425,8 +490,10 @@ def generate_demand(layout, bounds, settings=None, seed=0, pads=None, planner_se
     source = 'given' if pads is not None else ('generated' if s.mode == 'hubs' else 'free')
     area = region if source == 'given' else pad_area(region, layout, bounds, s.pad_clearance, s.edge)
     pads = _as_pads(pads) if pads is not None else (
-        hub_pads(rng, area, s.n_hubs, s.n_drops, s.pad_sep, per_hub=int(s.pads_per_hub),
-                 radius=s.hub_radius) if s.mode == 'hubs' else [])
+        hub_pads(rng, area, s.n_hubs, s.n_drops, s.pad_sep, per_hub=int(s.pads_per_hub), radius=s.hub_radius,
+                 clearance=(lambda p: surface_clearance(layout, p)) if s.drop_place == 'open' else None,
+                 drop_sep=s.drop_sep)
+        if s.mode == 'hubs' else [])
     hubs = [p for p in pads if p.kind == 'hub']
     others = [p for p in pads if p.kind != 'hub']
     if s.mode == 'hubs' and (not hubs or not others):
