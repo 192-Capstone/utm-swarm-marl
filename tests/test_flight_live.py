@@ -212,7 +212,7 @@ class StubLive:
     """What the handler uses of LiveUTM, without a simulation."""
 
     def __init__(self, rec, path):
-        self.rec, self.db_path, self.snap, self.notes = rec, path, {'t': 33.0}, []
+        self.rec, self.db_path, self.snap = rec, path, {'t': 33.0}
 
     def scene(self):
         return {'name': 'stub'}
@@ -225,9 +225,6 @@ class StubLive:
 
     def emergency(self, operator, frm, to, layer=None):
         return {'status': 'rejected', 'reason': 'unknown place'}
-
-    def note_reply(self, reply, body):
-        self.notes.append((reply, body))
 
 
 @pytest.fixture
@@ -274,12 +271,11 @@ def test_the_endpoints_are_404_with_no_db_and_static_files_still_serve(server):
         assert r.status == 200
 
 
-def test_a_refusal_that_never_became_a_flight_is_noted_for_the_log(server):
+def test_a_refusal_is_answered_as_the_live_utm_gives_it(server):
     live, url = server
     body = json.dumps({'operator': 'op0', 'to': 'Shop'}).encode()
     with urllib.request.urlopen(urllib.request.Request(url + '/api/request', data=body, method='POST'), timeout=10) as r:
         assert json.loads(r.read()) == {'status': 'rejected', 'reason': 'no drone free'}
-    assert live.notes == [({'status': 'rejected', 'reason': 'no drone free'}, {'operator': 'op0', 'to': 'Shop'})]
 
 
 # ---------------------------------------------------------------- the real server (needs the checkpoint)
@@ -301,7 +297,7 @@ def test_the_live_utm_writes_the_flight_log(tmp_path):
     live = utm_server.LiveUTM(sc, slots=2, db=str(tmp_path / 'live.db'))
     assert live.scene()['speeds']['v_cruise'] == 1.5
     assert live.request('op0', 'Shop')['status'] == 'approved'
-    live.note_reply(live.request('op0', 'Nowhere'), {'operator': 'op0', 'to': 'Nowhere'})
+    assert live.request('op0', 'Nowhere')['status'] == 'rejected'                # logged by the live UTM itself
     f = live.flights['f0']
     for _ in range(int(120 / live.dt)):
         live.step()

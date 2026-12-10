@@ -64,6 +64,10 @@ the pads evenly and runs out of room for them at about 45 flights on the city ma
 books the pads, but a depot still launches one drone per pad at a time: --pad-gap s between two take-offs from
 the same pad (default 5 s with hubs, off otherwise). --max-delay: how long E1 may hold a flight on the ground
 before refusing it (E1's default 60 s); every run records the approved flights' mean and p95 delay.
+The pad gap is set before the broken plans' late take-offs, and it does not see landings: --takeoff-wait-clear-m
+keeps a drone on its pad while another is low over it (taking off or landing there), --land-wait-clear-m holds a
+landing drone at cruise above its pad the same way (both off by default). Every run splits its crashes into pad
+(taking off or landing, near its own pad), building and air (another drone on the way: what dodging is for).
 
 Seeds 10-19 are refused (reserved for test runs).
 """
@@ -100,8 +104,9 @@ from utm.conformance_log import ConformanceLog                     # noqa: E402
 from utm.contingency import ContingencyManager                     # noqa: E402
 from utm.federation import FederatedUTM                            # noqa: E402
 from utm.demand import DISTRICT_AREA, DemandSettings, generate_demand, map_area   # noqa: E402
+from utm.wires import distance_to_segments, wire_segments, wires_across_open   # noqa: E402
 from utm.intent import INTENT_VZ, predicted_path, profile_intent, route_intent   # noqa: E402
-from utm.strategic_planner import FlightPlan, StrategicPlanner     # noqa: E402
+from utm.strategic_planner import FlightPlan, Settings, StrategicPlanner  # noqa: E402
 from utm.telemetry import TelemetryModel, silent                   # noqa: E402
 
 
@@ -147,6 +152,15 @@ def classical_pilot(cfg, args, pilot):
     return MvpPolicy(cfg)
 
 
+def provider_assign(args):
+    """--provider-map as FederatedUTM's assign: a dict operator -> provider, or 'round_robin' when not given."""
+    text = getattr(args, 'provider_map', None)
+    if not text:
+        return 'round_robin'
+    from utm.federation import REAL_WORLD_MAP, parse_provider_map
+    return parse_provider_map(REAL_WORLD_MAP if text == 'real' else text)
+
+
 def disruptions(rng, flights, args):
     """Per flight: extra take-off delay (s) and speed factor; the same in all four conditions."""
     late = [float(rng.uniform(*args.late)) if rng.uniform() < args.p_late else 0.0 for _ in flights]
@@ -154,16 +168,74 @@ def disruptions(rng, flights, args):
     return late, slow
 
 
-def hub_requests(seed, layout, bounds, sky, n, window, args):
+def hub_requests(seed, layout, bounds, sky, n, window, args, with_depots=False):
     """Depot traffic (utm/demand.py, mode 'hubs'): on average n requests in [0, window) (Poisson), between
     args.hubs depots of args.pads_per_hub pads and args.drops drop points; a share args.hub_share go
     depot -> drop point, the rest drop point -> depot. Returns the FlightPlans (sorted by time) and the
-    generator's report (pads placed, requests drawn, ...)."""
+    generator's report (pads placed, requests drawn, ...); with_depots, also each depot's pads (lists of (x, y))."""
     s = DemandSettings(rate=n * (60.0 / window) * DISTRICT_AREA / map_area(bounds), duration_s=window, mode='hubs',
                        n_hubs=args.hubs, n_drops=args.drops, pads_per_hub=args.pads_per_hub,
-                       hub_share=args.hub_share)
+                       hub_share=args.hub_share,
+                       **({'pad_clearance': args.pad_clearance} if getattr(args, 'pad_clearance', None) is not None else {}),
+                       **({'drop_place': 'open', 'drop_sep': args.drop_sep} if getattr(args, 'open_pads', False) else {}))
     dem = generate_demand(layout, bounds, s, seed=seed, planner_settings=sky.s)
+    if with_depots:
+        depots = {}
+        for p in dem.pads:
+            if p.kind == 'hub' and p.group >= 0:
+                depots.setdefault(p.group, []).append((float(p.x), float(p.y)))
+        return dem.plans, dem.report, list(depots.values())
     return dem.plans, dem.report
+
+
+PLANNER_FIXES = ('pad', 'queue', 'prof')
+PROFILE = dict(v_climb=1.0, v_descent=0.5, v_descent_high=1.0, slow_band_m=3.0)   # --planner-fixes prof: as the scenarios book
+PAD_QUEUE_M, PAD_QUEUE_STALL_M = 6.0, 2.6        # --pad-queue: as scenarios/ecity_city.yaml (sim pad_queue_m, hold_stall_m)
+# --demo-landing: the landing options the scenarios (utm/scenario.py, scenarios/ecity_city.yaml) fly with: latch onto
+# the pad from LAND_LATCH_M, slow descent for the last metres. They also mark a drone as landing, which goal-hold's
+# stall rescue (--pad-queue) and the pad queue's hand-over need: without them a drone that stops ~1 m short of its pad,
+# or one queued behind a drone further out, hovers there for good.
+DEMO_LANDING = dict(land_latch_m=2.4, land_vz_max=0.5, land_vz_high=1.0, land_slow_m=3.0)
+RETRY_S = 10.0                    # s: --planner-fixes queue asks again this often
+GIVE_UP_S = 900.0                 # s: ... and gives up this long after the first request
+REFILE_GIVE_UP_S = 300.0          # s: --refile-fixes: E4 holds a re-filed flight on its pad this long at most
+
+
+def plans_fixed(sky, reqs, fixes, depots=(), retry=RETRY_S, give_up=GIVE_UP_S):
+    """E1 decisions with the Planner fixes (--planner-fixes): 'pad' - a request from or to a depot pad may take any
+    of that depot's pads (StrategicPlanner.submit_best: the earliest arrival); 'queue' - a request with no slot
+    within max_delay is not refused but asked again every `retry` s (in time order with the others) until it
+    fits or `give_up` s have passed since it was first made. Returns (decisions, flights, plans) like plans(),
+    a decision and the plan finally asked (its pads; its first time) per request: the flights' delay counts
+    from the first request, and both conditions fly the pads chosen."""
+    import dataclasses
+    import heapq
+    depot_of = {}
+    for pads in depots:
+        for xy in pads:
+            depot_of[(round(xy[0], 3), round(xy[1], 3))] = pads
+    def alts(xy):
+        return depot_of.get((round(float(xy[0]), 3), round(float(xy[1]), 3)), ()) if 'pad' in fixes else ()
+    heap = [(fp.t_earliest, i) for i, fp in enumerate(reqs)]
+    heapq.heapify(heap)
+    decisions, asked, flights = [None] * len(reqs), list(reqs), {}
+    while heap:
+        t, i = heapq.heappop(heap)
+        fp = reqs[i]
+        d, q = sky.submit_best(dataclasses.replace(fp, t_earliest=t), alts(fp.start), alts(fp.goal))
+        q = dataclasses.replace(q, t_earliest=fp.t_earliest)
+        decisions[i], asked[i] = d, q
+        if d.status == 'approved':
+            r = sky.route(q.start, q.goal, q.layer)
+            z0, zl = sky.s.start_z, sky.layer_z(q.layer)
+            naive = [(r[0][0], r[0][1], z0)] + [(x, y, zl) for x, y in r] + [(r[-1][0], r[-1][1], z0)]
+            flights[i] = {'id': q.id, 'start': q.start, 'goal': q.goal,
+                          'no_e1': (q.t_earliest, naive), 'e1': (d.t_dep, d.waypoints),
+                          'delay': d.t_dep - q.t_earliest, 'retries': int(round((t - q.t_earliest) / retry)),
+                          'arrival': {'no_e1': q.t_earliest + sky.profile(r, q.layer)[1], 'e1': d.arrival}}
+        elif 'queue' in fixes and t + retry <= fp.t_earliest + give_up:
+            heapq.heappush(heap, (t + retry, i))
+    return decisions, [flights[i] for i in sorted(flights)], asked
 
 
 def pad_spacing(flights, gap):
@@ -391,7 +463,8 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     cfg = json.loads(json.dumps(cfg))
     sch = {'enabled': True}
     for k in ('land_latch_m', 'land_vz_max', 'land_wait_clear_m', 'cruise_z_bias', 'land_step_m',
-              'land_vz_high', 'land_slow_m', 'los_below_cruise', 'pad_queue_m'):   # flight options (absent = off)
+              'land_vz_high', 'land_slow_m', 'los_below_cruise', 'pad_queue_m', 'high_from_m',
+              'takeoff_wait_clear_m', 'pad_wait_max_s'):   # flight options (absent = off)
         if getattr(args, k, None) is not None:
             sch[k] = getattr(args, k)
     cfg['environment'].update(n_agents=n, crash_mode='remove', schedule=sch, route_follow={'enabled': True})
@@ -427,11 +500,16 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     longest = max(sum(math.dist(a[:2], b[:2]) for a, b in zip(r, r[1:])) for r in routes)
     last = max([d for d in deps if np.isfinite(d)] + [x['t'] for x in calls.values()])
     extra_s = float(getattr(args, 'extra_time', 0.0))       # E6: room for E4's delays (zones waited out)
+    refile = mode in ('e4', 'fed') and getattr(args, 'refile_fixes', False)
+    if refile:                                    # room for a flight E4 holds on its pad, then books later
+        extra_s += REFILE_GIVE_UP_S
     # an emergency's route is in `longest`; E1 may still delay its take-off by up to max_delay
     wait_em = sky.s.max_delay if calls else 0.0
     cfg['environment']['max_steps'] = int((last + wait_em + 3.0 * longest / factor.min() + 30.0 + extra_s) / dt)
     env = SwarmEnv(cfg, device=torch.device('cpu'))
     disable_all_collision_physics(env, n)
+    env.hidden_wires = getattr(args, 'hidden_wire_segs', None)     # wires nobody planned for (--hidden-wires)
+    bguard = wguard = None                        # the bird guard and the wire guard, when on (--birds, --wire-guard)
     if pilot == 'simple':
         policy = SimplePilot(v_max=StrategicPlanner([], ((-1, 1), (-1, 1))).s.v_cruise)
     elif pilot in ('orca', 'mvp'):                # classical baselines: same sensing, same goal-hold
@@ -444,10 +522,18 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
         if goal_hold_enabled(cfg):
             policy = GoalHoldPolicy(policy, cfg)
         if guard_enabled(cfg):                    # stage 3a+: after goal-hold (environment.birds.guard)
-            policy = BirdGuardPolicy(policy, cfg)
+            policy = bguard = BirdGuardPolicy(policy, cfg)
+        if getattr(args, 'shield', False):        # last-moment give-way rule (keep right) near another drone
+            from modules.drone_shield import DroneShieldPolicy
+            policy = DroneShieldPolicy(policy, cfg)
+    if getattr(args, 'wire_guard', False):        # wire guard: a forward radar sees unplanned wires (last word on height)
+        from modules.wire_guard import WireGuardPolicy
+        policy = wguard = WireGuardPolicy(policy, cfg, seed=seed)
     def guard_on():                               # the drones whose bird guard is active now
-        a = getattr(policy, 'active', None) if guard_enabled(cfg) else None
+        a = getattr(bguard, 'active', None)
         return () if a is None else list(a)
+    bird_tally = None if env.bird_cfg is None else dict(crashed_bird=0, guard_active_at_crash=0, wire_guard_at_crash=0,
+                                                        guard_steps=0, both_steps=0)
     np.random.seed(seed)
     torch.manual_seed(seed)
     z0 = sky.s.start_z
@@ -457,14 +543,30 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
                             **({'failures': sched} if on else {}))
     ids = [f['id'] for f in flights] + [x['id'] for x in extra]
     sky = copy.deepcopy(sky)                      # E4 changes bookings: each run starts fresh
+    wresp, n_reports, wire_replans = None, 0, []  # step 3: the UTM learns reported wires, re-plans the flights they trap
+    if getattr(args, 'wire_replan', False) and mode in ('e1', 'e4'):
+        from utm.wire_response import WireResponder
+        g0 = sky._grid(0)
+        wresp = WireResponder(sky, lambda x, y: g0.inside((x, y)) and g0.free(g0.to_cell((x, y))),
+                              pads=[tuple(p[:2]) for p in starts[:n_f] + goals[:n_f]])
     tm = None                                     # E2: the UTM hears reports, not the truth
     if mode in ('e1', 'e4', 'fed') and (on or args.telemetry is not None or args.risk == 'intent'):
         tm = TelemetryModel(*(args.telemetry or (0.0, 0.0, 0.0)), seed=9000 + seed)
     monitor = (ConformanceMonitor(sky, risk=args.risk, blind_margin=float(getattr(args, 'blind_margin', 0.0) or 0.0),
                                   **({'failures': True, 'noise_m': tm.noise} if on else {}))
                if mode in ('e1', 'e4') else None)
+    # --refile-fixes: E4 re-files a flight on its pad as the Planner booked it (any free depot pad; held and asked
+    # again every RETRY_S s instead of cancelled, utm/contingency.py)
+    refile_kw = ({'depots': getattr(args, 'depots', ()) if 'pad' in (getattr(args, 'planner_fixes', None) or []) else (),
+                  'requeue': RETRY_S, 'give_up': REFILE_GIVE_UP_S} if refile else {})
     if mode == 'fed':                             # each provider: its own Monitor and Responder
-        monitor = copy.deepcopy(fed).attach(risk=args.risk, blind_margin=float(getattr(args, 'blind_margin', 0.0) or 0.0))
+        monitor = copy.deepcopy(fed).attach(risk=args.risk, blind_margin=float(getattr(args, 'blind_margin', 0.0) or 0.0),
+                                            **refile_kw)
+        if getattr(args, 'wire_replan', False):   # a reported wire is told to every provider; each re-plans its own flights
+            from utm.wire_response import WireResponder
+            g0 = sky._grid(0)
+            wresp = WireResponder(monitor, lambda x, y: g0.inside((x, y)) and g0.free(g0.to_cell((x, y))),
+                                  pads=[tuple(p[:2]) for p in starts[:n_f] + goals[:n_f]])
     feed = FailureFeed(env, tm, ids, failures) if on else None
     clog = None                                   # how far (s, m) each drone strays from its booking: true positions
     if monitor is not None:
@@ -508,7 +610,8 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
              'layer': sky.layer_of(routes[i][1][2]) if len(routes[i]) > 2 else 0} for i in range(n)],
             [z for _, z in zones])
     e4 = (ContingencyManager(sky, monitor, **({'failures': True, 'landing_descent_ms': env.failure_cfg['land_vz']}
-                                               if on else {})) if mode == 'e4' else monitor if mode == 'fed' else None)
+                                               if on else {}), **refile_kw) if mode == 'e4'
+          else monitor if mode == 'fed' else None)
     zkeys = [set(zone_keys(z, sky.sky, sky.s.n_layers)) for _, z in zones]
     zone_on, entered, inside_s, replans = [False] * len(zones), set(), 0.0, []
 
@@ -532,7 +635,11 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
                 continue
             i = ids.index(a['flight'])
             if d.status == 'approved':
+                if 'start' in a and env.waiting[i]:   # E4 booked it from another pad of its depot
+                    env._spawns[i][:2] = a['start']
                 env.set_route(i, d.waypoints, departure=d.t_dep)
+            elif a['why'].endswith('-> held') and env.waiting[i]:
+                env.departures[i] = np.inf            # stays parked until E4 books it again (or cancels it)
             elif a['why'].endswith('-> cancelled') and env.waiting[i]:
                 env.cancel(i)
 
@@ -547,8 +654,20 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
         for i in np.flatnonzero(factor < 1.0):
             a = acts[key[i]]
             acts[key[i]] = [*(np.asarray(a[:3]) * factor[i]).tolist(), *list(a[3:])]
+        if bird_tally is not None:                # who was guarded when the command was made, before the step
+            b_on = np.zeros(n, bool) if getattr(bguard, 'active', None) is None else bguard.active[:n].copy()
+            w_on = np.zeros(n, bool) if getattr(wguard, 'active', None) is None else wguard.active[:n].copy()
+            crashed_before = env.crashed.copy()
         obs, _, done, info = env.step(acts)
         t = (step + 1) * dt
+        if bird_tally is not None:
+            bird_tally['guard_steps'] += int(b_on[:n_f].sum())
+            bird_tally['both_steps'] += int((b_on & w_on)[:n_f].sum())
+            for i in np.flatnonzero((env.crashed & ~crashed_before)[:n_f]):
+                if env.bird_crashed[i]:
+                    bird_tally['crashed_bird'] += 1
+                    bird_tally['guard_active_at_crash'] += int(b_on[i])
+                    bird_tally['wire_guard_at_crash'] += int(w_on[i])
         air = np.flatnonzero(~(env.waiting | env.landed | env.crashed))
         pos = env.adapter.get_positions()
         if feed is not None and feed.step(t, pos) and (step + 1) % every:
@@ -574,6 +693,29 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
                 for kind, i, what in feed.new_events():
                     rec.event(t, kind, flight=ids[i], **({'failure_type': what} if what else {}))
             was_landed, was_crashed = env.landed.copy(), env.crashed.copy()
+        if wresp is not None and (step + 1) % every == 0:
+            from utm.wire_response import Flight
+            reports = getattr(policy, 'reports', None) or []
+            for _, pts in reports[n_reports:]:
+                wresp.learn(pts)
+            n_reports = len(reports)
+            gone = env.waiting | env.landed | env.crashed
+            fl = [Flight(i, ids[i], tuple(map(float, pos[i])), tuple(env._spawns[i][:2]), tuple(env.goals[i][:2]),
+                         float(env._cruise.get(key[i], np.inf)), not gone[i],
+                         bool(env.waiting[i] and not env.cancelled[i] and not env.crashed[i])) for i in range(n_f)]
+            for i, what, d in wresp.check(t, fl):
+                if what == 'repad':               # 1: still on its pad: booked from / to clear pads
+                    dec, new_start = d
+                    if new_start is not None:
+                        env._spawns[i][:2] = new_start
+                    env.set_route(i, dec.waypoints, departure=dec.t_dep)
+                elif what == 'slide':             # 2: out from under the wire, at its height
+                    env.hold(i, d)
+                elif what in ('back_to_pad', 'slide_in'):
+                    env.set_route(i, d)
+                else:                             # takeoff / landing: the Planner's new route
+                    env.set_route(i, d.waypoints)
+                wire_replans.append({'t': round(t, 2), 'flight': ids[i], 'why': what})
         if (step + 1) % every == 0:
             here, paths = {ids[i]: pos[i] for i in air}, None
             if tm is not None:
@@ -645,6 +787,7 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     env.close()
     reached = np.asarray(info.get('drone_reached_goal', [False] * n), dtype=bool)
     home = {y['flight'] for y in replans if y['status'] == 'approved' and y['reason'] == 'return to base'}
+    home |= {y['flight'] for y in wire_replans if y['why'] == 'back_to_pad'}     # called off on its pad: not arrived
     arrived = sum(1 for i in range(n_f) if reached[i] and ids[i] not in home and not env.forced_down[i])   # at the ORIGINAL goal
     out = {'flights': n_f, 'intruders': len(extra), 'arrived': arrived,
            'crashed': int(env.crashed[:n_f].sum()), 'crashed_all': int(env.crashed.sum()),
@@ -656,8 +799,38 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
            'emergencies': [{'id': ids[i], **called.get(ids[i], {'t': None, 'status': 'never called'}),
                             'arrived': bool(reached[i])} for i in calls],
            'cancelled': int(env.cancelled[:n_f].sum()),
+           'refile_held': len({y['flight'] for y in replans if str(y['why']).endswith('-> held')}),
+           'refile_rebooked': len({y['flight'] for y in replans if str(y['why']).endswith('-> re-filed')}),
            'returned': len(home),
-           'replans': replans}
+           'replans': replans,
+           **crash_places(env, n_f, ids),
+           'takeoff_held': int(env.takeoff_held[:n_f].sum()),
+           'pad_wait_gave_up': int(env.pad_wait_gave_up[:n_f].sum())}
+    if getattr(env, 'hidden_wires', None) is not None:
+        out.update(stuck_places(env, n_f, reached, [ids[i] in home for i in range(n_f)], pos, ids, wresp))
+    sh = getattr(policy, 'stats', None) if getattr(args, 'shield', False) else None
+    if sh is not None and 'shield_steps' in sh:
+        out['shield'] = {'takeovers': sh['takeovers'], 'seconds': round(sh['shield_steps'] * dt, 1),
+                         'drone_seconds': round(sh['drone_steps'] * dt, 1)}
+    if wresp is not None:
+        out['wire_replan'] = {**wresp.stats, 'log': wire_replans, 'failures': wresp.failures}
+    if getattr(args, 'roof_z', None) is not None and plan == 'e1':
+        ks = {roof_layer(z) for z in args.roof_z}
+        hi = [i for i in range(n_f) if len(routes[i]) > 2 and sky.layer_of(routes[i][1][2]) in ks]
+        out['roof_band'] = {'flights': len(hi), 'arrived': sum(bool(reached[i]) and ids[i] not in home for i in hi)}
+    if bird_tally is not None:                    # --birds: bird strikes, and the bird guard against the wire guard
+        out['birds'] = {'count': env.bird_cfg['count'], 'guard': bguard is not None,
+                        'crashed_bird': bird_tally['crashed_bird'],
+                        'guard_active_at_crash': bird_tally['guard_active_at_crash'],
+                        'wire_guard_at_crash': bird_tally['wire_guard_at_crash'],
+                        'guard_seconds': round(bird_tally['guard_steps'] * dt, 1),
+                        'both_guards_seconds': round(bird_tally['both_steps'] * dt, 1)}
+    wg = getattr(policy, 'wire_stats', None) if getattr(args, 'wire_guard', False) else None
+    if wg is not None:
+        out['wire_guard'] = {'takeovers': wg['takeovers'], 'seconds': round(wg['guard_steps'] * dt, 1),
+                             'stopped_seconds': round(wg['stopped_steps'] * dt, 1),
+                             'pieces_detected': wg['pieces_detected'], 'shared_points': wg['shared_points'],
+                             'reports': len(getattr(policy, 'reports', None) or [])}
     if on:
         out['forced_down'] = int(env.forced_down[:n_f].sum())
         out['failures'] = feed.results(reached, replans)
@@ -699,12 +872,139 @@ def fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, z
     return out
 
 
+PAD_CRASH_M = 2.0 * LAND_RADIUS_M                 # m from its own pad: a crash there counts as a pad crash
+
+
+def hidden_wires_for(seed, sky, bounds, args):
+    """This seed's hidden wires (--hidden-wires): (M, 2, 3) line pieces. The lines run straight over open ground
+    (the ground-layer map's free cells; streets may be crossed), at least 20 m long; their own random numbers,
+    so the flights and everything else stay the same."""
+    g = sky._grid(0)
+    rng = np.random.RandomState(10007 * seed + 17)
+    lines = wires_across_open(lambda x, y: g.inside((x, y)) and g.free(g.to_cell((x, y))), bounds,
+                              args.hidden_wires, rng, min_len=20.0)
+    return wire_segments([w.points for w in lines], rng, z_range=tuple(args.hidden_wire_z))
+
+
+def crash_places(env, n_f, ids):
+    """The flights' crashes by place: into a hidden wire (--hidden-wires), at a pad (within PAD_CRASH_M of its
+    own take-off or landing pad horizontally and more than 0.5 m below its cruise height: taking off or
+    landing), into a building on the way, or with another drone (or bird) on the way: what the pilot's
+    dodging is for."""
+    pad = building = air = wire = bird = 0
+    for i in np.flatnonzero(env.crashed[:n_f]):
+        p, kind = env.crash_pos[i], env.crash_kind[i]
+        zc = env._cruise.get(f'drone_{i}', np.inf)
+        near = min(np.hypot(*(p[:2] - env._spawns[i][:2])), np.hypot(*(p[:2] - env.goals[i][:2]))) < PAD_CRASH_M
+        if kind == 'wire':
+            wire += 1
+        elif kind == 'bird':
+            bird += 1
+        elif near and p[2] < zc - 0.5:
+            pad += 1
+        elif kind == 'obstacle':
+            building += 1
+        else:
+            air += 1
+    out = {'crashed_pad': pad, 'crashed_building': building, 'crashed_air': air}
+    if getattr(env, 'bird_cfg', None) is not None:
+        out['crashed_bird'] = bird
+    if getattr(env, 'hidden_wires', None) is not None:
+        close = np.asarray(env.wire_min_dist[:n_f])
+        out.update(crashed_wire=wire, wire_within_1m=int((close < 1.0).sum()), wire_within_2m=int((close < 2.0).sum()))
+    return out
+
+
+PAD_WIRE_M = 2.0                  # m: a pad this close (horizontally) to a hidden wire is under it
+STUCK_NEAR_M = 3.0                # m: a stuck flight this close to one of its pads is stuck at that pad
+
+
+def stuck_places(env, n_f, reached, went_home, pos, ids=None, wresp=None):
+    """The flights that neither arrived nor crashed (nor were cancelled or sent home) at the end of a hidden-wire
+    run: still flying when time ran out. Where: at its take-off pad with a hidden wire over that pad, at its landing
+    pad with one over that pad, never took off (held on its pad), or elsewhere. pos: the drones' last positions.
+    ids: the flights' ids, to list each stuck one (stuck_list: id, where, last position, and with wresp whether the
+    UTM had learned a wire over its take-off / landing pad)."""
+    flat = np.array(env.hidden_wires, dtype=float)
+    flat[..., 2] = 0.0
+    def under(xy):
+        return distance_to_segments(flat, [[xy[0], xy[1], 0.0]])[0] < PAD_WIRE_M
+    out = dict(stuck=0, stuck_takeoff_wire=0, stuck_landing_wire=0, stuck_never_left=0, stuck_other=0)
+    where = []
+    for i in range(n_f):
+        if reached[i] or env.crashed[i] or env.cancelled[i] or went_home[i]:
+            continue
+        out['stuck'] += 1
+        a, b, p = np.asarray(env._spawns[i])[:2], np.asarray(env.goals[i])[:2], np.asarray(pos[i])[:2]
+        kind = ('never_left' if env.waiting[i] else 'takeoff_wire' if np.hypot(*(p - a)) < STUCK_NEAR_M and under(a)
+                else 'landing_wire' if np.hypot(*(p - b)) < STUCK_NEAR_M and under(b) else 'other')
+        out['stuck_' + kind] += 1
+        if ids is not None:
+            where.append({'flight': ids[i], 'where': kind, 'pos': [round(float(v), 2) for v in pos[i]],
+                          'goal': [round(float(v), 2) for v in b],
+                          **({'learned_over_start': wresp.under(a), 'learned_over_goal': wresp.under(b)}
+                             if wresp is not None else {})})
+    if ids is not None:
+        out['stuck_list'] = where
+    return out
+
+
+TRACK_MARGIN_M = Settings().radius - 1.0          # 1.1 m: the default radius is 2 m / 2 + this
+
+
+def roof_layer(z):
+    """The Planner's layer (2 m each from layer_floor) holding height z."""
+    s = Settings()
+    return int((float(z) - s.layer_floor) // s.layer_height)
+
+
+BIRD_DETECTOR = {'enabled': True, 'mode': 'realistic', 'range_m': 12.0, 'fov_deg': 360.0, 'tracker': 'kalman',
+                 'kalman_q': 2.0, 'share': False, 'birds_in_slots': False}     # as the live dashboard (utm_server LIVE_BIRDS)
+BIRD_GUARD = {'enabled': True, 'layer_spacing_m': 2.0, 'turn_s': 1.2}
+
+
+def bird_block(count, guard, seed, bounds):
+    """environment.birds for --birds: count birds aimed at the routes inside the map, seeded with the run, the
+    dashboard's detector always on (so guard off vs on differ only in the guard), the guard when asked."""
+    return {'enabled': True, 'count': int(count), 'radius': 0.12, 'seed': int(seed), 'spawn': 'timed',
+            'bounds': [list(map(float, b)) for b in bounds], 'detector': dict(BIRD_DETECTOR),
+            'guard': dict(BIRD_GUARD) if guard else None}
+
+
+def apply_pad_queue(args, cfg):
+    """--pad-queue: drones bound for one pad line up PAD_QUEUE_M apart, and goal-hold also takes in one that
+    stops within PAD_QUEUE_STALL_M of its pad (as run_scenario does for scenarios/ecity_city.yaml)."""
+    args.pad_queue_m = PAD_QUEUE_M
+    cfg.setdefault('goal_hold', {})['stall_dist'] = PAD_QUEUE_STALL_M
+
+
+def planner_settings(args):
+    """E1's settings, with --separation (m) turned into its booking radius: separation / 2 + the
+    tracking margin. None keeps E1's own (2 m -> 2.1 m). --roof-z: layers 0, 1 and the ones over the roofs
+    are open, the penalty for leaving the preferred layer counted in open layers (the first band up is one step).
+    --route-margin: routes keep this far (m) from walls beyond the drone's radius (E1's own: 0.35 m)."""
+    s = Settings()
+    if getattr(args, 'separation', None) is not None:
+        s.radius = args.separation / 2.0 + TRACK_MARGIN_M
+    if 'prof' in (getattr(args, 'planner_fixes', None) or []):
+        for k, v in PROFILE.items():
+            setattr(s, k, v)
+    if getattr(args, 'roof_z', None) is not None:
+        ks = sorted({roof_layer(z) for z in args.roof_z})
+        s.n_layers, s.layers_open, s.layer_penalty_by = ks[-1] + 1, (0, 1, *ks), 'open'
+    if getattr(args, 'route_margin', None) is not None:
+        from envs.scenario_manager import DRONE_RADIUS
+        s.inflate = DRONE_RADIUS + args.route_margin
+    return s
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--config', required=True)
     ap.add_argument('--checkpoint', required=True)
-    ap.add_argument('--map', choices=['city', 'osm-crop'], default='city')
-    ap.add_argument('--level', default='medium')
+    ap.add_argument('--map', choices=['city', 'osm-crop', 'osm-chickpet', 'osm-ecity200', 'osm-chickpet200'], default='city',
+                    help='osm-ecity200 / osm-chickpet200: the 200 m crops (scripts/preview_route.py CROPS200)')
+    ap.add_argument('--level', default='medium', help="--map city: easy | medium | hard (50 m) or real (160 m, envs/city_generator.py REAL_SCALE)")
     ap.add_argument('--flights', type=int, default=20)
     ap.add_argument('--window', type=float, default=60.0)
     ap.add_argument('--seeds', type=int, nargs='+', default=[20, 21, 22])
@@ -716,6 +1016,10 @@ def main():
     ap.add_argument('--modes', nargs='+', default=['no_e1', 'e1'], choices=['no_e1', 'e1', 'e4', 'fed'])
     ap.add_argument('--providers', type=int, default=3, help='mode fed: how many service providers')
     ap.add_argument('--dir-res', type=int, default=12, help='mode fed: H3 resolution of the shared directory')
+    ap.add_argument('--provider-map', default=None, metavar='OP=P,...',
+                    help="mode fed: which provider serves each operator, e.g. 'op0=P0,op1=P1,*=P2' ('*': every other "
+                         "operator); 'real' = two big operators with their own provider and one shared provider for "
+                         "the rest (utm/federation.py REAL_WORLD_MAP). Default: flights dealt to --providers in turn")
     ap.add_argument('--zone-at', type=float, default=None,
                     help='a no-fly zone appears at this time (s)')
     ap.add_argument('--zone-place', choices=['busiest', 'random'], default='busiest',
@@ -752,8 +1056,36 @@ def main():
     ap.add_argument('--hub-share', type=float, default=0.8, help='--demand hubs: share of flights depot -> drop')
     ap.add_argument('--pad-gap', type=float, default=None,
                     help='s between take-offs from one pad without the Planner (default: 5 with hubs, else off)')
+    ap.add_argument('--takeoff-wait-clear-m', type=float, default=None,
+                    help='m: a drone due to take off waits on its pad while another drone is low over it, closer '
+                         'than this (taking off or landing there); default off')
+    ap.add_argument('--pad-wait-max-s', type=float, default=None,
+                    help='s: a drone kept waiting for its pad (--takeoff-wait-clear-m, --land-wait-clear-m) this '
+                         'long goes anyway (SwarmEnv schedule.pad_wait_max_s); default off: it waits for ever')
+    ap.add_argument('--land-wait-clear-m', type=float, default=None,
+                    help='m: a drone holds at cruise above its pad while another drone is low over it, closer '
+                         'than this (SwarmEnv schedule.land_wait_clear_m); default off')
+    ap.add_argument('--planner-fixes', nargs='+', default=[], choices=PLANNER_FIXES,
+                    help=f"pad: a depot flight may take any of its depot's pads (the earliest arrival); queue: a "
+                         f"request with no slot is asked again every {RETRY_S:g} s (up to {GIVE_UP_S:g} s) instead "
+                         f"of refused; prof: the Planner books the climb and descent the scenarios book "
+                         f"({PROFILE}). Default: none (the Planner as in the first paper)")
+    ap.add_argument('--birds', type=int, default=0, metavar='N',
+                    help='N birds per run, each aimed at a flight\'s route at about the time it is there (envs/birds.py, '
+                         'timed spawn), with the onboard bird detector of the live dashboard; default 0 (none)')
+    ap.add_argument('--bird-guard', action='store_true',
+                    help='the bird guard (modules/bird_guard.py) on, as in the live dashboard; needs --birds')
+    ap.add_argument('--pad-queue', action='store_true',
+                    help=f"drones bound for one pad line up for it ({PAD_QUEUE_M:g} m apart) and goal-hold takes in one "
+                         f"that stops within {PAD_QUEUE_STALL_M:g} m of its pad, as the dashboard's pad queue switch; default off")
+    ap.add_argument('--demo-landing', action='store_true',
+                    help='land as the scenarios and the dashboard do: ' + ', '.join(f'{k} {v:g}' for k, v in DEMO_LANDING.items())
+                         + ' (overrides --land-latch-m / --land-vz-max); default off')
     ap.add_argument('--max-delay', type=float, default=None,
                     help="s E1 may hold a flight before refusing it (default: E1's own, 60)")
+    ap.add_argument('--separation', type=float, default=None,
+                    help='m: the separation the Planner books for; its radius is separation / 2 + the 1.1 m '
+                         'tracking margin (default: E1\'s own, 2 m -> 2.1 m). The Monitor uses the same radius')
     ap.add_argument('--cruise-speed', type=float, default=None,
                     help="m/s the Planner books flights at (default: E1's own, 1.5); the requests are drawn first, "
                          "so every speed plans the same requests")
@@ -769,7 +1101,44 @@ def main():
                     help='the drones learn about each other from Remote ID-style broadcasts instead of the exact '
                          'simulator states (modules/neighbour_source.py), e.g. --neighbour-set rate_hz=1; any '
                          'setting switches the source to kind=remote_id (the intruders broadcast too)')
+    ap.add_argument('--hidden-wires', type=int, default=0, metavar='N',
+                    help='N overhead wires nobody planned for, per seed (utm/wires.py: straight lines across open '
+                         'ground, at heights --hidden-wire-z, sagging); a drone that touches one crashes (wire)')
+    ap.add_argument('--hidden-wire-z', type=float, nargs=2, default=(3.0, 6.0), metavar=('LO', 'HI'),
+                    help='m: the hidden wires hang between their poles at a height drawn from [LO, HI]')
+    ap.add_argument('--shield', action='store_true',
+                    help='learned pilot: a last-moment give-way rule (stop closing, keep right) while another drone '
+                         'is about to come too close (modules/drone_shield.py)')
+    ap.add_argument('--shield-set', action='append', default=[], metavar='KEY=VALUE',
+                    help="a 'shield' setting, e.g. --shield-set miss_m=1.2 (needs --shield)")
+    ap.add_argument('--wire-guard', action='store_true',
+                    help='a forward radar (range, cone, misses, delay) sees the hidden wires and the drone climbs over '
+                         'or drops under them (modules/wire_guard.py; needs --hidden-wires)')
+    ap.add_argument('--wire-guard-set', action='append', default=[], metavar='KEY=VALUE',
+                    help="a 'wire_guard' setting, e.g. --wire-guard-set p_detect=0.7 (needs --wire-guard)")
+    ap.add_argument('--wire-replan', action='store_true',
+                    help='step 3: the UTM learns the wires the drones report and re-plans the flights a learned wire '
+                         'traps at a pad (utm/wire_response.py; needs --wire-guard with share=true; modes e1 / e4)')
+    ap.add_argument('--roof-z', type=float, nargs='+', default=None, metavar='M',
+                    help='bands over the roofs: the Planner may also book the 2 m layers holding these heights (the '
+                         'demo: 14 16, i.e. 13-15 and 15-17 m), routed around only the buildings that reach into them; '
+                         'the drones booked on them fly '
+                         'with the high-flight settings (cruise_z_bias 0.9, land_step_m 2, altitude cap 3.5 m), the '
+                         'others exactly as without it (modes e1 / e4)')
+    ap.add_argument('--refile-fixes', action='store_true',
+                    help='E4 re-files a flight still on its pad (after an intruder, an alert or a zone) as the Planner '
+                         'books it: any free pad of its depot, and held and asked again every 10 s for up to 300 s '
+                         'instead of cancelled (utm/contingency.py; modes e4 / fed; pads need --planner-fixes pad)')
     ap.add_argument('--out', default=None)
+    ap.add_argument('--route-margin', type=float, default=None,
+                    help="m routes keep from walls beyond the drone's radius (E1's own 0.35 m; the pilot's p99 "
+                         "cross-track error is 1.1 m, utm/strategic_planner.py)")
+    ap.add_argument('--open-pads', action='store_true',
+                    help="--demand hubs: depots and drop points at the most open spots (crossings, plazas, parks; "
+                         "utm/demand.py drop_place 'open') instead of anywhere in the pad area")
+    ap.add_argument('--drop-sep', type=float, default=6.0, help='--open-pads: m between drop points')
+    ap.add_argument('--pad-clearance', type=float, default=None, help='m from any building to a generated pad (utm/demand.py default 1.5)')
+    ap.add_argument('--trace', default=None, help='record the run (utm.flight_log.FlightLog) to this file: one seed, one mode')
     args = ap.parse_args()
     if any(10 <= s <= 19 for s in args.seeds) and not args.final_test:
         ap.error('seeds 10-19 are reserved for test runs (the final run: --final-test)')
@@ -779,6 +1148,8 @@ def main():
         v = getattr(args, k)
         if v is not None and not 0.0 < v <= 2.0:
             ap.error(f"--{k.replace('_', '-')} must be in (0, 2] m/s (the drones' v_max)")
+    if args.separation is not None and not args.separation > 0.0:
+        ap.error('--separation must be positive (m)')
     if args.silent_intruders and not args.neighbour_set:
         ap.error('--silent-intruders needs broadcast neighbour information (--neighbour-set ...)')
     if args.failures is not None:
@@ -798,6 +1169,37 @@ def main():
     cfg.pop('scenario_mix', None)
     cfg['environment']['collision_physics'] = False
     cfg.setdefault('obstacles', {})['enabled'] = False
+    if args.shield_set and not args.shield:
+        ap.error('--shield-set needs --shield')
+    for kv in args.shield_set:
+        k, v = kv.split('=', 1)
+        cfg.setdefault('shield', {})[k] = yaml.safe_load(v)
+    if args.wire_guard and not args.hidden_wires:
+        ap.error('--wire-guard needs --hidden-wires (it guards against wires the Planner does not know)')
+    if args.wire_guard_set and not args.wire_guard:
+        ap.error('--wire-guard-set needs --wire-guard')
+    if args.wire_replan and 'share=true' not in [x.replace(' ', '').lower() for x in args.wire_guard_set]:
+        ap.error('--wire-replan needs --wire-guard --wire-guard-set share=true (the UTM learns wires from the reports)')
+    for kv in args.wire_guard_set:
+        k, v = kv.split('=', 1)
+        cfg.setdefault('wire_guard', {})[k] = yaml.safe_load(v)
+    if args.pad_queue:
+        apply_pad_queue(args, cfg)
+    if args.demo_landing:
+        for k, v in DEMO_LANDING.items():
+            setattr(args, k, v)
+    if args.bird_guard and not args.birds:
+        ap.error('--bird-guard needs --birds')
+    if args.birds and getattr(args, 'simulator', 'pybullet') != 'pybullet':
+        ap.error('--birds needs the PyBullet simulator')
+    if args.roof_z is not None:
+        low = [z for z in args.roof_z if roof_layer(z) < 2]
+        if low:
+            ap.error(f'--roof-z {low[0]:g} is in the low layers (layer {roof_layer(low[0])}); give heights of 5 m or more')
+        for key, v in (('cruise_z_bias', 0.9), ('land_step_m', 2.0), ('los_below_cruise', True),
+                       ('high_from_m', Settings().layer_floor + 2 * Settings().layer_height)):
+            setattr(args, key, v)                 # the high-flight settings, for the drones booked high only
+        cfg.setdefault('observation', {})['altitude_cap'] = 3.5
     if args.neighbour_set:
         ns = cfg.setdefault('observation', {}).setdefault('neighbour_source', {})
         ns['kind'] = 'remote_id'
@@ -809,23 +1211,42 @@ def main():
     for seed in args.seeds:
         args.seed = seed
         layout, bounds = load_map(args)
-        sky = StrategicPlanner(layout, bounds)
+        sky = StrategicPlanner(layout, bounds, settings=planner_settings(args))
+        args.hidden_wire_segs = hidden_wires_for(seed, sky, bounds, args) if args.hidden_wires else None
+        if args.birds:
+            cfg['environment']['birds'] = bird_block(args.birds, args.bird_guard, seed, bounds)
         if getattr(args, 'max_delay', None) is not None:
             sky.s.max_delay = float(args.max_delay)
-        demand = None
-        if getattr(args, 'demand', 'random') == 'hubs':
+        demand, depots = None, ()
+        args.depots = ()
+        fixes = getattr(args, 'planner_fixes', None) or []
+        if getattr(args, 'demand', 'random') == 'hubs' and 'pad' in fixes:
+            reqs, demand, depots = hub_requests(seed, layout, bounds, sky, args.flights, args.window, args,
+                                                with_depots=True)
+            args.depots = [tuple(map(tuple, pads)) for pads in depots]
+        elif getattr(args, 'demand', 'random') == 'hubs':
             reqs, demand = hub_requests(seed, layout, bounds, sky, args.flights, args.window, args)
         else:
             reqs = random_requests(np.random.RandomState(seed), sky, args.flights, window=args.window)
         if getattr(args, 'cruise_speed', None) is not None:
             sky.s.v_cruise = float(args.cruise_speed)
-        decisions, flights = plans(sky, reqs)
+        orig = {fp.id: fp for fp in reqs}
+        asked0 = list(reqs)                       # the requests as first made (mode fed plans them again)
+        if fixes:                                 # the requests as finally asked (their pads), for the refused ones
+            decisions, flights, reqs = plans_fixed(sky, reqs, fixes, depots)
+        else:
+            decisions, flights = plans(sky, reqs)
         fed = None
         if 'fed' in args.modes:                  # the same requests through the providers: the same approvals
-            fed = FederatedUTM(layout, bounds, n_providers=args.providers, res=args.dir_res, settings=sky.s)
-            for fp, d in zip(reqs, decisions):
-                f = fed.submit(fp)
-                if (f.status, f.t_dep, f.layer, f.waypoints) != (d.status, d.t_dep, d.layer, d.waypoints):
+            fed = FederatedUTM(layout, bounds, n_providers=args.providers, res=args.dir_res, settings=sky.s,
+                               assign=provider_assign(args))
+            if fixes:                             # the providers ask again and pick pads the same way
+                fdec, _, fasked = plans_fixed(fed, asked0, fixes, depots)
+            else:
+                fdec, fasked = [fed.submit(fp) for fp in reqs], reqs
+            for fp, q, d, f in zip(reqs, fasked, decisions, fdec):
+                if ((f.status, f.t_dep, f.layer, f.waypoints) != (d.status, d.t_dep, d.layer, d.waypoints)
+                        or (q.start, q.goal) != (fp.start, fp.goal)):
                     raise RuntimeError(f'federated planning differs from central for {fp.id}')
         rng = np.random.RandomState(5000 + seed)
         late, slow = disruptions(rng, flights, args)
@@ -853,6 +1274,12 @@ def main():
                'delay_mean': round(float(np.mean(delays)), 2) if delays else None,
                'delay_p95': round(float(np.percentile(delays, 95)), 2) if delays else None,
                'pads_moved': pads_moved,
+               **({'planner_fixes': {'fixes': sorted(fixes),
+                                     'retried': sum(f['retries'] > 0 for f in flights),
+                                     'other_pad': sum(tuple(f['start']) != tuple(orig[f['id']].start)
+                                                      or tuple(f['goal']) != tuple(orig[f['id']].goal)
+                                                      for f in flights)}}
+                  if fixes else {}),
                **({'demand': {k: demand[k] for k in ('requested', 'kept', 'pads_placed', 'depot_pads')}}
                   if demand is not None else {}),
                'late': sum(x > 0 for x in late),
@@ -865,14 +1292,36 @@ def main():
                     r = fly(cfg, args, layout, sky, flights + refused, extra, late + late_r, slow + slow_r, mode,
                             pilot, seed, zone, failures=sched)
                 else:
+                    rec = None
+                    if args.trace:
+                        from utm.flight_log import FlightLog
+                        rec = FlightLog(progress_s=30.0)
                     r = fly(cfg, args, layout, sky, flights, extra, late, slow, mode, pilot, seed, zone, failures=sched,
-                            fed=fed)
+                            fed=fed, rec=rec)
+                    if rec is not None:
+                        rec.save(args.trace)
                 row[f'{mode}/{pilot}'] = r
                 acts = [y for y in r['replans'] if y['status'] != 'logged']     # D5 handlers' log entries are not re-plans
                 print(f"seed {seed} {mode:5s} {pilot:7s}: arrived {r['arrived']}/{r['flights']}, crashed {r['crashed']} "
-                      f"(+{r['crashed_all'] - r['crashed']} intruders), pairs < 1.4 m {r['pairs_below_1.4']} "
+                      f"(pad {r.get('crashed_pad', 0)}, building {r.get('crashed_building', 0)}, air {r.get('crashed_air', 0)}; "
+                      f"+{r['crashed_all'] - r['crashed']} intruders), held on the pad {r.get('takeoff_held', 0)}, pairs < 1.4 m {r['pairs_below_1.4']} "
                       f"({r['pairs_below_1.4_with_intruder']} with an intruder), closest {r['min_separation_m']} m"
                       + (f", E3 alerts {r['e3']['alerts']}" if 'e3' in r else '')
+                      + (f", hidden wires: struck {r['crashed_wire']}, within 1 m {r['wire_within_1m']}, stuck {r['stuck']} "
+                         f"(take-off pad under a wire {r['stuck_takeoff_wire']}, landing pad under a wire "
+                         f"{r['stuck_landing_wire']}, never left {r['stuck_never_left']}, other {r['stuck_other']})"
+                         if 'crashed_wire' in r else '')
+                      + (f", shield acted {r['shield']['takeovers']} times ({r['shield']['seconds']} s)"
+                         if 'shield' in r else '')
+                      + (f", wire guard acted {r['wire_guard']['takeovers']} times ({r['wire_guard']['seconds']} s)"
+                         if 'wire_guard' in r else '')
+                      + (f", UTM learned {r['wire_replan']['wires']} wires: new pads {r['wire_replan']['repad']}, "
+                         f"slid out {r['wire_replan']['slide']}, re-planned take-off {r['wire_replan']['takeoff']} / "
+                         f"landing {r['wire_replan']['landing']}, slid in {r['wire_replan']['slide_in']}, back to pad "
+                         f"{r['wire_replan']['back_to_pad']} (retries {r['wire_replan']['retries']}, "
+                         f"failed {r['wire_replan']['failed']})" if 'wire_replan' in r else '')
+                      + (f", over the roofs {r['roof_band']['flights']} (arrived {r['roof_band']['arrived']})"
+                         if 'roof_band' in r else '')
                       + (f", zone entries {r['zone_entries']}" if zone is not None else '')
                       + (f", re-plans {sum(x['status'] == 'approved' for x in acts)}/{len(acts)}"
                          if mode in ('e4', 'fed') else '')
@@ -888,9 +1337,17 @@ def main():
             R = [r[f'{mode}/{pilot}'] for r in rows]
             fl = sum(x['flights'] for x in R)
             line = (f"{mode:5s} {pilot:7s}: arrived {100 * sum(x['arrived'] for x in R) / fl:5.1f}%, "
-                    f"crashed {100 * sum(x['crashed'] for x in R) / fl:4.1f}%, "
+                    f"crashed {100 * sum(x['crashed'] for x in R) / fl:4.1f}% "
+                    f"(pad {100 * sum(x.get('crashed_pad', 0) for x in R) / fl:.1f}, "
+                    f"building {100 * sum(x.get('crashed_building', 0) for x in R) / fl:.1f}, "
+                    f"air {100 * sum(x.get('crashed_air', 0) for x in R) / fl:.1f}), "
                     f"pairs < 1.4 m {sum(x['pairs_below_1.4'] for x in R)} "
                     f"({sum(x['pairs_below_1.4_with_intruder'] for x in R)} with an intruder)")
+            if args.hidden_wires:
+                line += (f", hidden wires: struck {100 * sum(x['crashed_wire'] for x in R) / fl:.1f}%, "
+                         f"within 1 m {100 * sum(x['wire_within_1m'] for x in R) / fl:.1f}%, "
+                         f"stuck {100 * sum(x['stuck'] for x in R) / fl:.1f}% (at a pad under a wire "
+                         f"{100 * sum(x['stuck_takeoff_wire'] + x['stuck_landing_wire'] for x in R) / fl:.1f}%)")
             if args.zone_at is not None:
                 line += f", zone entries {sum(x['zone_entries'] for x in R)} ({sum(x['zone_seconds'] for x in R):.0f} s)"
             if mode in ('e4', 'fed'):

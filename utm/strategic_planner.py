@@ -87,6 +87,8 @@ class Settings:
                                       # settling after the planned arrival (E1 v2 runs: p50 0.9, p95 4.6, p99 6.5 s)
     delay_step: float = 0.5           # s
     layer_penalty: float = 4.0        # s per layer away from the preferred one
+    layer_penalty_by: str = 'layer'   # 'layer': counted in layers | 'open': in open layers (layers_open), so a
+                                      # band over the roofs with closed layers under it is one step up, not five
     traffic_detour: bool = False      # also try a same-layer route around the cells other flights have
                                       # booked at the times this one would pass them (_detour)
     zone_exit: bool = False           # a flight a closing zone has caught inside leaves it by the nearest free
@@ -139,10 +141,14 @@ def _merge(intervals):
 
 
 class StrategicPlanner:
-    def __init__(self, layout, bounds, settings=None, airspace=None, blocked=()):
+    def __init__(self, layout, bounds, settings=None, airspace=None, blocked=(), wires=()):
         """layout: obstacle layout (envs/scenario_manager.py format). bounds: ((xmin, xmax),
-        (ymin, ymax)). blocked: (cell, layer) keys nobody may use (no-fly zones, D2)."""
+        (ymin, ymax)). blocked: (cell, layer) keys nobody may use (no-fly zones, D2). wires: overhead
+        street wires (utm/wires.py): no route along or across one on a layer its band reaches into,
+        and no climb from or descent to a pad under one through its band."""
         self.s = settings or Settings()
+        if self.s.layer_penalty_by not in ('layer', 'open'):
+            raise ValueError(f"layer_penalty_by must be 'layer' or 'open', got {self.s.layer_penalty_by!r}")
         if self.s.pad_mode not in ('window', 'episode'):
             raise ValueError(f"pad_mode must be 'window' or 'episode', got {self.s.pad_mode!r}")
         self.sky = airspace or make_airspace(self.s.cell_shape, resolution=self.s.resolution,
@@ -150,6 +156,7 @@ class StrategicPlanner:
                                              rotation_deg=self.s.cell_rotation_deg)
         self.layout, self.bounds = list(layout), bounds
         self.blocked = set(blocked)
+        self.wires = list(wires)
         self.exempt = {}                  # flight id -> ledger owners it may share keys with (D2)
         self.zone_keys = {}               # 'zone:<id>' -> its (cell, layer) keys, routed around (D2)
         self.ledger = {}                  # (cell, layer) -> [(t0, t1, flight id)]
@@ -158,6 +165,8 @@ class StrategicPlanner:
         self.current = {}                 # flight id -> its booked Decision now
         self._grids = {}
         self._routes = {}                 # route() results: the same pads and layer are planned once
+        self._reserve = {}                # (route, layer, z_start, settings) -> (total, relative reservation): asked again
+                                          #   (a refused request retried, other pads tried) it is not rebuilt
         self._centres = {}
         self._polys = {}
         if self.s.cover not in ('corner', 'exact'):
@@ -165,11 +174,25 @@ class StrategicPlanner:
         self._edge = self.sky.corner_distance()      # centre-to-corner distance of the cells
         self._k = self.sky.k_for_radius(self.s.radius)
 
+    def add_wires(self, wires):
+        """Wires learned later (a drone reported one: utm/wires.py wire_from_points): from now on routed around like
+        the others. Bookings already made are not changed (re-plan those flights, E4, if they must)."""
+        self.wires.extend(wires)
+        self._grids, self._routes, self._reserve = {}, {}, {}   # the maps and the routes planned on them change
+
     # ------------------------------------------------------------- geometry
     def layer_of(self, z):
         """Altitude layer of a height, kept inside 0 .. n_layers - 1: the profile starts and ends
         exactly at start_z (the floor), where rounding could otherwise give layer -1."""
         return min(max(self.sky.layer(z + 1e-6), 0), self.s.n_layers - 1)
+
+    def _layer_steps(self, layer, preferred):
+        """How many layers apart two layers count for layer_penalty: in layers, or (layer_penalty_by 'open') in
+        open layers, a closed layer between them not counting."""
+        if self.s.layer_penalty_by == 'open' and self.s.layers_open is not None:
+            lo, hi = sorted((layer, preferred))
+            return sum(1 for k in self.s.layers_open if lo < k <= hi)
+        return abs(layer - preferred)
 
     def layer_z(self, layer):
         lo, hi = self.sky.layer_range(layer)
@@ -177,8 +200,9 @@ class StrategicPlanner:
 
     def _grid(self, layer):
         if layer not in self._grids:
-            lo, _ = self.sky.layer_range(layer)
-            self._grids[layer] = build_grid(self.layout, self.bounds, self.s.grid_res, self.s.inflate,
+            lo, hi = self.sky.layer_range(layer)
+            extra = [b for w in self.wires if w.reaches(lo, hi) for b in w.boxes()]
+            self._grids[layer] = build_grid(self.layout + extra, self.bounds, self.s.grid_res, self.s.inflate,
                                             min_height=lo)
         return self._grids[layer]
 
@@ -261,6 +285,13 @@ class StrategicPlanner:
         drop where the drone is; over a roof it would land on it (E-City, f14 at 15 m over a 12 m roof)."""
         g = self._grid(layer)
         return not g.inside(xy) or g.free(g.to_cell(xy))
+
+    def _through_wires(self, fp, layer, from_pad=True):
+        """Cruising on `layer`, the flight would climb from its start pad (from_pad) or descend to its goal
+        pad through the band of a wire over that pad: the band starts below the top of the layer."""
+        _, hi = self.sky.layer_range(layer)
+        pads = (fp.start, fp.goal) if from_pad else (fp.goal,)
+        return any(w.z_lo < hi and w.covers(p) for p in pads for w in self.wires)
 
     def cells_near(self, x, y):
         """Cells that come within `radius` of (x, y), from the disk around the drone's cell.
@@ -399,14 +430,46 @@ class StrategicPlanner:
                 d.displaced.remove(fid)
         return d
 
-    def _submit(self, fp, z_start=None, pad_start=True, after=None, max_delay=None, snap=1.0):
+    def submit_best(self, fp, starts=(), goals=()):
+        """Any free pad of a depot: decide fp from each pad in `starts` to each in `goals` (fp's own pads are
+        always tried, first) on the side, then book the pair that arrives earliest (ties: fp's own pads, then the
+        listed order). Returns (decision, the plan booked: fp with the pads chosen). An emergency, or one pair
+        only, is just submit(fp)."""
+        import dataclasses
+        own_a, own_b = tuple(map(float, fp.start)), tuple(map(float, fp.goal))
+        starts = [own_a] + [a for a in dict.fromkeys(tuple(map(float, a)) for a in starts) if a != own_a]
+        goals = [own_b] + [b for b in dict.fromkeys(tuple(map(float, b)) for b in goals) if b != own_b]
+        if fp.priority > 0 or len(starts) * len(goals) == 1:
+            return self.submit(fp), fp
+        best, first = None, None
+        for a in starts:
+            for b in goals:
+                q = dataclasses.replace(fp, start=a, goal=b)
+                d = self.shadow().submit(q)
+                first = d if first is None else first
+                if d.status == 'approved' and (best is None or d.arrival < best[0].arrival - 1e-9):
+                    best = (d, q)
+        if best is None:                          # no pair fits: fp's own refusal
+            self.plans[fp.id] = fp
+            self.decisions.append(first)
+            return first, fp
+        d, q = best
+        if not self.commit(d):                    # decided on a copy of these same bookings: it must fit
+            raise RuntimeError(f'{fp.id}: the chosen pads no longer fit')
+        self.plans[fp.id] = q
+        return d, q
+
+    def _submit(self, fp, z_start=None, pad_start=True, after=None, max_delay=None, snap=1.0, layers=None):
         s = self.s
         max_delay = s.max_delay if max_delay is None else max_delay
         options = {}
         avoid = frozenset(self.zone_keys) - self.exempt.get(fp.id, set())
-        for layer in (range(s.n_layers) if s.layers_open is None else s.layers_open):
+        open_layers = range(s.n_layers) if s.layers_open is None else s.layers_open
+        for layer in (open_layers if layers is None else [k for k in open_layers if k in layers]):
             if z_start is not None and self.layer_z(layer) < z_start - 1e-6 and not self._clear_below(fp.start, layer):
                 continue                  # mid-air: never step down onto a roof (the drop is straight down)
+            if self.wires and self._through_wires(fp, layer, pad_start and z_start is None):
+                continue                  # its climb or descent would pass through a street's wires
             direct = self.route(fp.start, fp.goal, layer, snap=snap)
             around = self.route(fp.start, fp.goal, layer, avoid, snap) if avoid else None
             swerve = (self._detour(fp, layer, around or direct, avoid, z_start, snap)
@@ -414,8 +477,12 @@ class StrategicPlanner:
             for kind, r in ((0, direct), (1, around), (2, swerve)):
                 if r is None or (kind == 1 and r == direct):
                     continue
-                prof, total = self.profile(r, layer, z_start)
-                options[layer, kind] = (r, total, self._relative_reservation(prof))
+                rk = (tuple(map(tuple, r)), layer, None if z_start is None else float(z_start), repr(vars(s)))
+                if rk not in self._reserve:
+                    prof, total = self.profile(r, layer, z_start)
+                    self._reserve[rk] = (total, self._relative_reservation(prof))
+                total, rel = self._reserve[rk]
+                options[layer, kind] = (r, total, rel)
         if not options:
             d = Decision(fp.id, 'rejected', reason='no route on any layer')
             self.decisions.append(d)
@@ -423,14 +490,17 @@ class StrategicPlanner:
         fastest = min(fp.t_earliest + total for _, total, _ in options.values())
         cands = []
         for (layer, kind), (_, total, _) in options.items():
+            steps = self._layer_steps(layer, fp.layer)
             for delay in np.arange(0.0, max_delay + 1e-9, s.delay_step):
                 arrival = fp.t_earliest + delay + total
-                cost = (arrival - fastest) + s.layer_penalty * abs(layer - fp.layer)
+                cost = (arrival - fastest) + s.layer_penalty * steps
                 cands.append((cost, float(delay), layer, kind))
         cands.sort()
         start_cells = self.cells_near(*fp.start) if pad_start else []
         goal_cells = self.cells_near(*fp.goal)
         blockers = set()
+        if after is None and s.pad_mode == 'window' and fp.priority <= 0:
+            cands, blockers = self._first_free(fp, options, cands, start_cells, goal_cells)
         for cost, delay, layer, kind in cands:
             r, total, rel = options[layer, kind]
             t_dep = fp.t_earliest + delay
@@ -458,6 +528,51 @@ class StrategicPlanner:
         d = Decision(fp.id, 'rejected', reason=why, blockers=sorted(blockers))
         self.decisions.append(d)
         return d
+
+    FAST_EPS = 1e-6                   # s: _first_free only skips delays that clash by more than this
+
+    def _first_free(self, fp, options, cands, start_cells, goal_cells):
+        """The same search as _submit's candidate loop, faster on long routes: with the pads in 'window' mode a
+        flight's whole reservation moves with its departure, so the delays at which an option clashes with
+        the ledger are open intervals, found in one pass instead of one full check per delay. Returns the
+        candidates from the first one not found clashing on (_submit then checks and books it the usual way,
+        so the decision is the same), and the zones / 'blocked' the skipped candidates ran into (for the
+        refusal reason). Only for flights that can't displace others (priority <= 0) and with no `after`."""
+        skip = set(self.exempt.get(fp.id, ())) | {fp.id}
+        eps = self.FAST_EPS
+        clash = {}                                     # option -> (sorted starts, ends, owners), or 'blocked'
+        for opt, (_, total, rel) in options.items():
+            full = self._absolute(rel, 0.0, start_cells, goal_cells, total)   # relative to departure
+            if any(k in self.blocked for k in full):
+                clash[opt] = 'blocked'
+                continue
+            ivs = []
+            for key, mine in full.items():
+                for lo2, hi2, owner in self.ledger.get(key, ()):
+                    if owner in skip:
+                        continue
+                    for lo, hi in mine:                # departure t clashes when lo + t < hi2 and lo2 < hi + t
+                        a, b = lo2 - hi + eps, hi2 - lo - eps
+                        if a < b:
+                            ivs.append((a, b, owner))
+            ivs.sort()
+            starts = np.array([a for a, _, _ in ivs])
+            ends = np.maximum.accumulate(np.array([b for _, b, _ in ivs])) if ivs else np.array([])
+            zones = [iv for iv in ivs if str(iv[2]).startswith('zone:')]
+            clash[opt] = (starts, ends, zones)
+        blockers = set()
+        for n, (cost, delay, layer, kind) in enumerate(cands):
+            c = clash[layer, kind]
+            if c == 'blocked':
+                blockers.add('blocked')
+                continue
+            starts, ends, zones = c
+            t = fp.t_earliest + delay
+            k = int(np.searchsorted(starts, t, side='left'))     # intervals starting before t
+            if k == 0 or ends[k - 1] <= t:
+                return cands[n:], blockers                         # nothing found clashing here
+            blockers |= {o for a, b, o in zones if a < t < b}
+        return [], blockers
 
     def _yields(self, owner, fp):
         """Does a booking owner give way to this request? Only a flight of lower priority, and
@@ -519,7 +634,7 @@ class StrategicPlanner:
                                    exit_t=None if d.exit_t is None else d.exit_t + dt,
                                    reservation={k: [(lo + dt, hi + dt) for lo, hi in ivs] for k, ivs in d.reservation.items()})
 
-    def replan(self, fid, position, t, grace=2.0, snap=3.5):
+    def replan(self, fid, position, t, grace=2.0, snap=3.5, goal=None, layers=None):
         """Book a new plan for an airborne flight from its current position (x, y, z) at time t
         to its original goal; the first `grace` s are not checked. It leaves now (a flying drone
         can't wait on a pad: hovering in place would not be booked), so only the layer and the
@@ -527,17 +642,25 @@ class StrategicPlanner:
         If a zone (or blocked air) is what keeps it from its goal, it returns to its start pad
         instead (Decision.reason 'return to base'); traffic alone never sends it home. With
         Settings.zone_exit a drone that is inside a zone then tries to leave it (reason 'exit zone').
-        If nothing fits, the old booking is restored and the rejected Decision returned."""
+        If nothing fits, the old booking is restored and the rejected Decision returned.
+        goal: a new goal instead of the original one (a landing spot moved off a wire it has learned of; kept
+        as the flight's goal from then on if booked). layers: only these layers (e.g. stay on the drone's own
+        layer: a drone under a wire must leave from under it before it climbs)."""
         p = self.plans[fid]
+        if goal is not None:
+            p = FlightPlan(p.id, p.start, (float(goal[0]), float(goal[1])), p.layer, p.t_earliest, p.priority,
+                           p.operator)
         ledger, current = {k: list(v) for k, v in self.ledger.items()}, self.current.get(fid)
         self.release(fid, t)
         here = (float(position[0]), float(position[1]))
         for goal, note in ((p.goal, ''), (p.start, 'return to base')):
             fp = FlightPlan(fid, here, goal, p.layer, float(t), p.priority, p.operator)
             d = self._submit(fp, z_start=float(position[2]), pad_start=False, after=t + grace,
-                             max_delay=0.0, snap=snap)
+                             max_delay=0.0, snap=snap, layers=layers)
             if d.status == 'approved':
                 d.reason = note
+                if goal is not None and not note:
+                    self.plans[fid] = p
                 break
             if not d.blockers:                      # only traffic in the way: don't give up the goal
                 break

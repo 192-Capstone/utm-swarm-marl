@@ -17,3 +17,6 @@ gymnasium>=0.29
 h3>=4.1
 
 # Optional OSM map regeneration dependencies are in requirements-optional-osm.txt.
+
+# Optional: compiles the route search (envs/route_planner.py astar), same paths, ~10x faster on big maps
+numba>=0.60

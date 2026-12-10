@@ -1,0 +1,7137 @@
+- type: box
+  center:
+  - -287.0364
+  - -284.0666
+  half:
+  - 3.486
+  - 2.697
+  height: 12.0
+  yaw: -0.37270781
+- type: box
+  center:
+  - -283.6925
+  - -280.0472
+  half:
+  - 7.649
+  - 1.875
+  height: 12.0
+  yaw: 1.1928964
+- type: box
+  center:
+  - -292.5385
+  - -282.277
+  half:
+  - 12.926
+  - 2.369
+  height: 12.0
+  yaw: 1.19327465
+- type: box
+  center:
+  - -285.387
+  - -273.6457
+  half:
+  - 5.824
+  - 2.294
+  height: 12.0
+  yaw: -0.37276865
+- type: box
+  center:
+  - -131.4591
+  - -255.1593
+  half:
+  - 48.614
+  - 47.853
+  height: 9.0
+  yaw: -0.42569855
+- type: box
+  center:
+  - -311.8423
+  - -50.5441
+  half:
+  - 12.405
+  - 5.772
+  height: 12.0
+  yaw: -0.02159571
+- type: box
+  center:
+  - -312.9433
+  - -138.2308
+  half:
+  - 93.577
+  - 12.351
+  height: 12.0
+  yaw: 1.5582608
+- type: box
+  center:
+  - -292.1085
+  - -91.2645
+  half:
+  - 34.528
+  - 8.213
+  height: 12.0
+  yaw: 1.54911871
+- type: box
+  center:
+  - 242.8767
+  - -77.1766
+  half:
+  - 7.089
+  - 3.316
+  height: 12.0
+  yaw: 1.25253583
+- type: box
+  center:
+  - 257.8853
+  - -164.0839
+  half:
+  - 5.225
+  - 2.92
+  height: 12.0
+  yaw: 1.29136081
+- type: box
+  center:
+  - 222.6342
+  - -166.2835
+  half:
+  - 4.78
+  - 2.425
+  height: 12.0
+  yaw: -0.41279367
+- type: box
+  center:
+  - 207.274
+  - -272.8147
+  half:
+  - 5.885
+  - 4.499
+  height: 12.0
+  yaw: 1.36671541
+- type: box
+  center:
+  - 280.957
+  - -148.6461
+  half:
+  - 7.071
+  - 2.776
+  height: 12.0
+  yaw: -0.37918803
+- type: box
+  center:
+  - 228.3333
+  - -229.5788
+  half:
+  - 3.014
+  - 2.357
+  height: 12.0
+  yaw: -0.20912816
+- type: box
+  center:
+  - 292.6328
+  - -193.1508
+  half:
+  - 4.799
+  - 3.122
+  height: 12.0
+  yaw: -0.36495149
+- type: box
+  center:
+  - 205.9024
+  - -144.6339
+  half:
+  - 4.528
+  - 4.337
+  height: 12.0
+  yaw: 0.99747423
+- type: box
+  center:
+  - 221.8859
+  - -118.5687
+  half:
+  - 5.558
+  - 4.061
+  height: 12.0
+  yaw: 1.1566762
+- type: box
+  center:
+  - 237.0443
+  - -211.7125
+  half:
+  - 4.379
+  - 2.351
+  height: 12.0
+  yaw: 1.31726134
+- type: box
+  center:
+  - 244.036
+  - -127.4166
+  half:
+  - 7.249
+  - 2.263
+  height: 12.0
+  yaw: 1.27540202
+- type: box
+  center:
+  - 192.1346
+  - -173.4772
+  half:
+  - 7.267
+  - 5.097
+  height: 12.0
+  yaw: 1.11488752
+- type: box
+  center:
+  - 234.7424
+  - -203.6271
+  half:
+  - 6.623
+  - 1.209
+  height: 12.0
+  yaw: -0.29058194
+- type: box
+  center:
+  - 229.8549
+  - -71.3471
+  half:
+  - 7.091
+  - 6.197
+  height: 12.0
+  yaw: 1.14087276
+- type: box
+  center:
+  - 271.8701
+  - -242.6162
+  half:
+  - 7.442
+  - 4.321
+  height: 12.0
+  yaw: 1.32218004
+- type: box
+  center:
+  - 246.9266
+  - -108.4259
+  half:
+  - 8.984
+  - 7.131
+  height: 12.0
+  yaw: -0.39929082
+- type: box
+  center:
+  - 219.7934
+  - -180.6034
+  half:
+  - 10.499
+  - 4.133
+  height: 12.0
+  yaw: 1.16336289
+- type: box
+  center:
+  - 216.2961
+  - -223.4183
+  half:
+  - 6.522
+  - 5.547
+  height: 12.0
+  yaw: 1.35363224
+- type: box
+  center:
+  - 268.5919
+  - -156.7581
+  half:
+  - 5.391
+  - 3.345
+  height: 12.0
+  yaw: 1.19841898
+- type: box
+  center:
+  - 192.9686
+  - -235.5764
+  half:
+  - 5.738
+  - 3.562
+  height: 12.0
+  yaw: -0.27324413
+- type: box
+  center:
+  - 237.7797
+  - -191.5689
+  half:
+  - 8.197
+  - 4.924
+  height: 12.0
+  yaw: 1.19061644
+- type: box
+  center:
+  - 258.6
+  - -130.0811
+  half:
+  - 3.982
+  - 3.245
+  height: 12.0
+  yaw: 1.11578467
+- type: box
+  center:
+  - 253.6279
+  - -197.7572
+  half:
+  - 5.92
+  - 3.417
+  height: 12.0
+  yaw: -0.25447555
+- type: box
+  center:
+  - 182.4377
+  - -188.8683
+  half:
+  - 8.191
+  - 4.372
+  height: 12.0
+  yaw: 1.09245953
+- type: box
+  center:
+  - 169.1336
+  - -290.4526
+  half:
+  - 5.454
+  - 4.285
+  height: 12.0
+  yaw: -0.29442608
+- type: box
+  center:
+  - 310.0671
+  - -289.6368
+  half:
+  - 6.192
+  - 3.901
+  height: 12.0
+  yaw: -0.18280336
+- type: box
+  center:
+  - 238.4086
+  - -176.4466
+  half:
+  - 4.132
+  - 3.974
+  height: 12.0
+  yaw: 1.19378486
+- type: box
+  center:
+  - 308.1415
+  - -206.5712
+  half:
+  - 7.298
+  - 6.659
+  height: 12.0
+  yaw: -0.34825544
+- type: box
+  center:
+  - 195.4281
+  - -217.3692
+  half:
+  - 6.674
+  - 3.414
+  height: 12.0
+  yaw: 1.34836754
+- type: box
+  center:
+  - 185.7638
+  - -297.2143
+  half:
+  - 7.041
+  - 3.626
+  height: 12.0
+  yaw: -0.25339775
+- type: box
+  center:
+  - 245.8545
+  - -230.5141
+  half:
+  - 5.424
+  - 3.233
+  height: 12.0
+  yaw: -0.15201534
+- type: box
+  center:
+  - 264.4204
+  - -112.482
+  half:
+  - 5.095
+  - 2.761
+  height: 12.0
+  yaw: -0.34160972
+- type: box
+  center:
+  - 206.8407
+  - -179.0008
+  half:
+  - 4.551
+  - 4.322
+  height: 12.0
+  yaw: -0.47599772
+- type: box
+  center:
+  - 210.9494
+  - -175.5838
+  half:
+  - 9.229
+  - 2.513
+  height: 12.0
+  yaw: 1.0895962
+- type: box
+  center:
+  - 269.1222
+  - -95.9295
+  half:
+  - 11.302
+  - 2.607
+  height: 12.0
+  yaw: 1.1349144
+- type: box
+  center:
+  - 275.013
+  - -89.0408
+  half:
+  - 5.027
+  - 2.592
+  height: 12.0
+  yaw: -0.43143117
+- type: box
+  center:
+  - 203.7123
+  - -162.4704
+  half:
+  - 8.303
+  - 6.369
+  height: 12.0
+  yaw: -0.47918383
+- type: box
+  center:
+  - 210.6127
+  - -160.4195
+  half:
+  - 11.353
+  - 3.188
+  height: 12.0
+  yaw: 1.08612604
+- type: box
+  center:
+  - 305.2997
+  - -84.0156
+  half:
+  - 10.352
+  - 6.32
+  height: 12.0
+  yaw: -0.49256949
+- type: box
+  center:
+  - 312.8473
+  - -81.6184
+  half:
+  - 11.972
+  - 4.907
+  height: 12.0
+  yaw: 1.07224802
+- type: box
+  center:
+  - 205.168
+  - 15.003
+  half:
+  - 7.446
+  - 6.201
+  height: 12.0
+  yaw: -0.53867794
+- type: box
+  center:
+  - -254.8929
+  - 253.0068
+  half:
+  - 10.254
+  - 6.743
+  height: 12.0
+  yaw: 1.14453111
+- type: box
+  center:
+  - 258.1128
+  - 105.4645
+  half:
+  - 6.156
+  - 4.59
+  height: 12.0
+  yaw: -0.39703233
+- type: box
+  center:
+  - 205.9471
+  - 55.5322
+  half:
+  - 7.406
+  - 6.627
+  height: 12.0
+  yaw: 1.09093563
+- type: box
+  center:
+  - 265.0152
+  - 182.9958
+  half:
+  - 8.931
+  - 5.216
+  height: 12.0
+  yaw: 1.07459027
+- type: box
+  center:
+  - 292.7913
+  - 103.0588
+  half:
+  - 7.193
+  - 3.17
+  height: 12.0
+  yaw: 1.1328079
+- type: box
+  center:
+  - 267.2691
+  - 19.699
+  half:
+  - 6.62
+  - 4.915
+  height: 12.0
+  yaw: -0.48491685
+- type: box
+  center:
+  - 285.9238
+  - 289.91
+  half:
+  - 5.377
+  - 4.666
+  height: 12.0
+  yaw: 1.13774715
+- type: box
+  center:
+  - 171.4526
+  - -10.7487
+  half:
+  - 7.321
+  - 3.013
+  height: 12.0
+  yaw: 1.08564504
+- type: box
+  center:
+  - 209.9339
+  - 114.8849
+  half:
+  - 12.692
+  - 7.184
+  height: 12.0
+  yaw: -0.40874457
+- type: box
+  center:
+  - 260.6369
+  - 58.0783
+  half:
+  - 8.487
+  - 7.793
+  height: 12.0
+  yaw: 1.08727922
+- type: box
+  center:
+  - 266.1035
+  - 60.3198
+  half:
+  - 12.992
+  - 4.063
+  height: 12.0
+  yaw: 1.08202736
+- type: box
+  center:
+  - 211.8089
+  - 250.4878
+  half:
+  - 6.759
+  - 4.877
+  height: 12.0
+  yaw: 1.26342083
+- type: box
+  center:
+  - 234.4765
+  - 301.0241
+  half:
+  - 6.337
+  - 5.439
+  height: 12.0
+  yaw: 1.14006445
+- type: box
+  center:
+  - 227.2046
+  - 234.8025
+  half:
+  - 10.434
+  - 9.998
+  height: 12.0
+  yaw: -0.36294449
+- type: box
+  center:
+  - -260.4582
+  - 4.6817
+  half:
+  - 13.175
+  - 5.833
+  height: 12.0
+  yaw: 1.11089225
+- type: box
+  center:
+  - -123.6599
+  - -79.2139
+  half:
+  - 6.964
+  - 5.46
+  height: 12.0
+  yaw: -0.44431006
+- type: box
+  center:
+  - -144.9024
+  - 37.0707
+  half:
+  - 9.476
+  - 3.842
+  height: 12.0
+  yaw: 1.10951852
+- type: box
+  center:
+  - -0.1268
+  - 54.4625
+  half:
+  - 7.548
+  - 2.634
+  height: 12.0
+  yaw: 1.10297937
+- type: box
+  center:
+  - -80.8513
+  - 24.9595
+  half:
+  - 8.222
+  - 6.52
+  height: 12.0
+  yaw: 1.12141381
+- type: box
+  center:
+  - -65.9762
+  - -100.9704
+  half:
+  - 11.463
+  - 5.203
+  height: 12.0
+  yaw: 1.21155638
+- type: box
+  center:
+  - -14.8062
+  - -85.6587
+  half:
+  - 5.747
+  - 5.017
+  height: 12.0
+  yaw: 1.16462293
+- type: box
+  center:
+  - -68.1877
+  - 47.5924
+  half:
+  - 7.004
+  - 6.433
+  height: 12.0
+  yaw: -0.52227342
+- type: box
+  center:
+  - -245.2538
+  - -42.0899
+  half:
+  - 13.781
+  - 5.579
+  height: 12.0
+  yaw: 1.11470196
+- type: box
+  center:
+  - 34.7608
+  - -82.5455
+  half:
+  - 5.832
+  - 4.564
+  height: 12.0
+  yaw: 1.27380454
+- type: box
+  center:
+  - -114.3398
+  - 13.2803
+  half:
+  - 12.089
+  - 7.359
+  height: 12.0
+  yaw: 1.10213717
+- type: box
+  center:
+  - -224.8642
+  - -8.8462
+  half:
+  - 6.146
+  - 4.832
+  height: 12.0
+  yaw: 1.17715524
+- type: box
+  center:
+  - -34.3962
+  - -33.0644
+  half:
+  - 8.584
+  - 4.384
+  height: 12.0
+  yaw: 1.20445477
+- type: box
+  center:
+  - -279.1062
+  - -21.493
+  half:
+  - 12.428
+  - 7.049
+  height: 12.0
+  yaw: 1.12812237
+- type: box
+  center:
+  - 49.4645
+  - 29.3534
+  half:
+  - 6.39
+  - 4.02
+  height: 12.0
+  yaw: -0.46253167
+- type: box
+  center:
+  - -294.4992
+  - -13.0415
+  half:
+  - 12.498
+  - 7.375
+  height: 12.0
+  yaw: 1.07567238
+- type: box
+  center:
+  - -103.033
+  - 36.4253
+  half:
+  - 9.096
+  - 6.901
+  height: 12.0
+  yaw: -0.48751642
+- type: box
+  center:
+  - -23.2051
+  - 28.3978
+  half:
+  - 9.388
+  - 8.513
+  height: 12.0
+  yaw: 1.13789848
+- type: box
+  center:
+  - -62.0657
+  - 19.2213
+  half:
+  - 12.195
+  - 7.772
+  height: 12.0
+  yaw: 1.11516537
+- type: box
+  center:
+  - -213.6923
+  - -43.8415
+  half:
+  - 8.641
+  - 3.872
+  height: 12.0
+  yaw: -0.50772197
+- type: box
+  center:
+  - -23.142
+  - 8.1793
+  half:
+  - 7.015
+  - 4.361
+  height: 12.0
+  yaw: 1.17727844
+- type: box
+  center:
+  - -165.6468
+  - -66.4038
+  half:
+  - 5.824
+  - 3.929
+  height: 12.0
+  yaw: -0.44183704
+- type: box
+  center:
+  - 69.9433
+  - -89.701
+  half:
+  - 9.361
+  - 5.97
+  height: 12.0
+  yaw: 1.09859737
+- type: box
+  center:
+  - -99.7546
+  - -75.3527
+  half:
+  - 5.322
+  - 3.486
+  height: 12.0
+  yaw: 1.1332511
+- type: box
+  center:
+  - 29.1923
+  - 3.3281
+  half:
+  - 5.333
+  - 4.211
+  height: 12.0
+  yaw: -0.48133369
+- type: box
+  center:
+  - -126.9749
+  - 23.3037
+  half:
+  - 9.441
+  - 6.693
+  height: 12.0
+  yaw: 1.09310669
+- type: box
+  center:
+  - -18.6809
+  - 46.3748
+  half:
+  - 7.853
+  - 7.014
+  height: 12.0
+  yaw: -0.47720161
+- type: box
+  center:
+  - -73.5077
+  - 36.336
+  half:
+  - 6.111
+  - 3.744
+  height: 12.0
+  yaw: -0.44436572
+- type: box
+  center:
+  - -262.2528
+  - -32.6418
+  half:
+  - 14.367
+  - 12.054
+  height: 12.0
+  yaw: 1.12344446
+- type: box
+  center:
+  - -60.9903
+  - 60.0025
+  half:
+  - 7.817
+  - 5.669
+  height: 12.0
+  yaw: -0.43163785
+- type: box
+  center:
+  - -1.357
+  - 15.5782
+  half:
+  - 6.53
+  - 5.139
+  height: 12.0
+  yaw: 1.1373571
+- type: box
+  center:
+  - -228.7194
+  - -20.0214
+  half:
+  - 5.771
+  - 4.998
+  height: 12.0
+  yaw: -0.38197644
+- type: box
+  center:
+  - -175.6297
+  - 11.5876
+  half:
+  - 10.314
+  - 4.575
+  height: 12.0
+  yaw: 1.19958763
+- type: box
+  center:
+  - -145.0269
+  - -18.3352
+  half:
+  - 12.684
+  - 8.957
+  height: 12.0
+  yaw: 0.99476078
+- type: box
+  center:
+  - -149.2058
+  - -74.3409
+  half:
+  - 10.432
+  - 4.481
+  height: 12.0
+  yaw: -0.37844185
+- type: box
+  center:
+  - 50.4692
+  - -86.7428
+  half:
+  - 9.583
+  - 7.331
+  height: 12.0
+  yaw: -0.21930404
+- type: box
+  center:
+  - -277.0806
+  - 13.3864
+  half:
+  - 13.087
+  - 9.543
+  height: 12.0
+  yaw: 1.09899035
+- type: box
+  center:
+  - 67.8213
+  - -68.7948
+  half:
+  - 7.594
+  - 5.929
+  height: 12.0
+  yaw: 1.31419805
+- type: box
+  center:
+  - -92.4115
+  - 27.9922
+  half:
+  - 5.25
+  - 2.719
+  height: 12.0
+  yaw: 1.04205075
+- type: box
+  center:
+  - -116.7685
+  - -8.1339
+  half:
+  - 4.658
+  - 3.075
+  height: 12.0
+  yaw: -0.48944368
+- type: box
+  center:
+  - -120.9574
+  - -15.8568
+  half:
+  - 11.835
+  - 4.658
+  height: 12.0
+  yaw: 1.07574573
+- type: box
+  center:
+  - -115.6323
+  - -22.1453
+  half:
+  - 12.381
+  - 8.761
+  height: 12.0
+  yaw: -0.48937788
+- type: box
+  center:
+  - -294.989
+  - -264.1436
+  half:
+  - 8.651
+  - 5.862
+  height: 12.0
+  yaw: 1.20246785
+- type: box
+  center:
+  - -243.4851
+  - -74.8112
+  half:
+  - 4.384
+  - 3.443
+  height: 12.0
+  yaw: -0.62187981
+- type: box
+  center:
+  - -277.5574
+  - -288.4819
+  half:
+  - 6.11
+  - 4.32
+  height: 12.0
+  yaw: -0.43425222
+- type: box
+  center:
+  - -271.6735
+  - -274.9892
+  half:
+  - 10.001
+  - 6.361
+  height: 12.0
+  yaw: 1.15746984
+- type: box
+  center:
+  - -301.774
+  - -281.9404
+  half:
+  - 10.115
+  - 5.895
+  height: 12.0
+  yaw: 1.20573488
+- type: box
+  center:
+  - -234.4853
+  - -82.3087
+  half:
+  - 6.715
+  - 3.831
+  height: 12.0
+  yaw: -0.58213131
+- type: box
+  center:
+  - -284.701
+  - -295.4782
+  half:
+  - 6.068
+  - 3.514
+  height: 12.0
+  yaw: -0.37615936
+- type: box
+  center:
+  - -221.1539
+  - 195.7565
+  half:
+  - 10.272
+  - 5.684
+  height: 12.0
+  yaw: 1.09023569
+- type: box
+  center:
+  - -155.7352
+  - 39.0259
+  half:
+  - 10.215
+  - 4.6
+  height: 12.0
+  yaw: 1.10202277
+- type: box
+  center:
+  - -291.6144
+  - 282.5037
+  half:
+  - 18.422
+  - 16.591
+  height: 12.0
+  yaw: -0.49425926
+- type: box
+  center:
+  - 143.2454
+  - -252.274
+  half:
+  - 5.564
+  - 5.136
+  height: 12.0
+  yaw: -0.33263662
+- type: box
+  center:
+  - 39.1288
+  - 105.1273
+  half:
+  - 12.232
+  - 4.69
+  height: 12.0
+  yaw: 1.1186025
+- type: box
+  center:
+  - 66.234
+  - 61.9741
+  half:
+  - 4.78
+  - 4.668
+  height: 12.0
+  yaw: -0.48470497
+- type: box
+  center:
+  - 152.8752
+  - -86.8371
+  half:
+  - 9.84
+  - 5.897
+  height: 12.0
+  yaw: -0.53941156
+- type: box
+  center:
+  - 121.4458
+  - -256.0921
+  half:
+  - 5.312
+  - 4.449
+  height: 12.0
+  yaw: 1.22004858
+- type: box
+  center:
+  - 144.0869
+  - -266.2469
+  half:
+  - 5.419
+  - 3.665
+  height: 12.0
+  yaw: 1.29899503
+- type: box
+  center:
+  - 47.1021
+  - 96.0863
+  half:
+  - 13.427
+  - 4.254
+  height: 12.0
+  yaw: 1.15880072
+- type: box
+  center:
+  - -40.8933
+  - 109.8317
+  half:
+  - 7.798
+  - 4.702
+  height: 12.0
+  yaw: -0.51658943
+- type: box
+  center:
+  - -178.9154
+  - 163.3608
+  half:
+  - 4.909
+  - 2.994
+  height: 12.0
+  yaw: 1.05226734
+- type: box
+  center:
+  - 34.4473
+  - 72.5899
+  half:
+  - 12.34
+  - 7.163
+  height: 12.0
+  yaw: 1.09725801
+- type: box
+  center:
+  - -189.4509
+  - 182.6488
+  half:
+  - 4.565
+  - 3.353
+  height: 12.0
+  yaw: -0.49883604
+- type: box
+  center:
+  - 159.3306
+  - -273.3214
+  half:
+  - 5.211
+  - 4.846
+  height: 12.0
+  yaw: -0.37141862
+- type: box
+  center:
+  - 150.161
+  - 66.2373
+  half:
+  - 5.363
+  - 5.052
+  height: 12.0
+  yaw: -0.4345902
+- type: box
+  center:
+  - 94.9478
+  - 65.3749
+  half:
+  - 19.454
+  - 8.187
+  height: 12.0
+  yaw: -0.33677691
+- type: box
+  center:
+  - -11.615
+  - 109.4688
+  half:
+  - 7.53
+  - 4.817
+  height: 12.0
+  yaw: -0.5360493
+- type: box
+  center:
+  - 67.6191
+  - 82.8327
+  half:
+  - 7.778
+  - 6.05
+  height: 12.0
+  yaw: 1.10485711
+- type: box
+  center:
+  - -173.6877
+  - 172.4799
+  half:
+  - 4.663
+  - 3.252
+  height: 12.0
+  yaw: 1.009674
+- type: box
+  center:
+  - -57.8897
+  - 157.1718
+  half:
+  - 6.728
+  - 3.843
+  height: 12.0
+  yaw: -0.47019271
+- type: box
+  center:
+  - 137.6072
+  - -279.3194
+  half:
+  - 6.136
+  - 5.953
+  height: 12.0
+  yaw: 1.32343912
+- type: box
+  center:
+  - 131.2088
+  - -303.1179
+  half:
+  - 5.787
+  - 5.184
+  height: 12.0
+  yaw: -0.31146618
+- type: box
+  center:
+  - 118.2966
+  - -272.6733
+  half:
+  - 7.268
+  - 5.526
+  height: 12.0
+  yaw: 1.29791273
+- type: box
+  center:
+  - 153.1918
+  - -233.637
+  half:
+  - 4.851
+  - 3.381
+  height: 12.0
+  yaw: 1.25782733
+- type: box
+  center:
+  - -195.3629
+  - 175.7203
+  half:
+  - 7.041
+  - 3.311
+  height: 12.0
+  yaw: -0.50492517
+- type: box
+  center:
+  - 154.7917
+  - -285.0626
+  half:
+  - 5.468
+  - 5.195
+  height: 12.0
+  yaw: 1.31893285
+- type: box
+  center:
+  - 73.6096
+  - 106.162
+  half:
+  - 7.78
+  - 4.449
+  height: 12.0
+  yaw: 1.18752166
+- type: box
+  center:
+  - 82.1099
+  - 50.8709
+  half:
+  - 12.178
+  - 5.269
+  height: 12.0
+  yaw: -0.43032216
+- type: box
+  center:
+  - 50.3127
+  - 71.6599
+  half:
+  - 5.594
+  - 3.569
+  height: 12.0
+  yaw: 1.12455353
+- type: box
+  center:
+  - 160.3783
+  - -259.3573
+  half:
+  - 5.433
+  - 3.323
+  height: 12.0
+  yaw: 1.28650147
+- type: box
+  center:
+  - 113.8369
+  - 82.1485
+  half:
+  - 8.55
+  - 4.43
+  height: 12.0
+  yaw: -0.15588586
+- type: box
+  center:
+  - -185.7817
+  - 132.141
+  half:
+  - 7.859
+  - 6.915
+  height: 12.0
+  yaw: -0.5042814
+- type: box
+  center:
+  - 51.3268
+  - 55.1041
+  half:
+  - 12.218
+  - 5.167
+  height: 12.0
+  yaw: -0.52888416
+- type: box
+  center:
+  - -35.428
+  - 120.1321
+  half:
+  - 6.32
+  - 4.829
+  height: 12.0
+  yaw: -0.45392976
+- type: box
+  center:
+  - -26.072
+  - 241.8013
+  half:
+  - 6.409
+  - 4.918
+  height: 12.0
+  yaw: -0.44013293
+- type: box
+  center:
+  - -50.6537
+  - 287.7365
+  half:
+  - 8.411
+  - 5.474
+  height: 12.0
+  yaw: -0.37361597
+- type: box
+  center:
+  - -71.4378
+  - 204.9177
+  half:
+  - 6.663
+  - 4.768
+  height: 12.0
+  yaw: 1.07172421
+- type: box
+  center:
+  - -28.6836
+  - 255.8336
+  half:
+  - 4.78
+  - 4.351
+  height: 12.0
+  yaw: -0.4738036
+- type: box
+  center:
+  - -39.8924
+  - 249.3332
+  half:
+  - 5.921
+  - 3.657
+  height: 12.0
+  yaw: -0.42669653
+- type: box
+  center:
+  - -129.3258
+  - 262.018
+  half:
+  - 5.267
+  - 3.405
+  height: 12.0
+  yaw: -0.50275165
+- type: box
+  center:
+  - -18.1448
+  - 250.7429
+  half:
+  - 5.017
+  - 3.944
+  height: 12.0
+  yaw: -0.49491258
+- type: box
+  center:
+  - -103.5053
+  - 227.2427
+  half:
+  - 7.326
+  - 6.552
+  height: 12.0
+  yaw: -0.49518095
+- type: box
+  center:
+  - -58.3154
+  - 275.0782
+  half:
+  - 6.58
+  - 5.796
+  height: 12.0
+  yaw: -0.42070005
+- type: box
+  center:
+  - 86.3773
+  - 261.3412
+  half:
+  - 9.414
+  - 5.64
+  height: 12.0
+  yaw: 1.12058142
+- type: box
+  center:
+  - 56.9295
+  - 286.5487
+  half:
+  - 7.793
+  - 4.605
+  height: 12.0
+  yaw: -0.50453934
+- type: box
+  center:
+  - 51.6341
+  - 276.6263
+  half:
+  - 5.592
+  - 4.851
+  height: 12.0
+  yaw: 1.07422835
+- type: box
+  center:
+  - 27.9671
+  - 111.1639
+  half:
+  - 10.74
+  - 5.138
+  height: 12.0
+  yaw: 1.07925113
+- type: box
+  center:
+  - 125.8015
+  - 285.0806
+  half:
+  - 5.418
+  - 3.443
+  height: 12.0
+  yaw: 1.06446249
+- type: box
+  center:
+  - 138.9929
+  - 305.4054
+  half:
+  - 6.206
+  - 4.378
+  height: 12.0
+  yaw: 1.11475197
+- type: box
+  center:
+  - 82.3801
+  - 285.173
+  half:
+  - 5.357
+  - 2.952
+  height: 12.0
+  yaw: -0.5460177
+- type: box
+  center:
+  - 24.0932
+  - 31.9917
+  half:
+  - 14.57
+  - 5.678
+  height: 12.0
+  yaw: 1.14057214
+- type: box
+  center:
+  - 5.1204
+  - 40.1523
+  half:
+  - 15.721
+  - 6.276
+  height: 12.0
+  yaw: 1.11100099
+- type: box
+  center:
+  - 5.4024
+  - 302.356
+  half:
+  - 8.424
+  - 4.242
+  height: 12.0
+  yaw: -0.5970846
+- type: box
+  center:
+  - -118.0136
+  - 280.3145
+  half:
+  - 5.9
+  - 3.85
+  height: 12.0
+  yaw: -0.46725638
+- type: box
+  center:
+  - -13.5241
+  - 281.7685
+  half:
+  - 6.905
+  - 4.723
+  height: 12.0
+  yaw: -0.44632268
+- type: box
+  center:
+  - -125.1691
+  - 269.1281
+  half:
+  - 5.601
+  - 3.728
+  height: 12.0
+  yaw: -0.53437045
+- type: box
+  center:
+  - 75.9107
+  - 267.883
+  half:
+  - 9.447
+  - 3.894
+  height: 12.0
+  yaw: 1.0626342
+- type: box
+  center:
+  - -46.1667
+  - -27.4934
+  half:
+  - 8.333
+  - 7.036
+  height: 12.0
+  yaw: 1.14113277
+- type: box
+  center:
+  - -152.1625
+  - 12.057
+  half:
+  - 13.844
+  - 9.64
+  height: 12.0
+  yaw: -0.48302154
+- type: box
+  center:
+  - 26.8831
+  - 290.4183
+  half:
+  - 7.366
+  - 5.822
+  height: 12.0
+  yaw: -0.52091854
+- type: box
+  center:
+  - -82.8594
+  - -31.5115
+  half:
+  - 31.427
+  - 20.484
+  height: 12.0
+  yaw: 1.07477425
+- type: box
+  center:
+  - 37.1726
+  - 15.6132
+  half:
+  - 4.593
+  - 4.419
+  height: 12.0
+  yaw: 1.04062844
+- type: box
+  center:
+  - 10.3119
+  - -48.177
+  half:
+  - 9.197
+  - 4.334
+  height: 12.0
+  yaw: 1.22070575
+- type: box
+  center:
+  - 150.6283
+  - 243.9303
+  half:
+  - 9.185
+  - 3.415
+  height: 12.0
+  yaw: 1.1725696
+- type: box
+  center:
+  - 131.4098
+  - 255.459
+  half:
+  - 9.783
+  - 3.65
+  height: 12.0
+  yaw: 1.13922232
+- type: box
+  center:
+  - 96.4815
+  - 175.1924
+  half:
+  - 9.281
+  - 6.208
+  height: 12.0
+  yaw: -0.5278112
+- type: box
+  center:
+  - -33.0895
+  - -62.4749
+  half:
+  - 7.601
+  - 4.417
+  height: 12.0
+  yaw: -0.38811349
+- type: box
+  center:
+  - 40.3583
+  - -57.9249
+  half:
+  - 7.346
+  - 4.616
+  height: 12.0
+  yaw: 1.21187998
+- type: box
+  center:
+  - 74.5403
+  - 3.3157
+  half:
+  - 7.305
+  - 4.541
+  height: 12.0
+  yaw: -0.49251916
+- type: box
+  center:
+  - 34.0226
+  - -107.8089
+  half:
+  - 15.836
+  - 6.548
+  height: 12.0
+  yaw: 1.23959137
+- type: box
+  center:
+  - -10.1192
+  - -124.4676
+  half:
+  - 9.265
+  - 3.743
+  height: 12.0
+  yaw: 1.24284189
+- type: box
+  center:
+  - -7.1202
+  - -120.6612
+  half:
+  - 5.341
+  - 4.713
+  height: 12.0
+  yaw: -0.32472834
+- type: box
+  center:
+  - 97.7939
+  - 254.7981
+  half:
+  - 8.834
+  - 5.538
+  height: 12.0
+  yaw: 1.0779361
+- type: box
+  center:
+  - 60.3716
+  - 3.4051
+  half:
+  - 11.708
+  - 4.752
+  height: 12.0
+  yaw: 1.08220005
+- type: box
+  center:
+  - 41.6287
+  - 24.802
+  half:
+  - 4.884
+  - 2.716
+  height: 12.0
+  yaw: -0.51408803
+- type: box
+  center:
+  - 11.7569
+  - -24.6445
+  half:
+  - 6.681
+  - 4.224
+  height: 12.0
+  yaw: 1.14841757
+- type: box
+  center:
+  - 48.9699
+  - -260.7323
+  half:
+  - 10.735
+  - 7.336
+  height: 12.0
+  yaw: -0.36700246
+- type: box
+  center:
+  - 75.1399
+  - -251.5896
+  half:
+  - 5.313
+  - 4.862
+  height: 12.0
+  yaw: -0.3810348
+- type: box
+  center:
+  - -250.8616
+  - 146.1792
+  half:
+  - 8.559
+  - 6.052
+  height: 12.0
+  yaw: 1.23249694
+- type: box
+  center:
+  - 101.8174
+  - -205.1033
+  half:
+  - 11.431
+  - 6.417
+  height: 12.0
+  yaw: -0.44644471
+- type: box
+  center:
+  - -193.9301
+  - -29.6441
+  half:
+  - 11.203
+  - 5.208
+  height: 12.0
+  yaw: 1.23940115
+- type: box
+  center:
+  - -86.3404
+  - 284.1214
+  half:
+  - 5.915
+  - 5.013
+  height: 12.0
+  yaw: 1.24480184
+- type: box
+  center:
+  - -264.7922
+  - 152.2654
+  half:
+  - 8.224
+  - 6.606
+  height: 12.0
+  yaw: 1.30541308
+- type: box
+  center:
+  - 81.9692
+  - -198.9719
+  half:
+  - 10.261
+  - 7.782
+  height: 12.0
+  yaw: 1.16216866
+- type: box
+  center:
+  - -238.9143
+  - 203.2099
+  half:
+  - 13.421
+  - 4.184
+  height: 12.0
+  yaw: 1.09442405
+- type: box
+  center:
+  - -130.571
+  - -62.4576
+  half:
+  - 9.292
+  - 4.907
+  height: 12.0
+  yaw: 1.1205079
+- type: box
+  center:
+  - 29.6949
+  - -303.9222
+  half:
+  - 11.5
+  - 5.352
+  height: 12.0
+  yaw: -0.40321413
+- type: box
+  center:
+  - 3.8706
+  - 257.8729
+  half:
+  - 9.321
+  - 7.281
+  height: 12.0
+  yaw: 1.13654573
+- type: box
+  center:
+  - 33.1906
+  - -295.7393
+  half:
+  - 10.464
+  - 3.645
+  height: 12.0
+  yaw: -0.39501673
+- type: box
+  center:
+  - 17.4778
+  - 245.6564
+  half:
+  - 8.602
+  - 6.693
+  height: 12.0
+  yaw: -0.42624535
+- type: box
+  center:
+  - 63.7741
+  - -247.3982
+  half:
+  - 5.287
+  - 4.27
+  height: 12.0
+  yaw: -0.36994825
+- type: box
+  center:
+  - -244.6914
+  - -2.6147
+  half:
+  - 12.736
+  - 4.934
+  height: 12.0
+  yaw: 1.10887801
+- type: box
+  center:
+  - -155.6521
+  - -50.39
+  half:
+  - 10.257
+  - 6.588
+  height: 12.0
+  yaw: 1.2652701
+- type: box
+  center:
+  - -46.0069
+  - -186.2834
+  half:
+  - 6.57
+  - 4.083
+  height: 12.0
+  yaw: 1.11419375
+- type: box
+  center:
+  - 287.9844
+  - -275.6574
+  half:
+  - 5.247
+  - 4.89
+  height: 12.0
+  yaw: 1.2761294
+- type: box
+  center:
+  - -22.0053
+  - -37.7159
+  half:
+  - 9.27
+  - 4.191
+  height: 12.0
+  yaw: 1.19011322
+- type: box
+  center:
+  - -195.7766
+  - -126.2258
+  half:
+  - 19.009
+  - 4.436
+  height: 12.0
+  yaw: 1.060744
+- type: box
+  center:
+  - -170.5731
+  - 69.368
+  half:
+  - 9.44
+  - 7.252
+  height: 12.0
+  yaw: 1.07857605
+- type: box
+  center:
+  - -156.6225
+  - 87.1154
+  half:
+  - 6.755
+  - 4.762
+  height: 12.0
+  yaw: -0.40092281
+- type: box
+  center:
+  - -50.006
+  - 13.5038
+  half:
+  - 12.546
+  - 3.933
+  height: 12.0
+  yaw: 1.1012519
+- type: box
+  center:
+  - 130.8762
+  - 133.1812
+  half:
+  - 12.821
+  - 3.935
+  height: 12.0
+  yaw: 1.10842881
+- type: box
+  center:
+  - -214.6253
+  - 88.9154
+  half:
+  - 7.406
+  - 6.997
+  height: 12.0
+  yaw: 1.05575204
+- type: box
+  center:
+  - -183.4444
+  - -122.4973
+  half:
+  - 7.552
+  - 4.51
+  height: 12.0
+  yaw: 1.0608238
+- type: box
+  center:
+  - -179.6256
+  - 105.7462
+  half:
+  - 9.521
+  - 8.375
+  height: 12.0
+  yaw: -0.4122057
+- type: box
+  center:
+  - -171.5678
+  - -131.6041
+  half:
+  - 9.773
+  - 3.744
+  height: 12.0
+  yaw: 1.060718
+- type: box
+  center:
+  - 55.4222
+  - -302.4389
+  half:
+  - 6.741
+  - 4.385
+  height: 12.0
+  yaw: 1.22117887
+- type: box
+  center:
+  - -65.32
+  - 94.1923
+  half:
+  - 11.781
+  - 5.581
+  height: 12.0
+  yaw: 1.08120481
+- type: box
+  center:
+  - -122.1766
+  - 66.8789
+  half:
+  - 17.158
+  - 14.986
+  height: 12.0
+  yaw: 1.0514305
+- type: box
+  center:
+  - -83.7207
+  - 215.011
+  half:
+  - 7.132
+  - 6.986
+  height: 12.0
+  yaw: -0.45094442
+- type: box
+  center:
+  - -38.8598
+  - 234.1668
+  half:
+  - 10.034
+  - 3.611
+  height: 12.0
+  yaw: -0.4958451
+- type: box
+  center:
+  - -123.5084
+  - 126.7257
+  half:
+  - 19.974
+  - 14.577
+  height: 12.0
+  yaw: -0.49758265
+- type: box
+  center:
+  - 1.5855
+  - 229.9205
+  half:
+  - 9.719
+  - 5.322
+  height: 12.0
+  yaw: -0.45933972
+- type: box
+  center:
+  - -220.8157
+  - 64.3885
+  half:
+  - 11.341
+  - 5.291
+  height: 12.0
+  yaw: 1.08210338
+- type: box
+  center:
+  - -200.8039
+  - -66.0558
+  half:
+  - 19.074
+  - 10.085
+  height: 12.0
+  yaw: 1.13010196
+- type: box
+  center:
+  - 228.1604
+  - -42.804
+  half:
+  - 7.396
+  - 4.695
+  height: 12.0
+  yaw: 1.02692889
+- type: box
+  center:
+  - 271.7964
+  - 134.0248
+  half:
+  - 6.108
+  - 4.77
+  height: 12.0
+  yaw: 1.03672669
+- type: box
+  center:
+  - 227.5241
+  - -246.7231
+  half:
+  - 4.487
+  - 3.222
+  height: 12.0
+  yaw: 1.49120561
+- type: box
+  center:
+  - 282.9339
+  - -109.5551
+  half:
+  - 6.55
+  - 5.699
+  height: 12.0
+  yaw: 1.11452841
+- type: box
+  center:
+  - -247.3815
+  - 283.2369
+  half:
+  - 10.585
+  - 3.552
+  height: 12.0
+  yaw: -0.26297341
+- type: box
+  center:
+  - -268.3286
+  - 213.8333
+  half:
+  - 19.114
+  - 8.257
+  height: 12.0
+  yaw: 1.08548355
+- type: box
+  center:
+  - -265.4949
+  - 120.7756
+  half:
+  - 16.9
+  - 7.846
+  height: 12.0
+  yaw: 1.10965797
+- type: box
+  center:
+  - -281.4754
+  - 158.3957
+  half:
+  - 8.976
+  - 5.851
+  height: 12.0
+  yaw: 1.21054654
+- type: box
+  center:
+  - -279.3279
+  - 182.8042
+  half:
+  - 11.834
+  - 7.878
+  height: 12.0
+  yaw: -0.40072241
+- type: box
+  center:
+  - -20.5715
+  - -283.9339
+  half:
+  - 10.977
+  - 5.021
+  height: 12.0
+  yaw: -0.363311
+- type: box
+  center:
+  - 184.5859
+  - -74.871
+  half:
+  - 10.015
+  - 4.283
+  height: 12.0
+  yaw: 1.23810117
+- type: box
+  center:
+  - 215.7488
+  - 175.4295
+  half:
+  - 7.661
+  - 3.869
+  height: 12.0
+  yaw: 1.11543371
+- type: box
+  center:
+  - 201.9667
+  - -190.2594
+  half:
+  - 4.511
+  - 3.471
+  height: 12.0
+  yaw: 1.12010927
+- type: box
+  center:
+  - 203.5834
+  - -109.0842
+  half:
+  - 6.786
+  - 4.849
+  height: 12.0
+  yaw: 1.1934669
+- type: box
+  center:
+  - 302.5288
+  - 36.5774
+  half:
+  - 6.799
+  - 3.515
+  height: 12.0
+  yaw: 1.12571831
+- type: box
+  center:
+  - 199.9183
+  - -26.8222
+  half:
+  - 7.585
+  - 3.916
+  height: 12.0
+  yaw: 1.03590887
+- type: box
+  center:
+  - 201.8972
+  - 1.8743
+  half:
+  - 4.805
+  - 2.628
+  height: 12.0
+  yaw: 1.0806961
+- type: box
+  center:
+  - 243.6483
+  - -28.3949
+  half:
+  - 4.983
+  - 3.212
+  height: 12.0
+  yaw: -0.41515583
+- type: box
+  center:
+  - 296.4933
+  - -107.3479
+  half:
+  - 9.743
+  - 3.169
+  height: 12.0
+  yaw: 1.17411939
+- type: box
+  center:
+  - 246.3046
+  - 35.306
+  half:
+  - 7.762
+  - 3.158
+  height: 12.0
+  yaw: 1.10486264
+- type: box
+  center:
+  - 260.1674
+  - -20.9604
+  half:
+  - 5.287
+  - 4.968
+  height: 12.0
+  yaw: -0.34110366
+- type: box
+  center:
+  - 290.0355
+  - 30.9549
+  half:
+  - 4.034
+  - 3.48
+  height: 12.0
+  yaw: -0.55044105
+- type: box
+  center:
+  - 224.0404
+  - 137.588
+  half:
+  - 14.619
+  - 10.638
+  height: 12.0
+  yaw: -0.50014685
+- type: box
+  center:
+  - 290.0033
+  - 161.8837
+  half:
+  - 5.193
+  - 2.362
+  height: 12.0
+  yaw: -0.50993805
+- type: box
+  center:
+  - 280.6825
+  - 44.9136
+  half:
+  - 3.83
+  - 3.421
+  height: 12.0
+  yaw: 1.00304795
+- type: box
+  center:
+  - 302.8199
+  - 213.361
+  half:
+  - 4.774
+  - 3.532
+  height: 12.0
+  yaw: -0.47433664
+- type: box
+  center:
+  - 236.4283
+  - -12.2505
+  half:
+  - 7.081
+  - 1.994
+  height: 12.0
+  yaw: -0.43138091
+- type: box
+  center:
+  - 254.9702
+  - 137.1037
+  half:
+  - 10.466
+  - 5.858
+  height: 12.0
+  yaw: 1.0836527
+- type: box
+  center:
+  - 299.7346
+  - 200.1455
+  half:
+  - 4.276
+  - 4.129
+  height: 12.0
+  yaw: 1.15478962
+- type: box
+  center:
+  - 190.9431
+  - -288.1455
+  half:
+  - 5.037
+  - 3.106
+  height: 12.0
+  yaw: 1.4488764
+- type: box
+  center:
+  - 211.5583
+  - -195.0719
+  half:
+  - 2.99
+  - 1.672
+  height: 12.0
+  yaw: 1.20603807
+- type: box
+  center:
+  - 302.8988
+  - 271.0304
+  half:
+  - 11.023
+  - 3.509
+  height: 12.0
+  yaw: -0.38422932
+- type: box
+  center:
+  - 196.3111
+  - 146.8886
+  half:
+  - 6.455
+  - 2.719
+  height: 12.0
+  yaw: -0.48510613
+- type: box
+  center:
+  - 179.524
+  - -269.027
+  half:
+  - 3.9
+  - 2.878
+  height: 12.0
+  yaw: -0.2843059
+- type: box
+  center:
+  - 206.4261
+  - -224.9073
+  half:
+  - 4.467
+  - 2.517
+  height: 12.0
+  yaw: 1.39844044
+- type: box
+  center:
+  - 215.3723
+  - -90.1518
+  half:
+  - 7.943
+  - 3.666
+  height: 12.0
+  yaw: -0.38103177
+- type: box
+  center:
+  - 212.8192
+  - -132.935
+  half:
+  - 4.416
+  - 4.109
+  height: 12.0
+  yaw: 1.07502556
+- type: box
+  center:
+  - 267.3595
+  - 124.5595
+  half:
+  - 4.96
+  - 2.712
+  height: 12.0
+  yaw: -0.50778256
+- type: box
+  center:
+  - 284.7482
+  - -95.1845
+  half:
+  - 3.161
+  - 3.046
+  height: 12.0
+  yaw: 1.16915523
+- type: box
+  center:
+  - 252.1612
+  - 46.6287
+  half:
+  - 4.63
+  - 3.393
+  height: 12.0
+  yaw: -0.50634296
+- type: box
+  center:
+  - 226.8333
+  - -284.1795
+  half:
+  - 4.328
+  - 3.007
+  height: 12.0
+  yaw: -0.11062748
+- type: box
+  center:
+  - 288.5423
+  - 53.539
+  half:
+  - 5.75
+  - 5.369
+  height: 12.0
+  yaw: 1.09091554
+- type: box
+  center:
+  - 283.0812
+  - -124.6584
+  half:
+  - 5.716
+  - 2.896
+  height: 12.0
+  yaw: 1.22212286
+- type: box
+  center:
+  - 306.9985
+  - -134.3296
+  half:
+  - 5.247
+  - 4.924
+  height: 12.0
+  yaw: 1.15534436
+- type: box
+  center:
+  - 280.4889
+  - 6.6263
+  half:
+  - 9.033
+  - 3.802
+  height: 18.3
+  yaw: -0.54186549
+- type: box
+  center:
+  - 197.0086
+  - -256.6623
+  half:
+  - 4.437
+  - 3.172
+  height: 12.0
+  yaw: -0.20012456
+- type: box
+  center:
+  - 279.2251
+  - 199.2297
+  half:
+  - 8.075
+  - 3.548
+  height: 12.0
+  yaw: 1.32706682
+- type: box
+  center:
+  - 195.1987
+  - 189.2639
+  half:
+  - 6.412
+  - 4.162
+  height: 12.0
+  yaw: -0.56995505
+- type: box
+  center:
+  - 211.0886
+  - -23.488
+  half:
+  - 4.103
+  - 3.61
+  height: 12.0
+  yaw: 1.05865997
+- type: box
+  center:
+  - 263.8407
+  - -49.2456
+  half:
+  - 5.331
+  - 3.467
+  height: 12.0
+  yaw: 1.18919382
+- type: box
+  center:
+  - 233.9891
+  - -230.0696
+  half:
+  - 5.762
+  - 2.277
+  height: 12.0
+  yaw: 1.29991565
+- type: box
+  center:
+  - 272.4718
+  - 33.4119
+  half:
+  - 7.505
+  - 3.749
+  height: 12.0
+  yaw: -0.47090951
+- type: box
+  center:
+  - 236.243
+  - -265.0829
+  half:
+  - 2.979
+  - 2.838
+  height: 12.0
+  yaw: 1.40836407
+- type: box
+  center:
+  - 194.4367
+  - -88.6753
+  half:
+  - 6.66
+  - 3.745
+  height: 12.0
+  yaw: 1.20249332
+- type: box
+  center:
+  - 242.5988
+  - 248.7899
+  half:
+  - 3.958
+  - 2.627
+  height: 12.0
+  yaw: -0.25817544
+- type: box
+  center:
+  - 284.3507
+  - 279.0677
+  half:
+  - 7.201
+  - 3.406
+  height: 12.0
+  yaw: -0.44831473
+- type: box
+  center:
+  - 244.9493
+  - -143.6524
+  half:
+  - 3.737
+  - 3.57
+  height: 12.0
+  yaw: 1.36236761
+- type: box
+  center:
+  - 246.5905
+  - -271.1
+  half:
+  - 3.826
+  - 3.579
+  height: 12.0
+  yaw: 1.35150258
+- type: box
+  center:
+  - 277.7617
+  - -226.1566
+  half:
+  - 4.202
+  - 2.012
+  height: 12.0
+  yaw: 1.29736922
+- type: box
+  center:
+  - 222.3409
+  - -138.8774
+  half:
+  - 3.697
+  - 3.045
+  height: 12.0
+  yaw: 1.07928686
+- type: box
+  center:
+  - 276.5352
+  - -169.2753
+  half:
+  - 7.088
+  - 5.169
+  height: 12.0
+  yaw: 1.19890408
+- type: box
+  center:
+  - 227.1073
+  - -103.472
+  half:
+  - 6.931
+  - 5.002
+  height: 12.0
+  yaw: -0.39095327
+- type: box
+  center:
+  - 290.9673
+  - -99.3006
+  half:
+  - 3.71
+  - 1.55
+  height: 12.0
+  yaw: 1.18822356
+- type: box
+  center:
+  - 281.3845
+  - 80.1671
+  half:
+  - 5.522
+  - 2.604
+  height: 12.0
+  yaw: 1.02166413
+- type: box
+  center:
+  - 188.6452
+  - 66.4603
+  half:
+  - 8.805
+  - 3.515
+  height: 12.0
+  yaw: -0.54989793
+- type: box
+  center:
+  - 203.9918
+  - -291.2571
+  half:
+  - 4.763
+  - 1.958
+  height: 12.0
+  yaw: -0.08306045
+- type: box
+  center:
+  - 275.2238
+  - -121.7103
+  half:
+  - 6.082
+  - 3.317
+  height: 12.0
+  yaw: 1.26919583
+- type: box
+  center:
+  - 259.138
+  - -85.5747
+  half:
+  - 6.188
+  - 4.469
+  height: 12.0
+  yaw: 1.13962314
+- type: box
+  center:
+  - 241.7725
+  - 13.7845
+  half:
+  - 6.661
+  - 6.348
+  height: 12.0
+  yaw: 1.02883078
+- type: box
+  center:
+  - 194.1932
+  - -7.1315
+  half:
+  - 6.156
+  - 3.82
+  height: 12.0
+  yaw: -0.45574247
+- type: box
+  center:
+  - 198.956
+  - 293.8569
+  half:
+  - 5.081
+  - 4.598
+  height: 12.0
+  yaw: -0.33062393
+- type: box
+  center:
+  - 221.3597
+  - 262.5841
+  half:
+  - 4.455
+  - 4.084
+  height: 12.0
+  yaw: -0.41021113
+- type: box
+  center:
+  - 235.3891
+  - -288.0173
+  half:
+  - 3.457
+  - 2.759
+  height: 12.0
+  yaw: 1.4023362
+- type: box
+  center:
+  - 298.1082
+  - 284.7418
+  half:
+  - 6.837
+  - 5.623
+  height: 12.0
+  yaw: -0.35880267
+- type: box
+  center:
+  - 195.111
+  - 91.6322
+  half:
+  - 6.385
+  - 3.113
+  height: 12.0
+  yaw: -0.46291559
+- type: box
+  center:
+  - 261.0035
+  - -280.2973
+  half:
+  - 6.193
+  - 3.715
+  height: 12.0
+  yaw: -0.21368047
+- type: box
+  center:
+  - 249.9199
+  - -246.0373
+  half:
+  - 4.157
+  - 3.197
+  height: 12.0
+  yaw: -0.09681304
+- type: box
+  center:
+  - 202.6274
+  - -81.635
+  half:
+  - 2.804
+  - 1.904
+  height: 12.0
+  yaw: -0.37386259
+- type: box
+  center:
+  - 296.3167
+  - -128.0005
+  half:
+  - 6.022
+  - 4.576
+  height: 12.0
+  yaw: -0.36005653
+- type: box
+  center:
+  - 174.9472
+  - -282.3792
+  half:
+  - 3.611
+  - 3.252
+  height: 12.0
+  yaw: 1.24866923
+- type: box
+  center:
+  - 270.658
+  - -3.5521
+  half:
+  - 4.683
+  - 4.592
+  height: 12.0
+  yaw: 1.18255266
+- type: box
+  center:
+  - 183.8241
+  - -148.8034
+  half:
+  - 7.508
+  - 7.351
+  height: 12.0
+  yaw: -0.34697423
+- type: box
+  center:
+  - 201.2603
+  - -243.3576
+  half:
+  - 7.546
+  - 3.914
+  height: 12.0
+  yaw: 1.23524695
+- type: box
+  center:
+  - 291.7215
+  - -171.7398
+  half:
+  - 7.65
+  - 2.768
+  height: 12.0
+  yaw: 1.18375992
+- type: box
+  center:
+  - 184.9326
+  - -251.4875
+  half:
+  - 4.625
+  - 2.868
+  height: 12.0
+  yaw: -0.36491117
+- type: box
+  center:
+  - 213.7196
+  - -114.6052
+  half:
+  - 5.153
+  - 3.077
+  height: 12.0
+  yaw: 1.21000962
+- type: box
+  center:
+  - 286.2045
+  - -265.5188
+  half:
+  - 4.888
+  - 2.631
+  height: 12.0
+  yaw: -0.23151278
+- type: box
+  center:
+  - 247.6634
+  - 191.8866
+  half:
+  - 7.32
+  - 7.037
+  height: 12.0
+  yaw: -0.54243381
+- type: box
+  center:
+  - 201.6942
+  - 156.7177
+  half:
+  - 7.749
+  - 2.564
+  height: 12.0
+  yaw: -0.507301
+- type: box
+  center:
+  - 174.819
+  - 75.6248
+  half:
+  - 3.977
+  - 3.795
+  height: 12.0
+  yaw: 1.04123584
+- type: box
+  center:
+  - 225.8394
+  - 90.1219
+  half:
+  - 8.159
+  - 5.75
+  height: 12.0
+  yaw: 1.10490448
+- type: box
+  center:
+  - 255.4556
+  - -95.5748
+  half:
+  - 4.274
+  - 2.894
+  height: 12.0
+  yaw: -0.30686154
+- type: box
+  center:
+  - 223.898
+  - -258.0123
+  half:
+  - 3.57
+  - 3.219
+  height: 12.0
+  yaw: 1.46628739
+- type: box
+  center:
+  - 288.5219
+  - 268.1009
+  half:
+  - 16.134
+  - 3.571
+  height: 12.0
+  yaw: -0.44744105
+- type: box
+  center:
+  - 289.6669
+  - 220.368
+  half:
+  - 4.068
+  - 3.536
+  height: 12.0
+  yaw: -0.48692133
+- type: box
+  center:
+  - 175.393
+  - 273.8921
+  half:
+  - 4.517
+  - 2.47
+  height: 12.0
+  yaw: -0.44275516
+- type: box
+  center:
+  - 296.2392
+  - -68.7995
+  half:
+  - 4.076
+  - 3.515
+  height: 12.0
+  yaw: 1.04741636
+- type: box
+  center:
+  - 214.0625
+  - 66.7892
+  half:
+  - 6.707
+  - 4.66
+  height: 12.0
+  yaw: -0.49936402
+- type: box
+  center:
+  - 193.5441
+  - -277.481
+  half:
+  - 5.004
+  - 2.564
+  height: 12.0
+  yaw: 1.35311079
+- type: box
+  center:
+  - 196.22
+  - -186.6921
+  half:
+  - 4.101
+  - 1.501
+  height: 12.0
+  yaw: 1.16485752
+- type: box
+  center:
+  - 242.6355
+  - -254.6679
+  half:
+  - 4.31
+  - 3.291
+  height: 12.0
+  yaw: 1.40725987
+- type: box
+  center:
+  - 194.2621
+  - -105.7745
+  half:
+  - 6.309
+  - 2.803
+  height: 12.0
+  yaw: 1.27094899
+- type: box
+  center:
+  - 215.7794
+  - -78.873
+  half:
+  - 4.61
+  - 4.456
+  height: 12.0
+  yaw: -0.30990763
+- type: box
+  center:
+  - 242.934
+  - -38.282
+  half:
+  - 4.671
+  - 2.534
+  height: 12.0
+  yaw: -0.38880889
+- type: box
+  center:
+  - 227.9761
+  - 46.8381
+  half:
+  - 10.593
+  - 9.114
+  height: 12.0
+  yaw: -0.49691479
+- type: box
+  center:
+  - 247.9095
+  - -288.8073
+  half:
+  - 3.097
+  - 2.88
+  height: 12.0
+  yaw: 1.55284081
+- type: box
+  center:
+  - 178.4258
+  - 189.7585
+  half:
+  - 5.97
+  - 4.296
+  height: 12.0
+  yaw: -1.27506475
+- type: box
+  center:
+  - 305.2534
+  - 147.1877
+  half:
+  - 8.134
+  - 5.345
+  height: 12.0
+  yaw: 1.03401888
+- type: box
+  center:
+  - 209.2681
+  - 81.9453
+  half:
+  - 4.249
+  - 3.889
+  height: 12.0
+  yaw: 0.94956215
+- type: box
+  center:
+  - 297.0484
+  - -146.1477
+  half:
+  - 3.869
+  - 2.861
+  height: 12.0
+  yaw: 1.21675722
+- type: box
+  center:
+  - 290.4547
+  - 205.8135
+  half:
+  - 4.631
+  - 3.124
+  height: 12.0
+  yaw: -0.43199546
+- type: box
+  center:
+  - 230.0343
+  - -16.6047
+  half:
+  - 5.301
+  - 2.825
+  height: 12.0
+  yaw: -0.49961674
+- type: box
+  center:
+  - 205.3851
+  - -34.3886
+  half:
+  - 4.155
+  - 3.745
+  height: 12.0
+  yaw: 0.96921267
+- type: box
+  center:
+  - 176.185
+  - -274.8724
+  half:
+  - 3.458
+  - 2.499
+  height: 12.0
+  yaw: -0.26169394
+- type: box
+  center:
+  - 213.0048
+  - 127.3862
+  half:
+  - 5.894
+  - 2.361
+  height: 12.0
+  yaw: -0.43538013
+- type: box
+  center:
+  - 178.4768
+  - 164.8463
+  half:
+  - 11.569
+  - 6.867
+  height: 12.0
+  yaw: -0.51526946
+- type: box
+  center:
+  - 233.7844
+  - 104.8145
+  half:
+  - 6.744
+  - 4.884
+  height: 12.0
+  yaw: -0.52345649
+- type: box
+  center:
+  - 282.3919
+  - -301.8444
+  half:
+  - 7.379
+  - 3.423
+  height: 12.0
+  yaw: 1.4263954
+- type: box
+  center:
+  - 234.0512
+  - -90.6936
+  half:
+  - 5.823
+  - 3.67
+  height: 12.0
+  yaw: -0.44182348
+- type: box
+  center:
+  - 269.3655
+  - 205.8494
+  half:
+  - 7.704
+  - 2.883
+  height: 12.0
+  yaw: 1.32556609
+- type: box
+  center:
+  - 253.748
+  - 94.7767
+  half:
+  - 6.65
+  - 4.58
+  height: 12.0
+  yaw: -0.36895832
+- type: box
+  center:
+  - 233.4946
+  - 152.6751
+  half:
+  - 11.486
+  - 5.692
+  height: 12.0
+  yaw: -0.4445791
+- type: box
+  center:
+  - 225.7928
+  - -187.6883
+  half:
+  - 2.176
+  - 1.966
+  height: 12.0
+  yaw: 1.04383851
+- type: box
+  center:
+  - 229.4157
+  - -176.1003
+  half:
+  - 3.108
+  - 1.731
+  height: 12.0
+  yaw: 1.07774351
+- type: box
+  center:
+  - 279.4053
+  - 251.7248
+  half:
+  - 5.154
+  - 1.86
+  height: 12.0
+  yaw: -0.32498536
+- type: box
+  center:
+  - 279.6464
+  - 256.8582
+  half:
+  - 13.274
+  - 2.137
+  height: 12.0
+  yaw: -0.42547538
+- type: box
+  center:
+  - 305.1196
+  - -234.1104
+  half:
+  - 4.414
+  - 3.328
+  height: 12.0
+  yaw: 1.30838018
+- type: box
+  center:
+  - 212.9908
+  - 90.6506
+  half:
+  - 3.065
+  - 2.443
+  height: 12.0
+  yaw: -0.59340507
+- type: box
+  center:
+  - 214.433
+  - -40.1919
+  half:
+  - 2.553
+  - 2.254
+  height: 12.0
+  yaw: 0.9213487
+- type: box
+  center:
+  - 188.1126
+  - 105.0855
+  half:
+  - 3.268
+  - 3.094
+  height: 12.0
+  yaw: 0.95576461
+- type: box
+  center:
+  - 210.2355
+  - 98.4823
+  half:
+  - 9.68
+  - 2.134
+  height: 12.0
+  yaw: -0.5371721
+- type: box
+  center:
+  - 221.0756
+  - -35.7355
+  half:
+  - 3.719
+  - 1.896
+  height: 12.0
+  yaw: 1.09145534
+- type: box
+  center:
+  - 255.9735
+  - -175.2617
+  half:
+  - 5.249
+  - 2.408
+  height: 12.0
+  yaw: -0.13617002
+- type: box
+  center:
+  - 253.5086
+  - -183.268
+  half:
+  - 5.406
+  - 4.762
+  height: 12.0
+  yaw: -0.20836638
+- type: box
+  center:
+  - 36.8365
+  - 161.1564
+  half:
+  - 9.902
+  - 5.414
+  height: 12.0
+  yaw: 1.10326807
+- type: box
+  center:
+  - -61.1185
+  - 148.477
+  half:
+  - 7.432
+  - 3.609
+  height: 12.0
+  yaw: -0.47069689
+- type: box
+  center:
+  - -24.9865
+  - 271.9057
+  half:
+  - 13.156
+  - 6.108
+  height: 12.0
+  yaw: -0.39973
+- type: box
+  center:
+  - 71.4271
+  - 169.039
+  half:
+  - 6.524
+  - 2.836
+  height: 12.0
+  yaw: 1.12836502
+- type: box
+  center:
+  - 81.1739
+  - 164.4439
+  half:
+  - 6.794
+  - 4.01
+  height: 12.0
+  yaw: 1.13254773
+- type: box
+  center:
+  - 59.9952
+  - 175.488
+  half:
+  - 6.299
+  - 5.511
+  height: 12.0
+  yaw: 1.08844368
+- type: box
+  center:
+  - 188.0113
+  - 256.95
+  half:
+  - 11.549
+  - 6.167
+  height: 12.0
+  yaw: 1.18531132
+- type: box
+  center:
+  - 112.0758
+  - -1.9539
+  half:
+  - 3.233
+  - 0.321
+  height: 21.0
+  yaw: -0.4828337
+- type: box
+  center:
+  - 112.3679
+  - -1.3847
+  half:
+  - 3.248
+  - 0.321
+  height: 21.0
+  yaw: -0.4828337
+- type: box
+  center:
+  - 112.6561
+  - -0.8134
+  half:
+  - 3.259
+  - 0.321
+  height: 21.0
+  yaw: -0.4828337
+- type: box
+  center:
+  - 112.2911
+  - 0.1002
+  half:
+  - 2.532
+  - 0.321
+  height: 21.0
+  yaw: -0.4828337
+- type: box
+  center:
+  - 112.4819
+  - 0.7226
+  half:
+  - 2.432
+  - 0.321
+  height: 21.0
+  yaw: -0.4828337
+- type: box
+  center:
+  - 112.591
+  - 1.3877
+  half:
+  - 2.241
+  - 0.321
+  height: 21.0
+  yaw: -0.4828337
+- type: box
+  center:
+  - 112.5706
+  - 2.1207
+  half:
+  - 1.903
+  - 0.321
+  height: 21.0
+  yaw: -0.4828337
+- type: box
+  center:
+  - 111.9307
+  - 3.1785
+  half:
+  - 0.864
+  - 0.321
+  height: 21.0
+  yaw: -0.4828337
+- type: box
+  center:
+  - 117.8409
+  - 11.2719
+  half:
+  - 0.662
+  - 0.633
+  height: 21.0
+  yaw: 1.08442473
+- type: box
+  center:
+  - 121.3352
+  - 14.4754
+  half:
+  - 2.644
+  - 0.525
+  height: 21.0
+  yaw: -1.17307612
+- type: box
+  center:
+  - 120.1064
+  - 14.0375
+  half:
+  - 2.686
+  - 0.551
+  height: 21.0
+  yaw: -1.49015335
+- type: box
+  center:
+  - 118.9823
+  - 13.5604
+  half:
+  - 3.197
+  - 0.649
+  height: 21.0
+  yaw: 1.10821261
+- type: box
+  center:
+  - 120.8745
+  - 14.1601
+  half:
+  - 2.704
+  - 0.536
+  height: 21.0
+  yaw: -1.37685889
+- type: box
+  center:
+  - 119.2675
+  - 14.0181
+  half:
+  - 2.697
+  - 0.536
+  height: 21.0
+  yaw: 1.56076697
+- type: box
+  center:
+  - 121.6823
+  - 14.9096
+  half:
+  - 2.536
+  - 0.5
+  height: 21.0
+  yaw: -0.96490084
+- type: box
+  center:
+  - 122.1484
+  - 14.8402
+  half:
+  - 2.916
+  - 0.707
+  height: 21.0
+  yaw: -0.47000297
+- type: box
+  center:
+  - 129.0721
+  - -8.4922
+  half:
+  - 3.202
+  - 1.872
+  height: 15.0
+  yaw: 1.122654
+- type: box
+  center:
+  - 125.8858
+  - -9.8099
+  half:
+  - 4.157
+  - 0.727
+  height: 15.0
+  yaw: -0.42576463
+- type: box
+  center:
+  - 127.7517
+  - -8.3334
+  half:
+  - 3.581
+  - 2.16
+  height: 15.0
+  yaw: -0.63027488
+- type: box
+  center:
+  - 134.9733
+  - 3.2599
+  half:
+  - 0.664
+  - 0.65
+  height: 21.0
+  yaw: -0.45764916
+- type: box
+  center:
+  - 135.3208
+  - 6.4826
+  half:
+  - 2.712
+  - 0.535
+  height: 21.0
+  yaw: 0.19286812
+- type: box
+  center:
+  - 135.1892
+  - 7.2981
+  half:
+  - 2.7
+  - 0.546
+  height: 21.0
+  yaw: 0.09994659
+- type: box
+  center:
+  - 135.9887
+  - 5.2544
+  half:
+  - 2.881
+  - 0.664
+  height: 21.0
+  yaw: 1.10298888
+- type: box
+  center:
+  - 135.6343
+  - 6.0286
+  half:
+  - 2.65
+  - 0.518
+  height: 21.0
+  yaw: 0.39582095
+- type: box
+  center:
+  - 135.1685
+  - 8.0818
+  half:
+  - 2.716
+  - 0.535
+  height: 21.0
+  yaw: -0.00824491
+- type: box
+  center:
+  - 136.0825
+  - 5.6927
+  half:
+  - 2.52
+  - 0.495
+  height: 21.0
+  yaw: 0.60227575
+- type: box
+  center:
+  - 134.6871
+  - 8.378
+  half:
+  - 3.238
+  - 0.662
+  height: 21.0
+  yaw: -0.46213033
+- type: box
+  center:
+  - 152.5132
+  - -1.6083
+  half:
+  - 4.204
+  - 2.929
+  height: 12.0
+  yaw: 1.10749837
+- type: box
+  center:
+  - 148.3444
+  - 0.5248
+  half:
+  - 4.202
+  - 1.757
+  height: 12.0
+  yaw: 1.10749837
+- type: box
+  center:
+  - 159.2673
+  - -4.9605
+  half:
+  - 4.182
+  - 1.595
+  height: 12.0
+  yaw: 1.12440901
+- type: box
+  center:
+  - 156.4868
+  - -3.6141
+  half:
+  - 4.178
+  - 1.547
+  height: 12.0
+  yaw: 1.11262068
+- type: box
+  center:
+  - 138.1839
+  - 4.1637
+  half:
+  - 2.898
+  - 1.79
+  height: 12.0
+  yaw: 1.10298909
+- type: box
+  center:
+  - 143.5703
+  - 2.9341
+  half:
+  - 4.178
+  - 3.596
+  height: 12.0
+  yaw: 1.10805063
+- type: box
+  center:
+  - 134.4392
+  - -23.3053
+  half:
+  - 3.703
+  - 2.445
+  height: 12.0
+  yaw: -0.43311928
+- type: box
+  center:
+  - 129.585
+  - -33.5595
+  half:
+  - 3.774
+  - 2.379
+  height: 12.0
+  yaw: -0.43260955
+- type: box
+  center:
+  - 143.8173
+  - -33.3117
+  half:
+  - 5.332
+  - 3.925
+  height: 12.0
+  yaw: 1.1272843
+- type: box
+  center:
+  - 161.7627
+  - -27.6175
+  half:
+  - 6.333
+  - 1.766
+  height: 12.0
+  yaw: 1.12268325
+- type: box
+  center:
+  - 115.7244
+  - -37.7525
+  half:
+  - 7.11
+  - 2.168
+  height: 12.0
+  yaw: -0.44580602
+- type: box
+  center:
+  - 119.8022
+  - -29.0852
+  half:
+  - 7.029
+  - 2.441
+  height: 12.0
+  yaw: -0.44663421
+- type: box
+  center:
+  - 134.9475
+  - -52.6574
+  half:
+  - 7.702
+  - 5.192
+  height: 12.0
+  yaw: 1.11927716
+- type: box
+  center:
+  - 144.8506
+  - -58.214
+  half:
+  - 8.693
+  - 3.823
+  height: 12.0
+  yaw: 1.12952477
+- type: box
+  center:
+  - 154.065
+  - -39.136
+  half:
+  - 8.228
+  - 3.853
+  height: 12.0
+  yaw: 1.10659346
+- type: box
+  center:
+  - 149.7386
+  - -21.2373
+  half:
+  - 5.728
+  - 3.601
+  height: 12.0
+  yaw: 1.13180097
+- type: box
+  center:
+  - 128.6764
+  - -63.8017
+  half:
+  - 15.939
+  - 3.448
+  height: 12.0
+  yaw: -0.44279139
+- type: box
+  center:
+  - 122.1217
+  - -51.4835
+  half:
+  - 11.792
+  - 4.685
+  height: 12.0
+  yaw: 1.12347093
+- type: box
+  center:
+  - 132.161
+  - -10.0499
+  half:
+  - 3.137
+  - 1.59
+  height: 12.0
+  yaw: 1.12265542
+- type: box
+  center:
+  - 134.741
+  - -11.2748
+  half:
+  - 3.138
+  - 1.269
+  height: 12.0
+  yaw: 1.12265407
+- type: box
+  center:
+  - 131.9728
+  - -28.4887
+  half:
+  - 3.742
+  - 3.303
+  height: 12.0
+  yaw: -0.43194308
+- type: box
+  center:
+  - 140.67
+  - -14.0875
+  half:
+  - 3.141
+  - 1.987
+  height: 12.0
+  yaw: 1.12265561
+- type: box
+  center:
+  - 137.3809
+  - -12.5267
+  half:
+  - 3.138
+  - 1.656
+  height: 12.0
+  yaw: 1.12265521
+- type: box
+  center:
+  - 124.7816
+  - -18.7904
+  half:
+  - 7.017
+  - 2.445
+  height: 12.0
+  yaw: -0.43957933
+- type: box
+  center:
+  - 122.2859
+  - -23.9096
+  half:
+  - 7.034
+  - 3.303
+  height: 12.0
+  yaw: -0.44663821
+- type: box
+  center:
+  - 136.6527
+  - -18.6676
+  half:
+  - 3.667
+  - 2.733
+  height: 12.0
+  yaw: -0.44308287
+- type: box
+  center:
+  - 127.0062
+  - -14.1055
+  half:
+  - 7.037
+  - 2.744
+  height: 12.0
+  yaw: -0.43958093
+- type: box
+  center:
+  - 110.9178
+  - 17.5706
+  half:
+  - 3.234
+  - 1.97
+  height: 12.0
+  yaw: 1.10821212
+- type: box
+  center:
+  - 114.4257
+  - 15.8404
+  half:
+  - 3.214
+  - 1.949
+  height: 12.0
+  yaw: 1.1067009
+- type: box
+  center:
+  - 107.2739
+  - 19.3326
+  half:
+  - 3.209
+  - 2.08
+  height: 12.0
+  yaw: 1.10821179
+- type: box
+  center:
+  - 158.4666
+  - -25.8114
+  half:
+  - 6.116
+  - 2.005
+  height: 12.0
+  yaw: 1.12499232
+- type: box
+  center:
+  - 103.7824
+  - 21.0574
+  half:
+  - 3.204
+  - 1.827
+  height: 12.0
+  yaw: 1.10821249
+- type: box
+  center:
+  - 117.2792
+  - 14.4024
+  half:
+  - 3.203
+  - 1.254
+  height: 12.0
+  yaw: 1.10821282
+- type: box
+  center:
+  - 110.1659
+  - -4.1783
+  half:
+  - 4.429
+  - 2.392
+  height: 12.0
+  yaw: -0.48282916
+- type: box
+  center:
+  - 122.003
+  - 17.401
+  half:
+  - 4.203
+  - 1.579
+  height: 12.0
+  yaw: -0.45432702
+- type: box
+  center:
+  - 83.5792
+  - 30.639
+  half:
+  - 3.07
+  - 3.052
+  height: 12.0
+  yaw: -0.4831811
+- type: box
+  center:
+  - 143.5153
+  - 14.8226
+  half:
+  - 5.477
+  - 2.4
+  height: 12.0
+  yaw: -0.45098209
+- type: box
+  center:
+  - 177.8411
+  - 17.7765
+  half:
+  - 5.417
+  - 3.825
+  height: 12.0
+  yaw: -0.45132047
+- type: box
+  center:
+  - 138.6942
+  - 10.606
+  half:
+  - 3.588
+  - 2.077
+  height: 12.0
+  yaw: -0.45171411
+- type: box
+  center:
+  - 169.7303
+  - -0.3937
+  half:
+  - 3.641
+  - 2.797
+  height: 12.0
+  yaw: 1.11559393
+- type: box
+  center:
+  - 66.7502
+  - -10.0634
+  half:
+  - 9.92
+  - 5.588
+  height: 12.0
+  yaw: 1.06557946
+- type: box
+  center:
+  - 74.9
+  - -36.0395
+  half:
+  - 9.27
+  - 3.072
+  height: 12.0
+  yaw: -0.42459008
+- type: box
+  center:
+  - 90.6287
+  - 32.4316
+  half:
+  - 8.023
+  - 1.342
+  height: 12.0
+  yaw: 1.18006226
+- type: box
+  center:
+  - 80.1591
+  - -24.5177
+  half:
+  - 9.11
+  - 2.756
+  height: 12.0
+  yaw: -0.42590352
+- type: box
+  center:
+  - 76.9433
+  - 40.557
+  half:
+  - 5.42
+  - 5.062
+  height: 12.0
+  yaw: -0.43396088
+- type: box
+  center:
+  - 174.9033
+  - 6.605
+  half:
+  - 2.858
+  - 2.083
+  height: 12.0
+  yaw: 1.11473191
+- type: box
+  center:
+  - 103.168
+  - 46.9326
+  half:
+  - 7.472
+  - 2.572
+  height: 12.0
+  yaw: -0.39915727
+- type: box
+  center:
+  - 90.3087
+  - -8.9563
+  half:
+  - 11.2
+  - 10.271
+  height: 12.0
+  yaw: 1.1059693
+- type: box
+  center:
+  - 55.1094
+  - -24.3117
+  half:
+  - 5.748
+  - 3.6
+  height: 12.0
+  yaw: 1.14921274
+- type: box
+  center:
+  - 77.5914
+  - -30.1261
+  half:
+  - 9.254
+  - 3.428
+  height: 12.0
+  yaw: -0.42458952
+- type: box
+  center:
+  - 156.4118
+  - 6.3405
+  half:
+  - 7.397
+  - 3.049
+  height: 12.0
+  yaw: -0.45135397
+- type: box
+  center:
+  - 61.1728
+  - -27.0013
+  half:
+  - 5.751
+  - 3.037
+  height: 12.0
+  yaw: 1.14921274
+- type: box
+  center:
+  - 49.8861
+  - -17.6188
+  half:
+  - 9.833
+  - 3.941
+  height: 12.0
+  yaw: 1.16821453
+- type: box
+  center:
+  - 98.7495
+  - 33.7861
+  half:
+  - 10.449
+  - 4.426
+  height: 12.0
+  yaw: 1.18006537
+- type: box
+  center:
+  - 97.5622
+  - 31.0773
+  half:
+  - 7.49
+  - 4.494
+  height: 12.0
+  yaw: 1.17972282
+- type: box
+  center:
+  - 100.4648
+  - 41.1744
+  half:
+  - 5.667
+  - 2.937
+  height: 12.0
+  yaw: -0.38602147
+- type: box
+  center:
+  - 173.2403
+  - 62.6516
+  half:
+  - 5.934
+  - 3.761
+  height: 12.0
+  yaw: -0.45137227
+- type: box
+  center:
+  - 162.8383
+  - 19.2854
+  half:
+  - 7.094
+  - 1.17
+  height: 12.0
+  yaw: -0.45094193
+- type: box
+  center:
+  - 198.8361
+  - 44.2465
+  half:
+  - 6.063
+  - 2.368
+  height: 12.0
+  yaw: -0.45159161
+- type: box
+  center:
+  - 128.8357
+  - 26.2478
+  half:
+  - 5.406
+  - 2.324
+  height: 12.0
+  yaw: -0.43439287
+- type: box
+  center:
+  - 135.2562
+  - 39.2589
+  half:
+  - 6.603
+  - 2.803
+  height: 12.0
+  yaw: -0.43442914
+- type: box
+  center:
+  - 126.6496
+  - 49.7326
+  half:
+  - 6.764
+  - 2.275
+  height: 12.0
+  yaw: -0.37472959
+- type: box
+  center:
+  - 112.757
+  - 25.72
+  half:
+  - 5.766
+  - 2.238
+  height: 12.0
+  yaw: -0.43437307
+- type: box
+  center:
+  - 132.047
+  - 61.3828
+  half:
+  - 9.276
+  - 1.937
+  height: 12.0
+  yaw: -0.40336365
+- type: box
+  center:
+  - 175.3101
+  - 30.8023
+  half:
+  - 6.14
+  - 1.688
+  height: 12.0
+  yaw: -0.45131534
+- type: box
+  center:
+  - 101.963
+  - 4.4896
+  half:
+  - 6.168
+  - 3.617
+  height: 12.0
+  yaw: -0.48222375
+- type: box
+  center:
+  - 152.7342
+  - 35.6054
+  half:
+  - 3.097
+  - 2.028
+  height: 12.0
+  yaw: -0.45259173
+- type: box
+  center:
+  - 162.1616
+  - 13.7435
+  half:
+  - 9.259
+  - 1.754
+  height: 12.0
+  yaw: -0.45123538
+- type: box
+  center:
+  - 61.5862
+  - 24.4833
+  half:
+  - 4.598
+  - 4.047
+  height: 12.0
+  yaw: 1.08340917
+- type: box
+  center:
+  - 84.1997
+  - 13.2822
+  half:
+  - 5.291
+  - 2.764
+  height: 12.0
+  yaw: 1.08382862
+- type: box
+  center:
+  - 95.2757
+  - -31.5274
+  half:
+  - 5.947
+  - 2.778
+  height: 12.0
+  yaw: -0.48256996
+- type: box
+  center:
+  - 193.1398
+  - 27.8055
+  half:
+  - 6.419
+  - 4.149
+  height: 12.0
+  yaw: 1.11471527
+- type: box
+  center:
+  - 164.7991
+  - 55.6863
+  half:
+  - 6.094
+  - 2.561
+  height: 12.0
+  yaw: -0.45122509
+- type: box
+  center:
+  - 186.7054
+  - 55.9133
+  half:
+  - 7.397
+  - 3.11
+  height: 12.0
+  yaw: -0.45068133
+- type: box
+  center:
+  - 132.4967
+  - 31.9249
+  half:
+  - 5.134
+  - 3.264
+  height: 12.0
+  yaw: -0.43389322
+- type: box
+  center:
+  - 139.9456
+  - 44.1549
+  half:
+  - 5.103
+  - 2.835
+  height: 12.0
+  yaw: -0.43422677
+- type: box
+  center:
+  - 107.0775
+  - -11.5666
+  half:
+  - 5.626
+  - 4.491
+  height: 12.0
+  yaw: 1.08910479
+- type: box
+  center:
+  - 117.4472
+  - 36.9867
+  half:
+  - 8.493
+  - 4.797
+  height: 12.0
+  yaw: 1.13190029
+- type: box
+  center:
+  - 89.7963
+  - -43.6601
+  half:
+  - 6.089
+  - 3.592
+  height: 12.0
+  yaw: -0.48210089
+- type: box
+  center:
+  - 191.8781
+  - 40.9161
+  half:
+  - 6.745
+  - 2.24
+  height: 12.0
+  yaw: -0.45110353
+- type: box
+  center:
+  - 138.2878
+  - 70.6837
+  half:
+  - 4.837
+  - 4.378
+  height: 12.0
+  yaw: 1.13207629
+- type: box
+  center:
+  - 163.9198
+  - 37.4177
+  half:
+  - 4.448
+  - 1.799
+  height: 12.0
+  yaw: -0.45136254
+- type: box
+  center:
+  - 177.942
+  - 1.3554
+  half:
+  - 5.452
+  - 2.638
+  height: 12.0
+  yaw: 1.11513729
+- type: box
+  center:
+  - 166.1309
+  - 67.8545
+  half:
+  - 5.095
+  - 1.334
+  height: 12.0
+  yaw: 1.1149337
+- type: box
+  center:
+  - 185.1635
+  - 31.7709
+  half:
+  - 6.539
+  - 1.939
+  height: 12.0
+  yaw: 1.11490832
+- type: box
+  center:
+  - 124.9565
+  - 21.216
+  half:
+  - 5.306
+  - 2.132
+  height: 12.0
+  yaw: -0.43484461
+- type: box
+  center:
+  - 134.7761
+  - 54.536
+  half:
+  - 12.857
+  - 2.726
+  height: 12.0
+  yaw: -0.38298115
+- type: box
+  center:
+  - 163.5613
+  - 29.9252
+  half:
+  - 7.004
+  - 2.023
+  height: 12.0
+  yaw: -0.45113447
+- type: box
+  center:
+  - 73.5865
+  - 18.7431
+  half:
+  - 7.526
+  - 4.611
+  height: 12.0
+  yaw: -0.48175594
+- type: box
+  center:
+  - 91.8076
+  - 9.2355
+  half:
+  - 3.937
+  - 3.276
+  height: 12.0
+  yaw: 1.08391335
+- type: box
+  center:
+  - 145.2055
+  - 55.444
+  half:
+  - 4.069
+  - 1.73
+  height: 12.0
+  yaw: -0.44436004
+- type: box
+  center:
+  - 93.1598
+  - -37.5487
+  half:
+  - 6.176
+  - 1.627
+  height: 12.0
+  yaw: -0.48176788
+- type: box
+  center:
+  - 100.9414
+  - -22.7914
+  half:
+  - 5.233
+  - 4.554
+  height: 12.0
+  yaw: 1.08334098
+- type: box
+  center:
+  - 179.5748
+  - 48.1754
+  half:
+  - 5.702
+  - 2.107
+  height: 12.0
+  yaw: -0.45139962
+- type: box
+  center:
+  - 187.5165
+  - 15.4168
+  half:
+  - 5.958
+  - 2.346
+  height: 12.0
+  yaw: 1.11474155
+- type: box
+  center:
+  - 168.6618
+  - 42.3015
+  half:
+  - 14.062
+  - 3.569
+  height: 12.0
+  yaw: -0.45084681
+- type: box
+  center:
+  - 156.9237
+  - 45.5478
+  half:
+  - 5.751
+  - 2.112
+  height: 12.0
+  yaw: 1.11482154
+- type: box
+  center:
+  - 159.8302
+  - 25.397
+  half:
+  - 12.875
+  - 2.451
+  height: 12.0
+  yaw: -0.45102626
+- type: box
+  center:
+  - 149.1399
+  - 24.4757
+  half:
+  - 7.92
+  - 3.697
+  height: 12.0
+  yaw: 1.11453043
+- type: box
+  center:
+  - -47.1964
+  - -244.2682
+  half:
+  - 6.359
+  - 5.684
+  height: 12.0
+  yaw: 1.15229491
+- type: box
+  center:
+  - -127.7992
+  - -181.6131
+  half:
+  - 23.581
+  - 5.755
+  height: 12.0
+  yaw: -0.55586852
+- type: box
+  center:
+  - 198.1912
+  - -58.959
+  half:
+  - 7.284
+  - 4.538
+  height: 12.0
+  yaw: -0.38900097
+- type: box
+  center:
+  - -52.2663
+  - -254.5037
+  half:
+  - 6.581
+  - 3.056
+  height: 12.0
+  yaw: -0.45048016
+- type: box
+  center:
+  - -53.9576
+  - -209.1988
+  half:
+  - 29.183
+  - 5.106
+  height: 12.0
+  yaw: -0.57797281
+- type: box
+  center:
+  - -44.4327
+  - -262.9035
+  half:
+  - 35.44
+  - 3.649
+  height: 12.0
+  yaw: 1.12361614
+- type: box
+  center:
+  - -50.7005
+  - -211.2675
+  half:
+  - 32.79
+  - 5.467
+  height: 12.0
+  yaw: -0.56555269
+- type: box
+  center:
+  - 62.2941
+  - 113.1782
+  half:
+  - 6.879
+  - 2.984
+  height: 12.0
+  yaw: 1.09743803
+- type: box
+  center:
+  - 57.4595
+  - 116.8243
+  half:
+  - 5.838
+  - 2.984
+  height: 12.0
+  yaw: 1.09743803
+- type: box
+  center:
+  - 65.233
+  - 125.152
+  half:
+  - 6.1
+  - 3.375
+  height: 12.0
+  yaw: -0.48265288
+- type: box
+  center:
+  - 68.7543
+  - 131.1143
+  half:
+  - 6.388
+  - 2.397
+  height: 12.0
+  yaw: -0.46530389
+- type: box
+  center:
+  - 74.544
+  - 143.4363
+  half:
+  - 9.411
+  - 6.95
+  height: 12.0
+  yaw: 1.07585734
+- type: box
+  center:
+  - 94.2441
+  - 281.0919
+  half:
+  - 9.392
+  - 4.558
+  height: 12.0
+  yaw: 1.04322055
+- type: box
+  center:
+  - 147.3951
+  - 272.1921
+  half:
+  - 6.848
+  - 2.42
+  height: 12.0
+  yaw: 1.03465678
+- type: box
+  center:
+  - 287.4996
+  - -290.943
+  half:
+  - 1.676
+  - 1.45
+  height: 12.0
+  yaw: 1.29427665
+- type: box
+  center:
+  - 288.3537
+  - -287.9862
+  half:
+  - 4.749
+  - 1.451
+  height: 12.0
+  yaw: 1.29102882
+- type: box
+  center:
+  - 284.8679
+  - -285.2644
+  half:
+  - 5.565
+  - 3.073
+  height: 12.0
+  yaw: -0.27577648
+- type: box
+  center:
+  - 294.4639
+  - -289.4292
+  half:
+  - 3.877
+  - 2.73
+  height: 12.0
+  yaw: 1.32854702
+- type: box
+  center:
+  - -115.9905
+  - -168.913
+  half:
+  - 37.555
+  - 5.124
+  height: 12.0
+  yaw: -0.56727809
+- type: box
+  center:
+  - -187.5118
+  - -317.5613
+  half:
+  - 33.898
+  - 4.895
+  height: 12.0
+  yaw: -0.42978185
+- type: box
+  center:
+  - -274.8026
+  - -238.7062
+  half:
+  - 10.453
+  - 8.412
+  height: 12.0
+  yaw: -0.41992048
+- type: box
+  center:
+  - -290.062
+  - -49.5811
+  half:
+  - 4.801
+  - 0.761
+  height: 12.0
+  yaw: 0.50519778
+- type: box
+  center:
+  - -292.5674
+  - -67.8454
+  half:
+  - 2.037
+  - 0.367
+  height: 12.0
+  yaw: 0.01009254
+- type: box
+  center:
+  - -290.4299
+  - -58.2614
+  half:
+  - 9.93
+  - 4.2
+  height: 12.0
+  yaw: -1.57057084
+- type: box
+  center:
+  - -296.8948
+  - -45.1769
+  half:
+  - 9.943
+  - 4.115
+  height: 12.0
+  yaw: -0.52441754
+- type: box
+  center:
+  - -299.5503
+  - -165.0981
+  half:
+  - 4.947
+  - 3.998
+  height: 12.0
+  yaw: -0.00781639
+- type: box
+  center:
+  - -304.2861
+  - -165.0591
+  half:
+  - 9.676
+  - 3.996
+  height: 12.0
+  yaw: -0.00821846
+- type: box
+  center:
+  - -309.0382
+  - -141.9449
+  half:
+  - 27.07
+  - 4.736
+  height: 12.0
+  yaw: 1.56263679
+- type: box
+  center:
+  - -284.3564
+  - -144.0337
+  half:
+  - 16.986
+  - 4.456
+  height: 12.0
+  yaw: 1.06301937
+- type: box
+  center:
+  - -237.8263
+  - -238.0286
+  half:
+  - 14.93
+  - 8.199
+  height: 12.0
+  yaw: -0.40256857
+- type: box
+  center:
+  - -229.9189
+  - 169.2671
+  half:
+  - 16.546
+  - 1.64
+  height: 12.0
+  yaw: 1.04943566
+- type: box
+  center:
+  - -232.903
+  - 170.6523
+  half:
+  - 16.75
+  - 1.64
+  height: 12.0
+  yaw: 1.04943566
+- type: box
+  center:
+  - -235.8872
+  - 172.0374
+  half:
+  - 16.955
+  - 1.64
+  height: 12.0
+  yaw: 1.04943566
+- type: box
+  center:
+  - -238.8713
+  - 173.4226
+  half:
+  - 17.159
+  - 1.64
+  height: 12.0
+  yaw: 1.04943566
+- type: box
+  center:
+  - -241.8555
+  - 174.8077
+  half:
+  - 17.364
+  - 1.64
+  height: 12.0
+  yaw: 1.04943566
+- type: box
+  center:
+  - -245.5186
+  - 175.0108
+  half:
+  - 16.205
+  - 1.64
+  height: 12.0
+  yaw: 1.04943566
+- type: box
+  center:
+  - -249.0547
+  - 175.435
+  half:
+  - 14.86
+  - 1.64
+  height: 12.0
+  yaw: 1.04943566
+- type: box
+  center:
+  - -247.9319
+  - 183.9705
+  half:
+  - 6.89
+  - 1.64
+  height: 12.0
+  yaw: 1.04943566
+- type: box
+  center:
+  - -272.1054
+  - 97.5453
+  half:
+  - 3.752
+  - 2.711
+  height: 12.0
+  yaw: -0.39609022
+- type: box
+  center:
+  - -289.279
+  - 76.4222
+  half:
+  - 8.375
+  - 4.947
+  height: 12.0
+  yaw: -0.32109797
+- type: box
+  center:
+  - -243.158
+  - 78.3324
+  half:
+  - 11.12
+  - 8.732
+  height: 12.0
+  yaw: 1.09856272
+- type: box
+  center:
+  - -226.0054
+  - 41.8312
+  half:
+  - 6.886
+  - 6.0
+  height: 12.0
+  yaw: 1.09901494
+- type: box
+  center:
+  - -207.9506
+  - 34.27
+  half:
+  - 12.087
+  - 5.593
+  height: 12.0
+  yaw: -0.46690484
+- type: box
+  center:
+  - -213.171
+  - 17.9779
+  half:
+  - 9.719
+  - 7.555
+  height: 12.0
+  yaw: 1.09880202
+- type: box
+  center:
+  - -233.7526
+  - 26.3437
+  half:
+  - 8.155
+  - 6.536
+  height: 12.0
+  yaw: 1.0988885
+- type: box
+  center:
+  - -245.964
+  - 35.807
+  half:
+  - 10.727
+  - 7.503
+  height: 12.0
+  yaw: 1.09851713
+- type: box
+  center:
+  - -247.3559
+  - 54.3127
+  half:
+  - 15.082
+  - 3.749
+  height: 12.0
+  yaw: -0.46711223
+- type: box
+  center:
+  - -261.5795
+  - 42.6288
+  half:
+  - 10.566
+  - 8.362
+  height: 12.0
+  yaw: 1.09881458
+- type: box
+  center:
+  - -270.8397
+  - -299.1012
+  half:
+  - 7.353
+  - 4.949
+  height: 12.0
+  yaw: -0.38795643
+- type: box
+  center:
+  - -265.2623
+  - -291.1585
+  half:
+  - 5.511
+  - 4.3
+  height: 12.0
+  yaw: -0.41100055
+- type: box
+  center:
+  - -262.255
+  - -284.6567
+  half:
+  - 5.628
+  - 2.871
+  height: 12.0
+  yaw: -0.41130162
+- type: box
+  center:
+  - -260.4676
+  - -280.5495
+  half:
+  - 5.602
+  - 1.613
+  height: 12.0
+  yaw: -0.41108845
+- type: box
+  center:
+  - -279.171
+  - -266.8179
+  half:
+  - 6.179
+  - 3.471
+  height: 12.0
+  yaw: 1.17207775
+- type: box
+  center:
+  - -289.8123
+  - -307.535
+  half:
+  - 5.856
+  - 3.311
+  height: 12.0
+  yaw: 1.24754664
+- type: box
+  center:
+  - -294.9966
+  - -305.3622
+  half:
+  - 6.294
+  - 2.301
+  height: 12.0
+  yaw: 1.24711982
+- type: box
+  center:
+  - -306.5837
+  - -303.4342
+  half:
+  - 9.726
+  - 7.611
+  height: 12.0
+  yaw: -0.26956514
+- type: box
+  center:
+  - 35.2105
+  - -290.9478
+  half:
+  - 10.455
+  - 1.558
+  height: 12.0
+  yaw: -0.39501673
+- type: box
+  center:
+  - 91.9351
+  - -289.1903
+  half:
+  - 6.339
+  - 4.455
+  height: 12.0
+  yaw: -0.27661289
+- type: box
+  center:
+  - 89.6381
+  - -297.1616
+  half:
+  - 6.336
+  - 3.849
+  height: 12.0
+  yaw: -0.2774557
+- type: box
+  center:
+  - 58.4766
+  - -287.7516
+  half:
+  - 5.573
+  - 1.759
+  height: 12.0
+  yaw: 1.24391993
+- type: box
+  center:
+  - 64.0023
+  - -289.4274
+  half:
+  - 5.599
+  - 4.279
+  height: 12.0
+  yaw: 1.29074947
+- type: box
+  center:
+  - 77.7002
+  - -295.2681
+  half:
+  - 7.468
+  - 4.103
+  height: 12.0
+  yaw: 1.2900068
+- type: box
+  center:
+  - 71.2237
+  - -291.4922
+  half:
+  - 5.61
+  - 3.234
+  height: 12.0
+  yaw: 1.29074947
+- type: box
+  center:
+  - 64.091
+  - -305.0967
+  half:
+  - 7.173
+  - 4.685
+  height: 12.0
+  yaw: 1.22286627
+- type: box
+  center:
+  - -12.4135
+  - -264.8415
+  half:
+  - 10.316
+  - 1.141
+  height: 12.0
+  yaw: -0.40349594
+- type: box
+  center:
+  - -13.3127
+  - -266.9478
+  half:
+  - 10.316
+  - 1.152
+  height: 12.0
+  yaw: -0.40349594
+- type: box
+  center:
+  - -21.2943
+  - -265.483
+  half:
+  - 2.927
+  - 2.414
+  height: 12.0
+  yaw: 1.16247073
+- type: box
+  center:
+  - -9.1672
+  - -257.7138
+  half:
+  - 10.11
+  - 0.641
+  height: 12.0
+  yaw: -0.39555775
+- type: box
+  center:
+  - -8.6202
+  - -256.5562
+  half:
+  - 10.101
+  - 0.641
+  height: 12.0
+  yaw: -0.39555775
+- type: box
+  center:
+  - -8.0732
+  - -255.3986
+  half:
+  - 10.092
+  - 0.641
+  height: 12.0
+  yaw: -0.39555775
+- type: box
+  center:
+  - -3.6853
+  - -255.8449
+  half:
+  - 5.918
+  - 0.641
+  height: 12.0
+  yaw: -0.39555775
+- type: box
+  center:
+  - -0.6861
+  - -245.9237
+  half:
+  - 7.185
+  - 2.185
+  height: 12.0
+  yaw: -0.37202304
+- type: box
+  center:
+  - -6.0553
+  - -248.1882
+  half:
+  - 3.101
+  - 1.718
+  height: 12.0
+  yaw: -0.42478993
+- type: box
+  center:
+  - -2.0042
+  - -249.3018
+  half:
+  - 7.185
+  - 1.444
+  height: 12.0
+  yaw: -0.37202304
+- type: box
+  center:
+  - -0.7012
+  - -253.7097
+  half:
+  - 4.067
+  - 2.421
+  height: 12.0
+  yaw: -0.42767824
+- type: box
+  center:
+  - -3.7992
+  - -253.1862
+  half:
+  - 7.098
+  - 1.909
+  height: 12.0
+  yaw: -0.42480293
+- type: box
+  center:
+  - -12.427
+  - -250.7955
+  half:
+  - 4.191
+  - 2.412
+  height: 12.0
+  yaw: -0.43586952
+- type: box
+  center:
+  - -10.5022
+  - -277.7846
+  half:
+  - 4.309
+  - 3.75
+  height: 12.0
+  yaw: 1.20758133
+- type: box
+  center:
+  - -10.0567
+  - -259.7618
+  half:
+  - 10.093
+  - 1.595
+  height: 12.0
+  yaw: -0.39555796
+- type: box
+  center:
+  - -11.2496
+  - -262.5856
+  half:
+  - 10.091
+  - 1.474
+  height: 12.0
+  yaw: -0.39556001
+- type: box
+  center:
+  - -12.2619
+  - -270.5817
+  half:
+  - 7.913
+  - 1.781
+  height: 12.0
+  yaw: -0.40362229
+- type: box
+  center:
+  - -21.8949
+  - -291.5744
+  half:
+  - 9.455
+  - 2.597
+  height: 12.0
+  yaw: -0.36359081
+- type: box
+  center:
+  - 6.3066
+  - -303.8333
+  half:
+  - 1.734
+  - 1.33
+  height: 12.0
+  yaw: -0.40180119
+- type: box
+  center:
+  - 2.9448
+  - -298.519
+  half:
+  - 4.128
+  - 2.262
+  height: 12.0
+  yaw: -0.39803525
+- type: box
+  center:
+  - 7.4204
+  - -301.2204
+  half:
+  - 4.153
+  - 1.735
+  height: 12.0
+  yaw: 1.16784365
+- type: box
+  center:
+  - 11.9594
+  - -305.5372
+  half:
+  - 6.366
+  - 4.167
+  height: 12.0
+  yaw: 1.16289233
+- type: box
+  center:
+  - 8.7183
+  - -308.6909
+  half:
+  - 5.882
+  - 2.212
+  height: 12.0
+  yaw: -0.40348104
+- type: box
+  center:
+  - 36.2772
+  - -252.5356
+  half:
+  - 4.259
+  - 4.101
+  height: 12.0
+  yaw: 1.19918255
+- type: box
+  center:
+  - 33.3471
+  - -262.7355
+  half:
+  - 6.334
+  - 6.016
+  height: 12.0
+  yaw: 1.20307673
+- type: box
+  center:
+  - 27.2617
+  - -273.0562
+  half:
+  - 5.509
+  - 4.064
+  height: 12.0
+  yaw: 1.2000532
+- type: box
+  center:
+  - 46.48
+  - -271.0964
+  half:
+  - 9.277
+  - 3.234
+  height: 12.0
+  yaw: -0.36697171
+- type: box
+  center:
+  - 44.5416
+  - -282.8777
+  half:
+  - 6.376
+  - 2.524
+  height: 12.0
+  yaw: -0.36749624
+- type: box
+  center:
+  - 35.358
+  - -276.1815
+  half:
+  - 5.503
+  - 4.624
+  height: 12.0
+  yaw: 1.19943667
+- type: box
+  center:
+  - 44.2396
+  - -276.8806
+  half:
+  - 9.261
+  - 2.972
+  height: 12.0
+  yaw: -0.3669736
+- type: box
+  center:
+  - 37.5185
+  - -285.6035
+  half:
+  - 11.278
+  - 2.547
+  height: 12.0
+  yaw: -0.36697025
+- type: box
+  center:
+  - -42.5906
+  - -305.1941
+  half:
+  - 3.286
+  - 1.28
+  height: 12.0
+  yaw: 0.69408255
+- type: box
+  center:
+  - -31.9492
+  - -308.8271
+  half:
+  - 12.066
+  - 2.688
+  height: 12.0
+  yaw: -0.26350166
+- type: box
+  center:
+  - -29.0344
+  - -306.4814
+  half:
+  - 10.399
+  - 4.666
+  height: 12.0
+  yaw: -0.36662983
+- type: box
+  center:
+  - 72.0623
+  - -263.4924
+  half:
+  - 4.379
+  - 1.87
+  height: 12.0
+  yaw: -0.38970762
+- type: box
+  center:
+  - 70.7515
+  - -266.8853
+  half:
+  - 4.377
+  - 1.957
+  height: 12.0
+  yaw: -0.34721123
+- type: box
+  center:
+  - 71.1074
+  - -272.0706
+  half:
+  - 6.8
+  - 3.041
+  height: 12.0
+  yaw: -0.309799
+- type: box
+  center:
+  - 69.5343
+  - -277.245
+  half:
+  - 6.846
+  - 2.686
+  height: 12.0
+  yaw: -0.26339401
+- type: box
+  center:
+  - 19.9352
+  - -245.8264
+  half:
+  - 4.44
+  - 3.418
+  height: 12.0
+  yaw: 1.19883006
+- type: box
+  center:
+  - 19.7503
+  - -259.7596
+  half:
+  - 1.82
+  - 1.639
+  height: 12.0
+  yaw: -0.36951752
+- type: box
+  center:
+  - 17.8557
+  - -251.1553
+  half:
+  - 3.424
+  - 1.296
+  height: 12.0
+  yaw: -0.3681604
+- type: box
+  center:
+  - 14.6822
+  - -257.8072
+  half:
+  - 3.619
+  - 1.642
+  height: 12.0
+  yaw: -0.36978765
+- type: box
+  center:
+  - 16.9229
+  - -254.5487
+  half:
+  - 5.549
+  - 2.212
+  height: 12.0
+  yaw: -0.36864551
+- type: box
+  center:
+  - 15.0026
+  - -268.0041
+  half:
+  - 2.07
+  - 2.018
+  height: 12.0
+  yaw: 1.19723428
+- type: box
+  center:
+  - 13.7187
+  - -262.2428
+  half:
+  - 4.343
+  - 2.854
+  height: 12.0
+  yaw: -0.36801878
+- type: box
+  center:
+  - 10.5064
+  - -266.268
+  half:
+  - 2.816
+  - 2.061
+  height: 12.0
+  yaw: -0.36801949
+- type: box
+  center:
+  - 8.6755
+  - -270.9524
+  half:
+  - 2.983
+  - 2.805
+  height: 12.0
+  yaw: 1.19888071
+- type: box
+  center:
+  - 6.9503
+  - -275.348
+  half:
+  - 2.81
+  - 1.751
+  height: 12.0
+  yaw: -0.36873538
+- type: box
+  center:
+  - 4.9178
+  - -279.4201
+  half:
+  - 2.796
+  - 2.39
+  height: 12.0
+  yaw: 1.19942652
+- type: box
+  center:
+  - 4.9808
+  - -293.7217
+  half:
+  - 4.135
+  - 2.957
+  height: 12.0
+  yaw: -0.39782322
+- type: box
+  center:
+  - 56.6373
+  - -242.1678
+  half:
+  - 7.474
+  - 2.714
+  height: 12.0
+  yaw: 1.18022036
+- type: box
+  center:
+  - -135.3852
+  - -102.723
+  half:
+  - 7.802
+  - 4.932
+  height: 12.0
+  yaw: 1.10446523
+- type: box
+  center:
+  - -129.0926
+  - -95.033
+  half:
+  - 4.39
+  - 4.018
+  height: 12.0
+  yaw: 1.1047124
+- type: box
+  center:
+  - -123.69
+  - -97.7341
+  half:
+  - 4.4
+  - 2.032
+  height: 12.0
+  yaw: 1.10444566
+- type: box
+  center:
+  - -118.5888
+  - -100.2455
+  half:
+  - 4.431
+  - 2.312
+  height: 12.0
+  yaw: 1.10346848
+- type: box
+  center:
+  - -125.0559
+  - -107.0743
+  half:
+  - 5.031
+  - 4.58
+  height: 12.0
+  yaw: -0.46243617
+- type: box
+  center:
+  - -133.1311
+  - -123.2303
+  half:
+  - 11.736
+  - 4.8
+  height: 12.0
+  yaw: 1.08417964
+- type: box
+  center:
+  - -104.1186
+  - -149.5924
+  half:
+  - 5.306
+  - 1.672
+  height: 12.0
+  yaw: 1.18987823
+- type: box
+  center:
+  - -108.4322
+  - -138.4776
+  half:
+  - 6.683
+  - 2.434
+  height: 12.0
+  yaw: 1.19038883
+- type: box
+  center:
+  - -99.5744
+  - -129.2168
+  half:
+  - 3.55
+  - 2.491
+  height: 12.0
+  yaw: 1.17875151
+- type: box
+  center:
+  - -106.8558
+  - -125.7923
+  half:
+  - 3.325
+  - 2.774
+  height: 12.0
+  yaw: 1.17501586
+- type: box
+  center:
+  - -112.6233
+  - -136.8151
+  half:
+  - 6.68
+  - 2.078
+  height: 12.0
+  yaw: 1.19038883
+- type: box
+  center:
+  - -111.9164
+  - -147.0279
+  half:
+  - 6.535
+  - 2.569
+  height: 12.0
+  yaw: -0.37648058
+- type: box
+  center:
+  - -102.4413
+  - -81.8336
+  half:
+  - 3.806
+  - 1.708
+  height: 12.0
+  yaw: -0.43280355
+- type: box
+  center:
+  - -106.9373
+  - -88.6925
+  half:
+  - 6.424
+  - 4.069
+  height: 12.0
+  yaw: 1.13410968
+- type: box
+  center:
+  - -114.183
+  - -85.0351
+  half:
+  - 6.622
+  - 4.131
+  height: 12.0
+  yaw: 1.12140941
+- type: box
+  center:
+  - -112.0206
+  - -101.8892
+  half:
+  - 4.311
+  - 2.972
+  height: 12.0
+  yaw: -0.46195584
+- type: box
+  center:
+  - -114.7134
+  - -107.2355
+  half:
+  - 4.313
+  - 3.017
+  height: 12.0
+  yaw: -0.46195553
+- type: box
+  center:
+  - -117.4275
+  - -112.6152
+  half:
+  - 4.315
+  - 3.012
+  height: 12.0
+  yaw: -0.46195734
+- type: box
+  center:
+  - -121.2806
+  - -120.7794
+  half:
+  - 4.551
+  - 3.106
+  height: 12.0
+  yaw: -0.48203945
+- type: box
+  center:
+  - -123.4165
+  - -124.8248
+  half:
+  - 4.544
+  - 1.476
+  height: 12.0
+  yaw: -0.48204262
+- type: box
+  center:
+  - -131.3805
+  - -133.3571
+  half:
+  - 3.559
+  - 1.499
+  height: 12.0
+  yaw: 1.08379791
+- type: box
+  center:
+  - -127.364
+  - -135.464
+  half:
+  - 3.562
+  - 3.042
+  height: 12.0
+  yaw: 1.0843996
+- type: box
+  center:
+  - -125.5685
+  - -128.8814
+  half:
+  - 4.551
+  - 3.119
+  height: 12.0
+  yaw: -0.48203824
+- type: box
+  center:
+  - -216.4943
+  - -219.6146
+  half:
+  - 4.953
+  - 4.416
+  height: 12.0
+  yaw: 1.16400623
+- type: box
+  center:
+  - -234.6274
+  - -217.7551
+  half:
+  - 10.783
+  - 2.964
+  height: 12.0
+  yaw: -0.3901101
+- type: box
+  center:
+  - -230.7472
+  - -211.5273
+  half:
+  - 11.937
+  - 2.895
+  height: 12.0
+  yaw: -0.38798792
+- type: box
+  center:
+  - -238.8524
+  - -208.9712
+  half:
+  - 3.572
+  - 3.491
+  height: 12.0
+  yaw: 1.17618302
+- type: box
+  center:
+  - -222.3979
+  - -208.0176
+  half:
+  - 18.314
+  - 3.639
+  height: 12.0
+  yaw: -0.39468776
+- type: box
+  center:
+  - -227.2036
+  - -228.7105
+  half:
+  - 8.603
+  - 4.194
+  height: 12.0
+  yaw: -0.37585684
+- type: box
+  center:
+  - -242.4435
+  - -222.6605
+  half:
+  - 4.931
+  - 3.506
+  height: 12.0
+  yaw: -0.38655131
+- type: box
+  center:
+  - -175.5543
+  - -91.5881
+  half:
+  - 12.885
+  - 3.846
+  height: 12.0
+  yaw: 1.14885709
+- type: box
+  center:
+  - -216.4982
+  - -110.0508
+  half:
+  - 15.408
+  - 3.401
+  height: 12.0
+  yaw: 1.06269469
+- type: box
+  center:
+  - -221.924
+  - -94.6964
+  half:
+  - 6.668
+  - 3.57
+  height: 12.0
+  yaw: 1.04971615
+- type: box
+  center:
+  - -228.6385
+  - -96.5143
+  half:
+  - 1.775
+  - 1.354
+  height: 12.0
+  yaw: 1.04795671
+- type: box
+  center:
+  - -229.1071
+  - -93.4871
+  half:
+  - 0.624
+  - 0.558
+  height: 12.0
+  yaw: 1.06068493
+- type: box
+  center:
+  - -227.8317
+  - -87.6286
+  half:
+  - 3.405
+  - 0.441
+  height: 12.0
+  yaw: 1.04901209
+- type: box
+  center:
+  - -226.2011
+  - -92.268
+  half:
+  - 6.645
+  - 1.351
+  height: 12.0
+  yaw: 1.04971622
+- type: box
+  center:
+  - -225.7994
+  - -88.7793
+  half:
+  - 3.406
+  - 2.757
+  height: 12.0
+  yaw: 1.05481014
+- type: box
+  center:
+  - -225.8172
+  - -90.2414
+  half:
+  - 5.067
+  - 0.703
+  height: 12.0
+  yaw: 0.77996575
+- type: box
+  center:
+  - -226.0626
+  - -89.4442
+  half:
+  - 4.844
+  - 0.724
+  height: 12.0
+  yaw: 0.62931272
+- type: box
+  center:
+  - -212.0151
+  - -115.6935
+  half:
+  - 18.903
+  - 3.269
+  height: 12.0
+  yaw: 1.06238838
+- type: box
+  center:
+  - -161.124
+  - -138.3411
+  half:
+  - 9.583
+  - 3.263
+  height: 12.0
+  yaw: 1.03681287
+- type: box
+  center:
+  - -170.7752
+  - -154.4244
+  half:
+  - 9.214
+  - 2.856
+  height: 12.0
+  yaw: 1.02402527
+- type: box
+  center:
+  - -175.345
+  - -151.5735
+  half:
+  - 9.108
+  - 2.79
+  height: 12.0
+  yaw: 1.05252562
+- type: box
+  center:
+  - -165.8279
+  - -134.7746
+  half:
+  - 9.77
+  - 2.816
+  height: 12.0
+  yaw: 1.06071802
+- type: box
+  center:
+  - -180.7513
+  - -148.0182
+  half:
+  - 9.077
+  - 3.744
+  height: 12.0
+  yaw: 1.06065986
+- type: box
+  center:
+  - -184.8752
+  - -141.015
+  half:
+  - 11.317
+  - 3.282
+  height: 12.0
+  yaw: 1.06110154
+- type: box
+  center:
+  - -176.1573
+  - -125.4237
+  half:
+  - 6.582
+  - 3.282
+  height: 12.0
+  yaw: 1.06070291
+- type: box
+  center:
+  - -190.0334
+  - -139.2682
+  half:
+  - 10.353
+  - 2.076
+  height: 12.0
+  yaw: 1.06105058
+- type: box
+  center:
+  - -193.9855
+  - -137.0886
+  half:
+  - 10.351
+  - 2.44
+  height: 12.0
+  yaw: 1.06105053
+- type: box
+  center:
+  - -204.476
+  - -120.6561
+  half:
+  - 18.686
+  - 5.122
+  height: 12.0
+  yaw: 1.06250321
+- type: box
+  center:
+  - -43.8871
+  - -173.6645
+  half:
+  - 5.452
+  - 1.467
+  height: 12.0
+  yaw: 1.07344318
+- type: box
+  center:
+  - -46.8383
+  - -172.0654
+  half:
+  - 5.449
+  - 1.894
+  height: 12.0
+  yaw: 1.07306597
+- type: box
+  center:
+  - -48.9442
+  - -173.9333
+  half:
+  - 2.839
+  - 2.816
+  height: 12.0
+  yaw: -0.49266237
+- type: box
+  center:
+  - -81.3776
+  - -191.1515
+  half:
+  - 5.174
+  - 3.741
+  height: 12.0
+  yaw: 0.97453945
+- type: box
+  center:
+  - 42.6146
+  - -150.1584
+  half:
+  - 3.952
+  - 1.738
+  height: 12.0
+  yaw: -0.39249284
+- type: box
+  center:
+  - 32.599
+  - -143.9816
+  half:
+  - 7.798
+  - 2.88
+  height: 12.0
+  yaw: -0.35451559
+- type: box
+  center:
+  - 38.7859
+  - -139.2379
+  half:
+  - 4.023
+  - 3.813
+  height: 12.0
+  yaw: 1.17425878
+- type: box
+  center:
+  - 33.5256
+  - -137.0604
+  half:
+  - 4.018
+  - 1.883
+  height: 12.0
+  yaw: 1.17426277
+- type: box
+  center:
+  - 29.7879
+  - -135.6868
+  half:
+  - 4.026
+  - 2.391
+  height: 12.0
+  yaw: 1.24307537
+- type: box
+  center:
+  - 22.1371
+  - -140.8285
+  half:
+  - 3.2
+  - 2.307
+  height: 12.0
+  yaw: -0.32409184
+- type: box
+  center:
+  - 26.7206
+  - -130.1457
+  half:
+  - 2.3
+  - 0.265
+  height: 12.0
+  yaw: -0.32543374
+- type: box
+  center:
+  - 25.4277
+  - -133.9486
+  half:
+  - 4.268
+  - 2.3
+  height: 12.0
+  yaw: 1.24307545
+- type: box
+  center:
+  - 23.3668
+  - -137.2182
+  half:
+  - 3.197
+  - 1.51
+  height: 12.0
+  yaw: -0.32409183
+- type: box
+  center:
+  - 21.9796
+  - -130.6183
+  half:
+  - 4.315
+  - 2.041
+  height: 12.0
+  yaw: 1.24296826
+- type: box
+  center:
+  - 17.7329
+  - -130.4453
+  half:
+  - 4.778
+  - 2.039
+  height: 12.0
+  yaw: 1.24269208
+- type: box
+  center:
+  - 16.1657
+  - -138.6032
+  half:
+  - 5.127
+  - 3.183
+  height: 12.0
+  yaw: 1.24287886
+- type: box
+  center:
+  - 14.0564
+  - -129.2149
+  half:
+  - 4.775
+  - 1.852
+  height: 12.0
+  yaw: 1.24330093
+- type: box
+  center:
+  - 13.0211
+  - -123.2318
+  half:
+  - 1.059
+  - 0.571
+  height: 12.0
+  yaw: -0.3257861
+- type: box
+  center:
+  - 10.128
+  - -137.4463
+  half:
+  - 4.303
+  - 2.908
+  height: 12.0
+  yaw: 1.2428829
+- type: box
+  center:
+  - 10.1003
+  - -131.8101
+  half:
+  - 9.63
+  - 1.063
+  height: 12.0
+  yaw: 1.24242995
+- type: box
+  center:
+  - -54.6209
+  - -121.3238
+  half:
+  - 10.583
+  - 3.935
+  height: 12.0
+  yaw: -0.259422
+- type: box
+  center:
+  - 7.1569
+  - -130.8178
+  half:
+  - 9.64
+  - 2.047
+  height: 12.0
+  yaw: 1.24242872
+- type: box
+  center:
+  - 3.3714
+  - -129.5442
+  half:
+  - 9.636
+  - 1.95
+  height: 12.0
+  yaw: 1.24242849
+- type: box
+  center:
+  - 1.9889
+  - -123.8074
+  half:
+  - 4.64
+  - 1.214
+  height: 12.0
+  yaw: 1.24303719
+- type: box
+  center:
+  - -4.1012
+  - -131.9112
+  half:
+  - 5.018
+  - 4.364
+  height: 12.0
+  yaw: 1.24222928
+- type: box
+  center:
+  - -15.875
+  - -115.2759
+  half:
+  - 5.033
+  - 1.599
+  height: 12.0
+  yaw: 1.24303971
+- type: box
+  center:
+  - -19.5327
+  - -113.2262
+  half:
+  - 5.815
+  - 2.53
+  height: 12.0
+  yaw: 1.24241336
+- type: box
+  center:
+  - -22.2036
+  - -123.9521
+  half:
+  - 5.232
+  - 3.461
+  height: 12.0
+  yaw: 1.24251192
+- type: box
+  center:
+  - 6.1956
+  - -151.7274
+  half:
+  - 4.193
+  - 2.939
+  height: 12.0
+  yaw: 1.25300289
+- type: box
+  center:
+  - 0.7845
+  - -149.6677
+  half:
+  - 4.477
+  - 2.848
+  height: 12.0
+  yaw: 1.25300152
+- type: box
+  center:
+  - -14.6996
+  - -121.5298
+  half:
+  - 10.575
+  - 1.544
+  height: 12.0
+  yaw: 1.24277402
+- type: box
+  center:
+  - -26.604
+  - -117.1609
+  half:
+  - 10.262
+  - 2.898
+  height: 12.0
+  yaw: 1.24245157
+- type: box
+  center:
+  - -36.3724
+  - -111.5033
+  half:
+  - 9.626
+  - 3.691
+  height: 12.0
+  yaw: 1.21157285
+- type: box
+  center:
+  - -42.8945
+  - -109.084
+  half:
+  - 9.626
+  - 3.278
+  height: 12.0
+  yaw: 1.21157203
+- type: box
+  center:
+  - -48.3486
+  - -107.0635
+  half:
+  - 9.62
+  - 2.541
+  height: 12.0
+  yaw: 1.21157203
+- type: box
+  center:
+  - -53.3234
+  - -105.2152
+  half:
+  - 9.619
+  - 2.769
+  height: 12.0
+  yaw: 1.21157189
+- type: box
+  center:
+  - -58.1858
+  - -102.6574
+  half:
+  - 10.329
+  - 2.686
+  height: 12.0
+  yaw: 1.2115554
+- type: box
+  center:
+  - -283.2792
+  - -188.3797
+  half:
+  - 5.533
+  - 2.944
+  height: 12.0
+  yaw: -0.54237811
+- type: box
+  center:
+  - -60.2039
+  - -272.1019
+  half:
+  - 6.058
+  - 4.393
+  height: 12.0
+  yaw: -0.43358396
+- type: box
+  center:
+  - -43.2819
+  - -233.585
+  half:
+  - 7.267
+  - 4.692
+  height: 12.0
+  yaw: -0.41608222
+- type: box
+  center:
+  - 1.6026
+  - -240.298
+  half:
+  - 6.795
+  - 4.493
+  height: 12.0
+  yaw: -0.42657302
+- type: box
+  center:
+  - -8.916
+  - -239.2938
+  half:
+  - 9.1
+  - 3.208
+  height: 12.0
+  yaw: 1.13946738
+- type: box
+  center:
+  - -28.3496
+  - -264.728
+  half:
+  - 40.305
+  - 3.788
+  height: 12.0
+  yaw: 1.13822797
+- type: box
+  center:
+  - -65.6317
+  - -117.8816
+  half:
+  - 3.599
+  - 1.253
+  height: 12.0
+  yaw: 1.19692637
+- type: box
+  center:
+  - -69.1794
+  - -116.5061
+  half:
+  - 3.603
+  - 2.56
+  height: 12.0
+  yaw: 1.19832648
+- type: box
+  center:
+  - -75.5119
+  - -114.0516
+  half:
+  - 4.242
+  - 3.593
+  height: 12.0
+  yaw: -0.37038087
+- type: box
+  center:
+  - -64.4522
+  - -137.7848
+  half:
+  - 5.902
+  - 0.398
+  height: 12.0
+  yaw: -0.30657947
+- type: box
+  center:
+  - -45.8948
+  - -157.7432
+  half:
+  - 6.784
+  - 0.282
+  height: 12.0
+  yaw: 1.21420074
+- type: box
+  center:
+  - -43.255
+  - -140.4103
+  half:
+  - 5.588
+  - 2.127
+  height: 12.0
+  yaw: 1.26062478
+- type: box
+  center:
+  - -65.9149
+  - -140.8049
+  half:
+  - 6.25
+  - 3.481
+  height: 12.0
+  yaw: -0.34974087
+- type: box
+  center:
+  - -53.5666
+  - -152.0452
+  half:
+  - 9.939
+  - 9.073
+  height: 12.0
+  yaw: 1.26033795
+- type: box
+  center:
+  - -18.2378
+  - -189.7517
+  half:
+  - 4.287
+  - 3.324
+  height: 12.0
+  yaw: -0.54026095
+- type: box
+  center:
+  - -20.972
+  - -180.8598
+  half:
+  - 2.898
+  - 2.669
+  height: 12.0
+  yaw: 1.03079495
+- type: box
+  center:
+  - -15.6784
+  - -185.2722
+  half:
+  - 8.458
+  - 4.443
+  height: 12.0
+  yaw: 1.02511758
+- type: box
+  center:
+  - 27.5326
+  - -174.3287
+  half:
+  - 3.649
+  - 1.586
+  height: 12.0
+  yaw: -0.37406777
+- type: box
+  center:
+  - 23.5056
+  - -177.6609
+  half:
+  - 6.154
+  - 1.143
+  height: 12.0
+  yaw: 1.19276002
+- type: box
+  center:
+  - 32.1721
+  - -177.4932
+  half:
+  - 2.847
+  - 1.84
+  height: 12.0
+  yaw: 1.19355323
+- type: box
+  center:
+  - 29.2455
+  - -178.0509
+  half:
+  - 4.35
+  - 1.267
+  height: 12.0
+  yaw: -0.37338781
+- type: box
+  center:
+  - 28.2492
+  - -180.5741
+  half:
+  - 4.358
+  - 1.449
+  height: 12.0
+  yaw: -0.373393
+- type: box
+  center:
+  - 27.2804
+  - -183.0137
+  half:
+  - 4.355
+  - 1.179
+  height: 12.0
+  yaw: -0.37339302
+- type: box
+  center:
+  - 26.3011
+  - -185.481
+  half:
+  - 4.357
+  - 1.478
+  height: 12.0
+  yaw: -0.37337845
+- type: box
+  center:
+  - 25.1629
+  - -188.3486
+  half:
+  - 4.357
+  - 1.61
+  height: 12.0
+  yaw: -0.37337934
+- type: box
+  center:
+  - 24.1943
+  - -190.7938
+  half:
+  - 4.354
+  - 1.023
+  height: 12.0
+  yaw: -0.37339359
+- type: box
+  center:
+  - 22.871
+  - -194.1391
+  half:
+  - 4.358
+  - 2.579
+  height: 12.0
+  yaw: -0.37384836
+- type: box
+  center:
+  - 15.6553
+  - -196.6862
+  half:
+  - 10.12
+  - 2.431
+  height: 12.0
+  yaw: -0.37391164
+- type: box
+  center:
+  - 20.5815
+  - -201.2526
+  half:
+  - 3.857
+  - 1.486
+  height: 12.0
+  yaw: -0.37341751
+- type: box
+  center:
+  - 19.5758
+  - -203.7922
+  half:
+  - 3.857
+  - 1.253
+  height: 12.0
+  yaw: -0.37341966
+- type: box
+  center:
+  - 18.5647
+  - -206.3374
+  half:
+  - 3.85
+  - 1.489
+  height: 12.0
+  yaw: -0.37342482
+- type: box
+  center:
+  - 15.9496
+  - -212.9227
+  half:
+  - 5.62
+  - 3.847
+  height: 12.0
+  yaw: 1.19206603
+- type: box
+  center:
+  - 13.1121
+  - -220.0582
+  half:
+  - 3.856
+  - 2.082
+  height: 12.0
+  yaw: -0.37343072
+- type: box
+  center:
+  - 11.1588
+  - -224.9819
+  half:
+  - 3.86
+  - 3.218
+  height: 12.0
+  yaw: -0.37342887
+- type: box
+  center:
+  - 6.7592
+  - -219.8899
+  half:
+  - 6.359
+  - 2.132
+  height: 12.0
+  yaw: 1.1933579
+- type: box
+  center:
+  - 2.8571
+  - -218.3574
+  half:
+  - 6.355
+  - 2.063
+  height: 12.0
+  yaw: 1.1933579
+- type: box
+  center:
+  - -0.4019
+  - -217.0841
+  half:
+  - 6.357
+  - 1.453
+  height: 12.0
+  yaw: 1.19335792
+- type: box
+  center:
+  - -5.4333
+  - -214.096
+  half:
+  - 5.456
+  - 3.849
+  height: 12.0
+  yaw: 1.14419454
+- type: box
+  center:
+  - 41.2836
+  - -201.0988
+  half:
+  - 4.554
+  - 1.291
+  height: 12.0
+  yaw: -0.39023813
+- type: box
+  center:
+  - 37.8037
+  - -207.5157
+  half:
+  - 4.712
+  - 1.364
+  height: 12.0
+  yaw: -0.41527404
+- type: box
+  center:
+  - 35.5498
+  - -210.0845
+  half:
+  - 3.787
+  - 1.999
+  height: 12.0
+  yaw: -0.44046889
+- type: box
+  center:
+  - 33.7172
+  - -213.7463
+  half:
+  - 3.749
+  - 0.7
+  height: 12.0
+  yaw: -0.44046889
+- type: box
+  center:
+  - 34.3774
+  - -212.5124
+  half:
+  - 3.791
+  - 0.7
+  height: 12.0
+  yaw: -0.44046889
+- type: box
+  center:
+  - 32.6962
+  - -216.1631
+  half:
+  - 3.797
+  - 2.257
+  height: 12.0
+  yaw: -0.3521765
+- type: box
+  center:
+  - 31.4596
+  - -219.4965
+  half:
+  - 3.792
+  - 1.318
+  height: 12.0
+  yaw: -0.35170093
+- type: box
+  center:
+  - 29.4302
+  - -224.9467
+  half:
+  - 3.797
+  - 2.625
+  height: 12.0
+  yaw: -0.35119741
+- type: box
+  center:
+  - 29.3791
+  - -229.0607
+  half:
+  - 5.167
+  - 1.26
+  height: 12.0
+  yaw: -0.35181992
+- type: box
+  center:
+  - 26.3478
+  - -235.2452
+  half:
+  - 3.224
+  - 1.762
+  height: 12.0
+  yaw: -0.35069183
+- type: box
+  center:
+  - 27.0366
+  - -231.5838
+  half:
+  - 3.85
+  - 1.92
+  height: 12.0
+  yaw: -0.35208311
+- type: box
+  center:
+  - -29.7728
+  - -197.0793
+  half:
+  - 6.3
+  - 2.456
+  height: 12.0
+  yaw: 1.06149417
+- type: box
+  center:
+  - -22.0154
+  - -197.5855
+  half:
+  - 4.594
+  - 1.351
+  height: 12.0
+  yaw: -0.53079077
+- type: box
+  center:
+  - -16.3394
+  - -207.15
+  half:
+  - 5.177
+  - 4.413
+  height: 12.0
+  yaw: -0.53874406
+- type: box
+  center:
+  - -26.9286
+  - -197.7297
+  half:
+  - 8.128
+  - 3.501
+  height: 12.0
+  yaw: 0.01895364
+- type: box
+  center:
+  - -22.4281
+  - -203.8277
+  half:
+  - 12.073
+  - 4.243
+  height: 12.0
+  yaw: -0.53025624
+- type: box
+  center:
+  - -10.3415
+  - -211.5445
+  half:
+  - 5.195
+  - 2.247
+  height: 12.0
+  yaw: 1.03690254
+- type: box
+  center:
+  - -34.5563
+  - -193.209
+  half:
+  - 7.411
+  - 3.647
+  height: 12.0
+  yaw: 1.0685081
+- type: box
+  center:
+  - -39.6683
+  - -189.3776
+  half:
+  - 6.552
+  - 2.973
+  height: 12.0
+  yaw: 1.11419348
+- type: box
+  center:
+  - -51.9385
+  - -183.753
+  half:
+  - 6.248
+  - 2.36
+  height: 12.0
+  yaw: 1.1140384
+- type: box
+  center:
+  - -74.2322
+  - -131.7722
+  half:
+  - 5.399
+  - 4.918
+  height: 12.0
+  yaw: -0.35475509
+- type: box
+  center:
+  - -78.3273
+  - -140.5758
+  half:
+  - 5.627
+  - 4.907
+  height: 12.0
+  yaw: -0.3231773
+- type: box
+  center:
+  - -83.7725
+  - -155.564
+  half:
+  - 11.057
+  - 5.263
+  height: 12.0
+  yaw: 1.2440518
+- type: box
+  center:
+  - -72.5062
+  - -158.7868
+  half:
+  - 15.663
+  - 6.449
+  height: 12.0
+  yaw: 1.2441486
+- type: box
+  center:
+  - -21.376
+  - -143.942
+  half:
+  - 18.361
+  - 5.059
+  height: 12.0
+  yaw: -0.29735944
+- type: box
+  center:
+  - -259.0549
+  - -210.7454
+  half:
+  - 4.318
+  - 2.214
+  height: 12.0
+  yaw: -0.42815741
+- type: box
+  center:
+  - -257.0796
+  - -220.3673
+  half:
+  - 8.824
+  - 4.979
+  height: 12.0
+  yaw: -0.44513181
+- type: box
+  center:
+  - -264.1153
+  - -226.2279
+  half:
+  - 10.007
+  - 2.744
+  height: 12.0
+  yaw: -0.40681895
+- type: box
+  center:
+  - -271.9378
+  - -228.8848
+  half:
+  - 13.311
+  - 1.515
+  height: 12.0
+  yaw: -0.4187653
+- type: box
+  center:
+  - -263.8767
+  - -159.502
+  half:
+  - 7.785
+  - 4.65
+  height: 12.0
+  yaw: -0.58082669
+- type: box
+  center:
+  - -274.928
+  - -167.1077
+  half:
+  - 6.897
+  - 3.991
+  height: 12.0
+  yaw: 1.05689845
+- type: box
+  center:
+  - -278.0092
+  - -176.991
+  half:
+  - 6.182
+  - 3.255
+  height: 12.0
+  yaw: -0.50938298
+- type: box
+  center:
+  - -235.6896
+  - -153.9206
+  half:
+  - 8.391
+  - 4.084
+  height: 12.0
+  yaw: 1.09877207
+- type: box
+  center:
+  - -256.6716
+  - -155.8583
+  half:
+  - 13.717
+  - 2.375
+  height: 12.0
+  yaw: -0.57486284
+- type: box
+  center:
+  - -259.1507
+  - -149.8848
+  half:
+  - 1.407
+  - 1.028
+  height: 12.0
+  yaw: 1.09896258
+- type: box
+  center:
+  - -262.5543
+  - -148.304
+  half:
+  - 4.891
+  - 1.826
+  height: 12.0
+  yaw: -0.58241721
+- type: box
+  center:
+  - -262.1794
+  - -145.3431
+  half:
+  - 3.749
+  - 1.298
+  height: 12.0
+  yaw: -0.46730098
+- type: box
+  center:
+  - -257.9328
+  - -147.4819
+  half:
+  - 1.296
+  - 1.028
+  height: 12.0
+  yaw: 1.10460783
+- type: box
+  center:
+  - -260.3589
+  - -141.7382
+  half:
+  - 3.748
+  - 2.743
+  height: 12.0
+  yaw: -0.46730475
+- type: box
+  center:
+  - -252.0827
+  - -147.527
+  half:
+  - 6.179
+  - 1.612
+  height: 12.0
+  yaw: -0.00693066
+- type: box
+  center:
+  - -255.4053
+  - -144.2356
+  half:
+  - 9.271
+  - 2.744
+  height: 12.0
+  yaw: -0.46696709
+- type: box
+  center:
+  - -252.3851
+  - -148.7808
+  half:
+  - 5.467
+  - 4.499
+  height: 12.0
+  yaw: 1.09855049
+- type: box
+  center:
+  - -252.4624
+  - -138.3981
+  half:
+  - 9.271
+  - 3.796
+  height: 12.0
+  yaw: -0.46696709
+- type: box
+  center:
+  - -243.1866
+  - -150.1438
+  half:
+  - 8.39
+  - 4.316
+  height: 12.0
+  yaw: 1.09846473
+- type: box
+  center:
+  - -248.5668
+  - -140.3605
+  half:
+  - 13.582
+  - 3.799
+  height: 12.0
+  yaw: -0.46664587
+- type: box
+  center:
+  - -218.0958
+  - -157.2079
+  half:
+  - 8.357
+  - 4.783
+  height: 12.0
+  yaw: -0.40545223
+- type: box
+  center:
+  - -199.1969
+  - -197.6585
+  half:
+  - 2.068
+  - 0.696
+  height: 12.0
+  yaw: -0.39452565
+- type: box
+  center:
+  - -203.0381
+  - -194.427
+  half:
+  - 2.734
+  - 0.804
+  height: 12.0
+  yaw: -0.39817544
+- type: box
+  center:
+  - -208.1472
+  - -191.157
+  half:
+  - 3.037
+  - 1.182
+  height: 12.0
+  yaw: -0.83996204
+- type: box
+  center:
+  - -196.6489
+  - -191.6556
+  half:
+  - 7.204
+  - 2.069
+  height: 12.0
+  yaw: 1.16998979
+- type: box
+  center:
+  - -200.2888
+  - -189.4529
+  half:
+  - 8.755
+  - 2.506
+  height: 12.0
+  yaw: 0.13051418
+- type: box
+  center:
+  - -197.4036
+  - -191.5498
+  half:
+  - 7.473
+  - 2.607
+  height: 12.0
+  yaw: 0.47232599
+- type: box
+  center:
+  - -205.4338
+  - -184.954
+  half:
+  - 12.792
+  - 4.403
+  height: 12.0
+  yaw: -0.39627181
+- type: box
+  center:
+  - -216.2681
+  - -189.851
+  half:
+  - 11.246
+  - 1.691
+  height: 12.0
+  yaw: -0.39595829
+- type: box
+  center:
+  - -214.6326
+  - -187.3217
+  half:
+  - 5.23
+  - 1.335
+  height: 12.0
+  yaw: -0.39619807
+- type: box
+  center:
+  - -218.3625
+  - -197.9743
+  half:
+  - 18.257
+  - 6.618
+  height: 12.0
+  yaw: -0.39634351
+- type: box
+  center:
+  - -270.5474
+  - -213.7022
+  half:
+  - 5.644
+  - 5.107
+  height: 12.0
+  yaw: -0.49368439
+- type: box
+  center:
+  - -278.2243
+  - -207.8559
+  half:
+  - 6.878
+  - 3.716
+  height: 12.0
+  yaw: 1.07698169

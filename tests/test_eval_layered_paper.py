@@ -158,6 +158,17 @@ def test_cli_test_seeds_need_final_test(monkeypatch, tmp_path, capsys):
     assert 'FINAL TEST RUN' in capsys.readouterr().out
 
 
+def test_cli_trace_hands_fly_a_flight_log_and_saves_it(monkeypatch, tmp_path):
+    from utm.flight_log import FlightLog
+    recs = []
+    monkeypatch.setattr(FlightLog, 'save', lambda self, path: recs.append((type(self).__name__, path)))
+    seen = cli(monkeypatch, tmp_path, '--seeds', '20', '--pilots', 'simple', '--trace', str(tmp_path / 't.json'))
+    assert seen == ['simple'] and recs == [('FlightLog', str(tmp_path / 't.json'))]
+    recs.clear()
+    cli(monkeypatch, tmp_path, '--seeds', '20', '--pilots', 'simple')
+    assert recs == []                             # no --trace: nothing recorded or saved
+
+
 def test_cli_pilots_and_silent_needs_broadcasts(monkeypatch, tmp_path):
     assert cli(monkeypatch, tmp_path, '--seeds', '20', '--pilots', 'orca', 'mvp', 'learned') == ['orca', 'mvp', 'learned']
     with pytest.raises(SystemExit):
@@ -235,6 +246,14 @@ def test_hub_requests_leave_from_and_return_to_the_depots():
     assert 0.6 < out < 0.95                                                    # hub_share 0.8 go out, the rest back
     again, _ = ev.hub_requests(20, layout, bounds, sky, 60, 60.0, hub_args())
     assert [(r.start, r.goal, r.t_earliest) for r in again] == [(r.start, r.goal, r.t_earliest) for r in reqs]
+    same, _ = ev.hub_requests(20, layout, bounds, sky, 60, 60.0, hub_args(pad_clearance=None))   # None: the default
+    assert [(r.start, r.goal) for r in same] == [(r.start, r.goal) for r in reqs]
+    _, wide = ev.hub_requests(20, layout, bounds, sky, 60, 60.0, hub_args(pad_clearance=2.0))   # --pad-clearance 2
+    assert wide['pad_clearance_min'] >= 2.0 > rep['pad_clearance_min']
+    same2, _ = ev.hub_requests(20, layout, bounds, sky, 60, 60.0, hub_args(open_pads=False, drop_sep=6.0))
+    assert [(r.start, r.goal) for r in same2] == [(r.start, r.goal) for r in reqs]      # --open-pads off: as before
+    _, opn = ev.hub_requests(20, layout, bounds, sky, 60, 60.0, hub_args(open_pads=True, drop_sep=6.0, drops=20))
+    assert opn['pads_placed']['drop'] == 20 and opn['pad_clearance_min'] >= rep['pad_clearance_min']
 
 
 def test_cli_hubs_max_delay_and_pad_gap(monkeypatch, tmp_path):
@@ -388,3 +407,53 @@ def test_cli_cruise_speed_books_the_same_requests_at_another_speed(monkeypatch, 
         with pytest.raises(SystemExit):
             run(*bad)
         assert 'must be in (0, 2]' in capsys.readouterr().err
+
+
+def test_cli_separation_widens_the_booking_radius_and_the_planner_holds_more(monkeypatch, tmp_path, capsys):
+    res = {'flights': 1, 'intruders': 0, 'arrived': 1, 'crashed': 0, 'crashed_all': 0, 'pairs_below_1.4': 0,
+           'pairs_below_1.4_with_intruder': 0, 'min_separation_m': None, 'zone_entries': 0, 'zone_seconds': 0.0,
+           'emergencies': [], 'cancelled': 0, 'returned': 0, 'replans': [], 'e3': {'alerts': 0},
+           'close_pair_warning_s': [], 'close_pair_high_warning_s': [], 'high_alerts': 0, 'high_alerts_followed': 0,
+           'alerts_followed_by_close_pass': 0}
+    seen = []
+    monkeypatch.setattr(ev, 'fly', lambda *a, **k: seen.append((a[3].s.radius, a[4])) or res)
+
+    def run(*extra):
+        seen.clear()
+        monkeypatch.setattr(sys, 'argv', ['x', '--config', CONFIG, '--checkpoint', 'none', '--flights', '12',
+                                          '--window', '20', '--seeds', '20', '--pilots', 'learned', '--modes', 'e1',
+                                          '--out', str(tmp_path / 'o.json'), *extra])
+        ev.main()
+        (r, fl), = seen
+        return r, {f['id']: f for f in fl}
+
+    r0, near = run()
+    r1, same = run('--separation', '2')
+    r2, far = run('--separation', '6')
+    assert r0 == r1 == pytest.approx(2.1) and r2 == pytest.approx(4.1)        # 6 / 2 + the 1.1 m tracking margin
+    assert near.keys() == same.keys() and all(near[k]['e1'] == same[k]['e1'] for k in near)   # 2 m = the default
+    both = near.keys() & far.keys()          # the same requests; wider bookings clash more, so the Planner
+    t_near = sum(near[k]['e1'][0] for k in both)       # refuses some and holds the rest longer
+    t_far = sum(far[k]['e1'][0] for k in both)
+    assert len(far) <= len(near) and t_far >= t_near and (len(far) < len(near) or t_far > t_near)
+    for bad in ('0', '-1'):
+        with pytest.raises(SystemExit):
+            run('--separation', bad)
+        assert '--separation must be positive' in capsys.readouterr().err
+
+
+def test_route_margin_widens_the_planners_wall_margin():
+    from envs.scenario_manager import DRONE_RADIUS
+    base = ev.planner_settings(types.SimpleNamespace())
+    wide = ev.planner_settings(types.SimpleNamespace(route_margin=1.1))
+    assert base.inflate == pytest.approx(DRONE_RADIUS + 0.35) and wide.inflate == pytest.approx(DRONE_RADIUS + 1.1)
+
+
+def test_200m_crops_load_inside_their_bounds():
+    from preview_route import load_map
+    from envs.downtown import _corners
+    for m, n_min in (('osm-ecity200', 50), ('osm-chickpet200', 200)):
+        layout, bounds = load_map(types.SimpleNamespace(map=m, level='medium', seed=30))
+        assert bounds == ((-100, 100), (-100, 100)) and len(layout) >= n_min
+        assert all(np.abs(_corners(ob)).max() <= 100.0 + 1e-6 for ob in layout)          # clipped to the crop
+        assert max(ob['height'] for ob in layout) > 15.0                                  # varied (assumed) heights

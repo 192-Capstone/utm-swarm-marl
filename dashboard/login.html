@@ -61,7 +61,7 @@ async function init() {
     return;
   }
   if (scene.no_auth) return location.replace(next);                      // --no-auth: nothing to log in to
-  $('role').replaceChildren(...scene.roles.map(r => new Option(r === 'admin' ? 'admin (sees everything)' : r, r)));
+  $('role').replaceChildren(...scene.roles.map(r => new Option(r === 'admin' ? 'admin (airspace authority)' : (scene.providers && scene.providers.names.includes(r)) ? `${r} (UTM provider)` : r, r)));
   const me = await fetch('api/me').then(r => r.ok ? r.json() : null).catch(() => null);
   if (me && me.role) $('role').value = me.role;
   $('code').focus();
@@ -72,7 +72,11 @@ $('f').onsubmit = async (e) => {
   $('go').disabled = true; $('err').hidden = true;
   try {
     const r = await fetch('api/login', { method: 'POST', body: JSON.stringify({ role: $('role').value, passcode: $('code').value }) });
-    if (r.ok) return location.replace(next);
+    if (r.ok) {                                   // each kind of login to its own console, unless it came from a page
+      const who = await r.json().catch(() => ({}));
+      const home = who.kind === 'authority' ? 'index.html#live' : who.kind === 'provider' ? 'provider.html' : 'operator.html';
+      return location.replace(new URLSearchParams(location.search).get('next') ? next : home);
+    }
     $('err').textContent = r.status === 401 ? 'Wrong role or passcode.' : 'The server refused the login.'; $('err').hidden = false;
   } catch { $('err').textContent = 'The UTM server did not answer.'; $('err').hidden = false; }
   $('go').disabled = false; $('code').select();

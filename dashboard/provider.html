@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provider Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --ground: #f4f3f1; --surface: #ffffff; --raised: #ebe9e5; --border: #dcd9d3;
+  --text: #1a1a1a; --muted: #6b6862; --ink: #1a1a1a;
+  --data: #1d5fbf; --data-soft: #e3ecf8; --danger: #c4242a; --danger-soft: #f8e1e1; --warn: #92400e; --warn-soft: #f6ead9;
+  --ok: #1f7a4d; --ok-soft: #e1f1e8;
+  --font: 'Geist', ui-sans-serif, system-ui, sans-serif; --mono: 'Geist Mono', ui-monospace, monospace;
+  --r-card: 10px; --r-control: 6px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --ground: #000; --surface: #111; --raised: #1c1c1c; --border: #2a2a2a; --text: #ececec; --muted: #8f8f8f; --ink: #ececec;
+  --data: #5b9bff; --data-soft: #12223b; --danger: #ff5a5f; --danger-soft: #3a1214; --warn: #f0a24a; --warn-soft: #33230f;
+  --ok: #4cc38a; --ok-soft: #0f2a1d; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --ground: #000; --surface: #111; --raised: #1c1c1c; --border: #2a2a2a; --text: #ececec; --muted: #8f8f8f; --ink: #ececec;
+  --data: #5b9bff; --data-soft: #12223b; --danger: #ff5a5f; --danger-soft: #3a1214; --warn: #f0a24a; --warn-soft: #33230f;
+  --ok: #4cc38a; --ok-soft: #0f2a1d; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--ground); color: var(--text); font: 400 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 24px; padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 16px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+header b { font-size: 18px; font-weight: 500; display: block; }
+header span { color: var(--muted); font-size: 13px; }
+header a { color: var(--data); font-size: 13px; text-decoration: none; }
+.tools { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.card { background: var(--surface); border-radius: var(--r-card); padding: 14px 16px; display: grid; gap: 10px; min-width: 0; align-content: start; }
+h2 { font-size: 13px; font-weight: 500; color: var(--muted); margin: 0; display: flex; align-items: center; gap: 8px; }
+h2 .n { margin-left: auto; font-weight: 400; font-variant-numeric: tabular-nums; }
+.note { color: var(--muted); font-size: 12px; margin: 0; }
+label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+select, button { font: inherit; height: 36px; border-radius: var(--r-control); }
+select { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 0 10px; }
+button { border: 0; background: var(--ink); color: var(--surface); cursor: pointer; font-weight: 500; padding: 0 14px; transition: transform .12s ease; }
+button:active { transform: scale(.98); }
+button.em { background: var(--danger); color: #fff; }
+button.step { width: 30px; height: 30px; padding: 0; background: var(--raised); color: var(--text); }
+button:disabled { opacity: .5; cursor: progress; }
+
+/* the provider's numbers */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }          /* eight numbers: two even rows of four */
+@media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--surface); border-radius: var(--r-card); padding: 12px 14px; display: grid; gap: 2px; min-width: 0; }
+.kpi small { color: var(--muted); font-size: 12px; }
+.kpi b { font: 500 22px/1.2 var(--font); font-variant-numeric: tabular-nums; }
+.kpi span { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.kpi.warn b { color: var(--warn); }
+
+/* the three logs */
+.logs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 960px) { .logs { grid-template-columns: minmax(0, 1fr); } }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dot.planner { background: var(--data); } .dot.monitor { background: var(--warn); } .dot.responder { background: var(--ok); }
+.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 13px; max-height: 360px; overflow-y: auto; }
+.feed li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px; }
+.feed time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.feed .d { display: block; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.feed .bad { color: var(--danger); } .feed .alert { color: var(--warn); font-weight: 500; }
+.feed a { color: inherit; }
+.empty { color: var(--muted); }
+.feed li.empty { grid-template-columns: 1fr; }
+
+/* operators, flights, exchange */
+.two { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
+.ops { display: grid; gap: 8px; }
+.op { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-control); background: var(--raised); }
+.op b { font-weight: 500; } .op span { color: var(--muted); font-size: 12px; display: block; }
+.fleet { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.reply { border-radius: var(--r-control); padding: 10px 12px; font-size: 13px; background: var(--raised); }
+.reply.ok { background: var(--data-soft); color: var(--data); }
+.reply.no { background: var(--danger-soft); color: var(--danger); }
+.reply b { display: block; font-weight: 500; margin-bottom: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 500; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--border); }
+td { padding: 7px 8px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+td.id { font-family: var(--mono); }
+td a { color: var(--data); text-decoration: none; }
+.scroll { overflow-x: auto; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: var(--raised); }
+.pill.flying { background: var(--data-soft); color: var(--data); }
+.pill.crashed, .pill.cancelled { background: var(--danger-soft); color: var(--danger); }
+.pill.alert, .pill.returned { background: var(--warn-soft); color: var(--warn); }
+.pill.landed { background: var(--ok-soft); color: var(--ok); }
+.bar { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--data); }
+.clock { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+.notice { background: var(--warn-soft); color: var(--warn); border-radius: var(--r-card); padding: 10px 14px; font-size: 13px; }
+:focus-visible { outline: 2px solid var(--data); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><b id="who">Provider console</b><span id="role">connecting to the UTM&hellip;</span></div>
+    <div class="tools">
+      <label id="pickBox" style="display:flex;gap:6px;align-items:center" hidden>Provider <select id="pick"></select></label>
+      <span class="clock" id="clock"></span>
+      <a href="index.html#live" id="mapLink" hidden>Authority console</a>
+      <a href="flight_log.html">Flight log</a>
+    </div>
+  </header>
+
+  <div class="notice" id="central" hidden>This UTM server runs one central UTM, so there are no provider consoles. Start it with
+    <code>--providers</code> to run several providers, each with its own Planner, Monitor and Responder.</div>
+  <div class="notice" id="zones" hidden></div>
+
+  <section class="kpis" id="kpis" aria-label="This provider's numbers"></section>
+
+  <section class="logs" aria-label="This provider's logs">
+    <div class="card"><h2><i class="dot planner"></i>Planner <span class="n" id="nP"></span></h2>
+      <p class="note">Books its operators' flights. Each decision: how long it took and which other providers it asked.</p>
+      <ol class="feed" id="logP"><li class="empty">No bookings yet.</li></ol></div>
+    <div class="card"><h2><i class="dot monitor"></i>Monitor <span class="n" id="nM"></span></h2>
+      <p class="note">Watches its own flights against their plans and raises an alert when one is at high risk.</p>
+      <ol class="feed" id="logM"><li class="empty">No alerts. Its flights are on their plans.</li></ol></div>
+    <div class="card"><h2><i class="dot responder"></i>Responder <span class="n" id="nR"></span></h2>
+      <p class="note">Re-plans its own flights: around a no-fly zone, out of an emergency's way, or after an alert.</p>
+      <ol class="feed" id="logR"><li class="empty">Nothing to re-plan yet.</li></ol></div>
+  </section>
+
+  <div class="two">
+    <div style="display:grid;gap:16px">
+      <section class="card">
+        <h2>Operators it serves</h2>
+        <div class="ops" id="ops"></div>
+        <p class="note">The fleet is how many drones each operator may fly at once; a booking beyond it is refused.</p>
+      </section>
+      <section class="card">
+        <h2 id="formTitle">Book for an operator</h2>
+        <label>Operator <select id="op"></select></label>
+        <label id="fromBox" hidden>From <select id="from"></select></label>
+        <label>To <select id="to"></select></label>
+        <button type="button" id="go">Request flight</button>
+        <div class="reply" id="reply">This provider's Planner decides: a pad, a height layer and a take-off time, or why not.</div>
+      </section>
+      <section class="card">
+        <h2>Exchange with the other providers</h2>
+        <div class="scroll"><table><thead><tr><th>With</th><th>It asked</th><th>It was asked</th></tr></thead>
+          <tbody id="pairs"><tr><td colspan="3" class="empty">Nothing exchanged yet.</td></tr></tbody></table></div>
+        <p class="note" id="pairNote">Providers share only the shared H3 directory: to plan, a provider asks the others about the
+          map cells its route passes through and gets back their bookings in those cells. It never sees their other flights.</p>
+      </section>
+    </div>
+    <section class="card">
+      <h2>Its flights <span class="n" id="nF"></span></h2>
+      <div class="scroll"><table><thead><tr><th>Flight</th><th>Operator</th><th>Route</th><th>Status</th><th>Take-off</th><th>Arrival</th><th>Height</th><th>Re-plans</th></tr></thead>
+        <tbody id="flights"><tr><td colspan="8" class="empty">No flights yet.</td></tr></tbody></table></div>
+      <p class="note" id="stored"></p>
+    </section>
+  </div>
+</div>
+<script src="auth.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pl = (n, w) => `${num(n)} ${w}${n === 1 ? '' : 's'}`;
+const num = (v, d = 0) => v == null ? '–' : Number(v).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d });
+let me = null, scene = null, name = null, since = 0, events = [], st = null, busy = false, timer = null;
+
+async function init() {
+  me = await Auth.init();
+  scene = await (await fetch('api/scene')).json();
+  if (!scene.providers) { $('central').hidden = false; $('role').textContent = 'No providers on this server'; return; }
+  const names = scene.providers.names;
+  if (me.kind === 'provider') name = me.role;
+  else if (me.kind === 'authority' || me.admin) {                 // the authority opens any provider's console (#P0)
+    name = names.includes(location.hash.slice(1)) ? location.hash.slice(1) : names[0];
+    $('pickBox').hidden = false; $('mapLink').hidden = false;
+    $('pick').innerHTML = names.map(n => `<option${n === name ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    $('pick').onchange = (e) => { location.hash = e.target.value; };
+    window.onhashchange = () => { if (names.includes(location.hash.slice(1))) { name = location.hash.slice(1); $('pick').value = name; reset(); } };
+  } else { location.replace('operator.html'); return; }
+  reset();
+}
+
+function mine() { return Object.entries(scene.providers.of).filter(([, p]) => p === name).map(([o]) => o); }
+
+function reset() {
+  since = 0; events = []; st = null;
+  const ops = mine();
+  $('who').textContent = `Provider console · ${name}`;
+  $('role').textContent = `UTM service provider for ${ops.join(', ') || 'no operator'} · its own Planner, Monitor and Responder`;
+  document.title = `${name} · Provider Console`;
+  $('op').innerHTML = ops.map(o => `<option>${esc(o)}</option>`).join('');
+  $('op').onchange = setupForm; setupForm();
+  $('stored').textContent = scene.run ? `Every booking, alert and re-plan here is stored in the flight log (run ${scene.run}), with the provider that made it.` : 'The flight log is off on this server (--no-db): nothing is stored.';
+  clearInterval(timer); poll(); timer = setInterval(poll, 1000);
+}
+
+function hubOf(op) { return scene.places.find(p => p.kind === 'hub' && p.operator === op); }
+
+function setupForm() {
+  const op = $('op').value, hub = hubOf(op), emergency = !hub;
+  $('formTitle').textContent = emergency ? `File an emergency flight for ${op}` : `Book a flight for ${op}`;
+  $('go').textContent = emergency ? 'Request emergency' : 'Request flight';
+  $('go').className = emergency ? 'em' : '';
+  $('fromBox').hidden = !emergency;
+  const opt = (p) => `<option>${esc(p.name)}</option>`;
+  $('to').innerHTML = scene.places.filter(p => (p.kind !== 'hub' || p.operator === op) && (!hub || p.name !== hub.name)).map(opt).join('');
+  if (emergency) {
+    $('from').innerHTML = scene.places.filter(p => p.kind !== 'hub').map(opt).join('');
+    const h = scene.places.find(p => p.kind === 'hospital'); if (h) $('from').value = h.name;
+  }
+}
+
+$('go').onclick = async () => {
+  const op = $('op').value, emergency = !hubOf(op);
+  const body = emergency ? { operator: op, from: $('from').value, to: $('to').value } : { operator: op, to: $('to').value };
+  const ask = `Asking ${name}'s Planner…`;
+  $('go').disabled = true; $('reply').className = 'reply'; $('reply').textContent = ask;
+  const t0 = Date.now(), wait = setInterval(() => { const s = Math.round((Date.now() - t0) / 1000);   // a long route can take the Planner seconds
+    if (s >= 2) $('reply').textContent = `${ask} (${s} s: searching routes at each height)`; }, 1000);
+  try {
+    const r = await (await fetch(emergency ? 'api/emergency' : 'api/request', { method: 'POST', body: JSON.stringify(body) })).json();
+    if (r.status === 'approved') {
+      $('reply').className = 'reply ok';
+      $('reply').innerHTML = `<b>${esc(r.flight)} approved</b>${esc(r.from)} → ${esc(r.to)}: take-off ${fmt(r.take_off)}, at ${r.layer_m} m, arrival ${fmt(r.arrival)}` + (r.delay_s > 0 ? ` (waits ${r.delay_s} s for a free slot)` : '');
+    } else { $('reply').className = 'reply no'; $('reply').innerHTML = `<b>Refused</b>${esc(r.reason || 'no plan')}`; }
+  } catch { $('reply').className = 'reply no'; $('reply').textContent = 'The UTM server did not answer.'; }
+  clearInterval(wait); $('go').disabled = false; poll();
+};
+
+async function setFleet(op, size) {
+  const r = await fetch('api/fleet', { method: 'POST', body: JSON.stringify({ operator: op, size }) });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); $('reply').className = 'reply no'; $('reply').innerHTML = `<b>Fleet not changed</b>${esc(j.reason || r.status)}`; }
+  poll();
+}
+
+async function poll() {
+  if (busy) return;
+  busy = true;
+  try {
+    const as = me.kind === 'provider' ? '' : `&as=${encodeURIComponent(name)}`;
+    const s = await (await fetch(`api/state?since=${since}${as}`)).json();
+    if (s.n_events < since) { location.reload(); return; }   // the UTM server restarted: start over with its new run
+    since = s.n_events; st = s;
+    events.push(...s.events);
+    render();
+  } catch { $('clock').textContent = 'UTM server not reachable'; }
+  busy = false;
+}
+
+/* the line under a log entry: the numbers behind it */
+function detail(e) {
+  const d = e.detail || {}, out = [];
+  if (e.source === 'planner' && d.rule) {                           // refused before any plan
+    out.push({ fleet: 'the operator\'s fleet is all out', drone: 'no drone free', place: 'unknown place' }[d.rule] || d.rule);
+  } else if (e.source === 'planner') {
+    if (d.decide_ms != null) out.push(`${num(d.decide_ms, 1)} ms`);
+    const peers = Object.entries(d.peers || {});
+    out.push(peers.length ? 'asked ' + peers.map(([p, v]) => `${p} (${v.requests} cell${v.requests === 1 ? '' : 's'}, ${v.rows} booking${v.rows === 1 ? '' : 's'})`).join(', ') : 'asked no other provider');
+    if (d.delay_s > 0) out.push(`waits ${num(d.delay_s)} s`);
+  } else if (e.source === 'responder') {
+    if (d.status && d.status !== 'approved') out.push(d.reason || 'no new plan');
+    else if (d.later_s != null) out.push(d.later_s >= 1 ? `arrives ${num(d.later_s)} s later` : 'arrival unchanged');
+    if (d.layer_m != null) out.push(`at ${d.layer_m} m`);
+  } else if (e.source === 'monitor' && d.other) out.push(`with ${d.other}`);
+  return out.join(' · ');
+}
+
+function feed(id, list, emptyText) {
+  $(id).innerHTML = list.length ? list.slice(-40).reverse().map(e => {
+    const k = e.type === 'rejected' || e.type === 'crashed' || (e.detail && e.detail.status && e.detail.status !== 'approved') ? 'bad' : e.type === 'alert' ? 'alert' : '';
+    const text = esc(e.text).replace(esc(e.flight || '\u0000'), e.flight ? `<a href="track.html?flight=${encodeURIComponent(e.flight)}&from=provider.html">${esc(e.flight)}</a>` : '');
+    const d = detail(e);
+    return `<li><time>${fmt(e.t)}</time><span class="${k}">${text}${d ? `<span class="d">${esc(d)}</span>` : ''}</span></li>`;
+  }).join('') : `<li class="empty">${emptyText}</li>`;
+}
+
+function render() {
+  const pv = st.providers || {}, p = (pv.providers || [])[0] || {};
+  const ops = mine(), flights = st.flights;
+  const out = (op) => flights.filter(f => f.operator === op && (f.status === 'flying' || f.status === 'waiting')).length;
+  $('clock').textContent = `UTM time ${fmt(st.t)}`;
+
+  const decided = (p.approved || 0) + (p.rejected || 0);
+  const kpi = (label, big, small, cls = '') => `<div class="kpi ${cls}"><small>${label}</small><b>${big}</b><span>${small}</span></div>`;
+  $('kpis').innerHTML = [
+    kpi('Bookings decided', num(decided), `${num(p.approved)} approved · ${num(p.rejected)} refused`),
+    kpi('Its flights now', num(p.active), `${flights.filter(f => f.status === 'flying').length} in the air`),
+    kpi('Decision time', p.decide_ms_mean == null ? '–' : `${num(p.decide_ms_mean, 1)} ms`, `slowest ${num(p.decide_ms_max, 1)} ms`),
+    kpi('It asked others', num(p.asked), `map cells · ${pl(p.rows_in, 'booking')} back`),
+    kpi('Others asked it', num(p.was_asked), `map cells · ${pl(p.rows_out, 'booking')} sent`),
+    kpi('Monitor alerts', num(p.alerts), 'high risk, its own flights', p.alerts ? 'warn' : ''),
+    kpi('Responder actions', num(p.actions), `${pl(flights.filter(f => f.replans > 0).length, 'flight')} re-planned`),
+    kpi('Map cells listed', num(p.cells), 'in the shared H3 directory'),
+  ].join('');
+
+  const mineEv = events.filter(e => e.provider === name);
+  const P = mineEv.filter(e => e.source === 'planner'), M = mineEv.filter(e => e.source === 'monitor'), R = mineEv.filter(e => e.source === 'responder');
+  $('nP').textContent = P.length || ''; $('nM').textContent = M.length || ''; $('nR').textContent = R.length || '';
+  feed('logP', P, 'No bookings yet.'); feed('logM', M, 'No alerts. Its flights are on their plans.'); feed('logR', R, 'Nothing to re-plan yet.');
+
+  const zones = events.filter(e => e.type === 'zone_on' && ((e.detail || {}).until == null || e.detail.until > st.t));   // closures in force
+  $('zones').hidden = !zones.length;
+  if (zones.length) { const z = zones[zones.length - 1], mine = ((z.detail || {}).by_provider || {})[name] || [];
+    $('zones').textContent = `Airspace notice from the authority, ${fmt(z.t)}${z.detail && z.detail.until != null ? ` (until ${fmt(z.detail.until)})` : ''}: ${z.text}. `
+      + (mine.length ? `${name} re-plans ${mine.join(', ')} around it.` : `None of ${name}'s flights is in the way.`); }
+
+  const fleet = st.fleet || {};
+  $('ops').innerHTML = ops.map(o => {
+    const hub = hubOf(o), n = fleet[o];
+    return `<div class="op"><div><b>${esc(o)}</b><span>${hub ? `Deliveries from ${esc(hub.name)}` : 'Emergency flights'} · ${out(o)} drone${out(o) === 1 ? '' : 's'} out</span></div>
+      <div class="fleet">${n == null ? '' : `<button class="step" data-op="${esc(o)}" data-d="-1" aria-label="One drone fewer">−</button><span>${n}</span><button class="step" data-op="${esc(o)}" data-d="1" aria-label="One drone more">+</button>`}</div></div>`;
+  }).join('') || '<p class="empty">It serves no operator.</p>';
+  for (const b of $('ops').querySelectorAll('button.step')) b.onclick = () => setFleet(b.dataset.op, Math.max(0, (fleet[b.dataset.op] || 0) + Number(b.dataset.d)));
+
+  const pairs = pv.pairs || [], peers = pv.peers || [];
+  $('pairs').innerHTML = peers.length ? peers.map(q => {
+    const a = pairs.find(x => x.from === name && x.to === q) || { requests: 0, rows: 0 };
+    const b = pairs.find(x => x.from === q && x.to === name) || { requests: 0, rows: 0 };
+    return `<tr><td>${esc(q)}</td><td>${num(a.requests)} cells · ${num(a.rows)} bookings back</td><td>${num(b.requests)} cells · ${num(b.rows)} bookings sent</td></tr>`;
+  }).join('') : '<tr><td colspan="3" class="empty">No other provider.</td></tr>';
+
+  const list = flights.slice().reverse();
+  $('nF').textContent = list.length || '';
+  $('flights').innerHTML = list.length ? list.map(f => {
+    const hi = (st.high || []).includes(f.id);
+    const pill = hi ? ['alert', 'alert'] : f.returned ? ['returned', 'returned to base'] : f.holding ? ['returned', 'holding: re-planning'] : f.returning && f.status === 'flying' ? ['returned', 'flying back'] : f.status === 'waiting' ? ['', 'on its pad'] : [f.status, f.status];
+    return `<tr><td class="id"><a href="track.html?flight=${encodeURIComponent(f.id)}&from=provider.html">${esc(f.id)}</a></td><td>${esc(f.operator)}</td><td>${esc(f.from)} → ${esc(f.to)}</td>
+      <td><span class="pill ${pill[0]}">${pill[1]}</span></td><td>${fmt(f.t_off ?? f.t_dep)}</td><td>${fmt(f.arrival)}</td><td>${f.layer_z} m</td><td>${f.replans}</td></tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty">No flights yet.</td></tr>';
+}
+
+init().catch(() => { $('role').textContent = 'Start the UTM server with --providers: python scripts/utm_server.py scenarios/ecity_rooftops.yaml --providers'; });
+</script>
+</body>
+</html>

@@ -31,23 +31,38 @@ def flight(i, operator):
 class FakeLive:
     """What the handler uses of LiveUTM."""
 
-    def __init__(self, db_path):
+    def __init__(self, db_path, providers=False):
         self.rec = flight_db.LiveRecorder(db_path, SC, speed=1.0, speeds=SPEEDS)
+        self.providers = providers
         self.db_path, self.hubs, self.snap = db_path, {'op0': 'Depot', 'op1': 'Depot 2'}, {'t': 5.0}
         self.flights = [flight(0, 'op0'), flight(1, 'op1'), flight(2, 'op0')]
         self.events, self.booked = [], []
+        for f in self.flights if providers else ():
+            f['provider'] = 'P0' if f['operator'] == 'op0' else 'P1'
         for f in self.flights:
             self.rec.booked(f, 1.0, layer=1)
             self.events.append({'t': 1.0, 'type': 'booked', 'text': f"{f['operator']}: {f['id']} approved", 'flight': f['id'],
                                 'node': f['operator']})
             self.rec.event(self.events[-1])
         self.events.append({'t': 2.0, 'type': 'log', 'text': 'f1: something', 'flight': 'f1'})   # no node: found by its flight
+        if providers:                             # the authority's zone, and a P1 note about none of P0's flights
+            self.events += [{'t': 3.0, 'type': 'zone_on', 'text': 'No-fly zone closed', 'source': 'authority',
+                             'detail': {'flights': ['f0', 'f1'], 'by_provider': {'P0': ['f0'], 'P1': ['f1']}}},
+                            {'t': 3.0, 'type': 'note', 'text': 'P1 only', 'provider': 'P1'}]
 
     def scene(self):
         return {'name': 'live-test', 'operators': ['op0', 'op1', 'Hospital'], 'places': []}
 
     def state(self, since=0):
-        return {'t': 5.0, 'free': 3, 'flights': [dict(f) for f in self.flights], 'events': self.events[since:], 'n_events': len(self.events)}
+        out = {'t': 5.0, 'free': 3, 'flights': [dict(f) for f in self.flights], 'events': self.events[since:], 'n_events': len(self.events)}
+        if self.providers:
+            out['fleet'] = {'op0': 4, 'op1': 4, 'Hospital': 2}
+            out['providers'] = {'map': 'op0=P0,*=P1', 'bookings': 3, 'lookups': 10, 'providers': [
+                {'name': 'P0', 'operators': ['op0'], 'others': False, 'approved': 2, 'rejected': 0},
+                {'name': 'P1', 'operators': ['op1'], 'others': True, 'approved': 1, 'rejected': 0}],
+                'pairs': [{'from': 'P0', 'to': 'P1', 'requests': 4, 'rows': 9}, {'from': 'P1', 'to': 'P0', 'requests': 2, 'rows': 3},
+                          {'from': 'P1', 'to': 'P2', 'requests': 1, 'rows': 1}]}
+        return out
 
     def request(self, operator, to, frm=None, pad=None):
         self.booked.append(('request', operator, to))
@@ -56,9 +71,6 @@ class FakeLive:
     def emergency(self, operator, frm, to, layer=None):
         self.booked.append(('emergency', operator, to))
         return {'flight': 'emergency_0', 'status': 'approved', 'from': frm, 'to': to}
-
-    def note_reply(self, reply, body):
-        pass
 
 
 @pytest.fixture
@@ -121,7 +133,8 @@ def test_login_sets_an_httponly_session_and_logout_ends_it(srv):
     c = http.client.HTTPConnection('127.0.0.1', srv.port)
     c.request('POST', '/api/login', json.dumps({'role': 'op0', 'passcode': 'zero-pass'}))
     r = c.getresponse()
-    assert r.status == 200 and json.loads(r.read()) == {'role': 'op0', 'admin': False, 'no_auth': False}
+    assert r.status == 200 and json.loads(r.read()) == {'role': 'op0', 'admin': False, 'no_auth': False, 'kind': 'operator',
+                                                         'operators': ['op0']}
     cookie = r.getheader('Set-Cookie')
     assert 'HttpOnly' in cookie and 'SameSite=Strict' in cookie and cookie.startswith('utm_session=')
     me = Client(srv)
@@ -207,7 +220,7 @@ def test_only_the_admin_switches_the_pad_queue(srv):
 
 
 def test_only_the_admin_sets_a_fleet_and_an_operator_sees_its_own(srv):
-    srv.set_fleet = lambda operator, size: {'status': 'ok', 'operator': operator, 'size': size}
+    srv.set_fleet = lambda operator, size, by='admin': {'status': 'ok', 'operator': operator, 'size': size}
     path, body = '/api/fleet', {'operator': 'op0', 'size': 3}
     assert Client(srv).post(path, body)[0] == 401
     assert as_(srv, 'op0').post(path, body)[0] == 403
@@ -242,7 +255,7 @@ def test_an_operator_books_only_as_itself(srv):
 # ------------------------------------------------------------------ the admin sees everything
 def test_admin_sees_everything_and_books_for_any_operator(srv):
     c = as_(srv, 'admin')
-    assert c.get('/api/me')[1] == {'role': 'admin', 'admin': True, 'no_auth': False}
+    assert c.get('/api/me')[1] == {'role': 'admin', 'admin': True, 'no_auth': False, 'kind': 'authority', 'operators': None}
     assert [f['id'] for f in c.get('/api/state')[1]['flights']] == ['f0', 'f1', 'f2']
     assert len(c.get('/api/state')[1]['events']) == 4
     assert {f['operator'] for f in c.get('/api/flightlog')[1]['flights']} == {'op0', 'op1'}
@@ -285,12 +298,129 @@ def test_no_auth_makes_everyone_the_admin(tmp_path):
     try:
         live.port = httpd.server_address[1]
         c = Client(live)
-        assert c.get('/api/me')[1] == {'role': 'admin', 'admin': True, 'no_auth': True}
+        assert c.get('/api/me')[1] == {'role': 'admin', 'admin': True, 'no_auth': True, 'kind': 'authority', 'operators': None}
         assert len(c.get('/api/state')[1]['flights']) == 3 and c.get('/api/scene')[1]['no_auth'] is True
     finally:
         httpd.shutdown()
         httpd.server_close()
         live.rec.close()
+
+
+# ------------------------------------------------------------------ providers (--providers)
+PCODES = {**CODES, 'P0': 'p0-pass', 'P1': 'p1-pass'}
+OF = {'op0': 'P0', 'op1': 'P1', 'Hospital': 'P1'}
+
+
+@pytest.fixture
+def psrv(tmp_path):
+    """The server with two providers: P0 serves op0, P1 serves op1 and the hospital."""
+    import utm_server
+    live = FakeLive(str(tmp_path / 'p.db'), providers=True)
+    access = acc.Access({r: acc.hash_passcode(p, iterations=1000) for r, p in PCODES.items()}).set_providers(OF)
+    httpd = ThreadingHTTPServer(('127.0.0.1', 0), utm_server.handler(live, str(tmp_path), access))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    live.port, live.access = httpd.server_address[1], access
+    yield live
+    httpd.shutdown()
+    httpd.server_close()
+    live.rec.close()
+
+
+def pas(live, role):
+    c = Client(live)
+    assert c.post('/api/login', {'role': role, 'passcode': PCODES[role]})[0] == 200
+    return c
+
+
+def test_a_provider_logs_in_as_itself_and_sees_only_what_it_handles(psrv):
+    assert psrv.access.role_names(['op0', 'op1', 'Hospital']) == ['admin', 'P0', 'P1', 'Hospital', 'op0', 'op1']
+    p0 = pas(psrv, 'P0')
+    assert p0.get('/api/me')[1] == {'role': 'P0', 'admin': False, 'no_auth': False, 'kind': 'provider', 'operators': ['op0']}
+    st = p0.get('/api/state')[1]
+    assert [f['id'] for f in st['flights']] == ['f0', 'f2']
+    assert {e.get('flight') for e in st['events']} == {'f0', 'f2', None} and any(e['type'] == 'zone_on' for e in st['events'])
+    assert not any(e['text'] == 'P1 only' for e in st['events'])                  # another provider's own note
+    pv = st['providers']
+    assert [q['name'] for q in pv['providers']] == ['P0'] and pv['peers'] == ['P1'] and pv['bookings'] == 3
+    assert all('P0' in (x['from'], x['to']) for x in pv['pairs']) and len(pv['pairs']) == 2
+    assert st['fleet'] == {'op0': 4}
+    assert {f['flight_id'] for f in p0.get('/api/flightlog')[1]['flights']} == {'f0', 'f2'}
+    assert p0.get('/api/track?flight=f0')[0] == 200 and p0.get('/api/track?flight=f1')[0] == 403
+
+
+def test_an_operator_is_told_of_the_authoritys_zone_but_not_of_its_provider_numbers(psrv):
+    st = pas(psrv, 'op0').get('/api/state')[1]
+    assert [f['id'] for f in st['flights']] == ['f0', 'f2'] and any(e['type'] == 'zone_on' for e in st['events'])
+    assert st['providers'] == {'providers': [{'name': 'P0', 'operators': ['op0'], 'others': False}]}
+
+
+def test_the_zone_notice_names_only_the_viewers_own_held_flights(psrv):
+    zone = lambda c: next(e for e in c.get('/api/state')[1]['events'] if e['type'] == 'zone_on')   # noqa: E731
+    assert zone(pas(psrv, 'op0'))['detail'] == {'flights': ['f0'], 'by_provider': {}}
+    assert zone(pas(psrv, 'op1'))['detail'] == {'flights': ['f1'], 'by_provider': {}}
+    assert zone(pas(psrv, 'P1'))['detail'] == {'flights': ['f1'], 'by_provider': {'P1': ['f1']}}
+    assert zone(pas(psrv, 'admin'))['detail'] == {'flights': ['f0', 'f1'], 'by_provider': {'P0': ['f0'], 'P1': ['f1']}}
+    assert psrv.events[-2]['detail']['flights'] == ['f0', 'f1']                   # the server's own copy is untouched
+
+
+def test_a_provider_books_and_sets_fleets_for_its_own_operators_only(psrv):
+    psrv.set_fleet = lambda operator, size, by='admin': {'status': 'ok', 'operator': operator, 'size': size, 'by': by}
+    p0, p1 = pas(psrv, 'P0'), pas(psrv, 'P1')
+    assert p0.post('/api/request', {'operator': 'op0', 'to': 'Shop'})[0] == 200 and psrv.booked[-1] == ('request', 'op0', 'Shop')
+    assert p0.post('/api/request', {'operator': 'op1', 'to': 'Shop'})[0] == 403
+    assert p0.post('/api/request', {'to': 'Shop'})[0] == 403                         # it must say for whom
+    assert p0.post('/api/emergency', {'operator': 'op0', 'from': 'Clinic', 'to': 'Shop'})[0] == 403   # a delivery operator
+    assert p1.post('/api/emergency', {'operator': 'Hospital', 'from': 'Clinic', 'to': 'Shop'})[0] == 200
+    st, r = p0.post('/api/fleet', {'operator': 'op0', 'size': 2})
+    assert st == 200 and r['by'] == 'P0'
+    assert p0.post('/api/fleet', {'operator': 'op1', 'size': 2})[0] == 403
+    assert pas(psrv, 'op0').post('/api/fleet', {'operator': 'op0', 'size': 2})[0] == 403
+    for path in ('/api/zone', '/api/bird', '/api/padqueue'):                          # the authority's alone
+        assert p0.post(path, {'polygon': [[0, 0], [1, 0], [1, 1]], 'on': True, 'place': 'Shop'})[0] == 403
+
+
+def test_the_admin_opens_any_console_and_nobody_else_can(psrv):
+    a = pas(psrv, 'admin')
+    assert [f['id'] for f in a.get('/api/state?as=P1')[1]['flights']] == ['f1']
+    assert [f['id'] for f in a.get('/api/state?as=op0')[1]['flights']] == ['f0', 'f2']
+    assert {f['flight_id'] for f in a.get('/api/flightlog?as=P0')[1]['flights']} == {'f0', 'f2'}
+    assert len(a.get('/api/state')[1]['flights']) == 3
+    assert [f['id'] for f in pas(psrv, 'op1').get('/api/state?as=admin')[1]['flights']] == ['f1']
+    assert [f['id'] for f in pas(psrv, 'P1').get('/api/state?as=P0')[1]['flights']] == ['f1']
+
+
+def test_the_flight_log_keeps_who_logged_each_event(tmp_path):
+    rec = flight_db.LiveRecorder(str(tmp_path / 'e.db'), SC, speeds=SPEEDS, providers={'map': 'op0=P0,*=P1', 'of': OF})
+    f = {**flight(0, 'op0'), 'provider': 'P0'}
+    rec.booked(f, 1.0, layer=1)
+    rec.event({'t': 1.0, 'type': 'booked', 'text': 'f0 approved', 'flight': 'f0', 'node': 'op0', 'provider': 'P0',
+               'source': 'planner', 'detail': {'decide_ms': 3.2, 'peers': {'P1': {'requests': 2, 'rows': 5}}}})
+    rec.event({'t': 2.0, 'type': 'rejected', 'text': 'x', 'node': 'op1', 'frm': 'Depot', 'to': 'Shop', 'reason': 'full',
+               'provider': 'P1', 'source': 'planner', 'detail': {'decide_ms': 1.0}})
+    db = flight_db.connect(rec.path)
+    log = flight_db.flightlog_dict(db)
+    rows = {r['flight_id']: r for r in log['flights']}
+    assert rows['f0']['provider'] == 'P0' and rows['r1']['provider'] == 'P1'
+    e = rows['f0']['events'][0]
+    assert (e['provider'], e['source'], e['node'], e['detail']['peers']['P1']['rows']) == ('P0', 'planner', 'op0', 5)
+    assert rows['r1']['events'][0]['detail'] == {'decide_ms': 1.0}
+    assert log['runs'][0]['summary']['providers']['of'] == OF
+    db.close()
+    rec.close()
+
+
+def test_an_old_flight_log_gains_the_new_columns(tmp_path):
+    import sqlite3
+    path = str(tmp_path / 'old.db')
+    old = sqlite3.connect(path)
+    old.executescript('CREATE TABLE events (run_id TEXT NOT NULL, seq INTEGER, t REAL, flight_id TEXT, type TEXT, text TEXT, '
+                      'PRIMARY KEY (run_id, seq)); INSERT INTO events VALUES ("r", 0, 1.0, "f0", "booked", "old");')
+    old.close()
+    db = flight_db.connect(path)
+    cols = {r['name'] for r in db.execute('PRAGMA table_info(events)')}
+    assert {'provider', 'source', 'node', 'detail'} <= cols
+    assert flight_db.event_dict(db.execute('SELECT * FROM events').fetchone()) == {'t': 1.0, 'type': 'booked', 'text': 'old'}
+    db.close()
 
 
 # ------------------------------------------------------------------ the module

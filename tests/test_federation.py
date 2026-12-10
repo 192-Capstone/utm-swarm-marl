@@ -17,7 +17,8 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 
 from utm.airspace_zones import Zone                                    # noqa: E402
-from utm.federation import FederatedUTM, FedContingency, _local       # noqa: E402
+from utm.federation import (FederatedUTM, FedContingency, REAL_WORLD_MAP, _local,  # noqa: E402
+                            parse_provider_map)
 from utm.strategic_planner import FlightPlan, StrategicPlanner         # noqa: E402
 
 OPEN = ([], ((-40.0, 40.0), (-40.0, 40.0)))
@@ -141,15 +142,22 @@ def test_an_unknown_drone_is_one_event_and_every_provider_protects_against_it():
     assert fed.summary()['by_state']['unknown'] == 1
 
 
-def test_a_copy_is_independent_and_unsupported_parts_refuse():
+def test_a_copy_is_independent_a_shadow_is_unheard_and_failures_refuse():
     fed, pos, t = crossing()
     twin = copy.deepcopy(fed)
     twin.planners['P1'].release('b', -np.inf)
     assert fed.planners['P1'].ledger and not any(o == 'b' for rows in dict.values(twin.planners['P1'].ledger)
                                                    for _, _, o in rows)
     assert fed.dir.entries() != twin.dir.entries()
-    with pytest.raises(NotImplementedError):
-        fed.planners['P0'].shadow()
+    p0 = fed.planners['P0']                       # a shadow decides on the side: nobody hears of what it books
+    rows, entries = {k: list(v) for k, v in dict.items(p0.ledger)}, fed.dir.entries()
+    fed.dir.owner['s1'] = 'P0'
+    assert p0.shadow().submit(FlightPlan('s1', (-30.0, 30.0), (30.0, 30.0))).status == 'approved'
+    assert {k: list(v) for k, v in dict.items(p0.ledger)} == rows and fed.dir.entries() == entries
+    assert 's1' not in p0.current and fed.dir.ledgers['P0'] is p0.ledger
+    sh = p0.shadow()
+    sh.ledger = {}                                # what a failed replan's restore does: still unheard
+    assert fed.dir.ledgers['P0'] is p0.ledger and dict(p0.ledger) == rows
     with pytest.raises(ValueError):
         FedContingency('P0', fed.dir, fed.planners['P0'], fed.monitors['P0'], failures=True)
 
@@ -175,3 +183,46 @@ def test_eval_layered_offers_fed_but_not_with_failures(monkeypatch, capsys):
     with pytest.raises(SystemExit):
         ev.main()
     assert '--failures is not federated' in capsys.readouterr().err
+
+
+def test_provider_map_parses_and_rejects_bad_maps():
+    assert parse_provider_map(REAL_WORLD_MAP) == {'op0': 'P0', 'op1': 'P1', 'op2': 'P2', 'op3': 'P2', '*': 'P2'}
+    assert parse_provider_map(' a=X , b=Y ,') == {'a': 'X', 'b': 'Y'}
+    for bad in ['', 'op0', 'op0=', '=P0', 'op0=P0,op0=P1']:
+        with pytest.raises(ValueError):
+            parse_provider_map(bad)
+
+
+def with_operators(reqs):
+    """The same requests, spread over operators op0..op4 (op4 is not in the real-world map: '*' serves it)."""
+    out = []
+    for k, fp in enumerate(reqs):
+        fp = copy.deepcopy(fp)
+        fp.operator = f'op{k % 5}'
+        out.append(fp)
+    return out
+
+
+def test_mapped_federation_routes_each_operator_and_decides_like_central(city):
+    layout, bounds, _, _ = city
+    from preview_strategic import random_requests
+    sky = StrategicPlanner(layout, bounds)
+    reqs = with_operators(random_requests(np.random.RandomState(20), sky, 14, window=10.0))
+    central = [sky.submit(fp) for fp in reqs]
+    fed = FederatedUTM(layout, bounds, assign=parse_provider_map(REAL_WORLD_MAP))
+    assert fed.names == ['P0', 'P1', 'P2']
+    fed_d = [fed.submit(fp) for fp in reqs]
+    assert all(same(a, b) for a, b in zip(central, fed_d))
+    want = {'op0': 'P0', 'op1': 'P1', 'op2': 'P2', 'op3': 'P2', 'op4': 'P2'}
+    assert all(fed.dir.owner[fp.id] == want[fp.operator] for fp in reqs)
+
+
+def test_mapped_federation_refuses_an_operator_with_no_provider(city):
+    layout, bounds, reqs, _ = city
+    fed = FederatedUTM(layout, bounds, assign={'op0': 'P0'})
+    fp = copy.deepcopy(reqs[0])
+    fp.operator = 'op9'
+    with pytest.raises(ValueError, match='no provider'):
+        fed.submit(fp)
+    with pytest.raises(ValueError):
+        FederatedUTM(layout, bounds, assign={})

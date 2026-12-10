@@ -53,6 +53,28 @@ from utm.strategic_planner import FlightPlan, StrategicPlanner
 
 LOCAL = ('zone:', 'intruder:', 'lostlink:', 'landing:')   # owners every provider books for itself
 DEFAULT_RES = 12                                           # directory cells: ~10.8 m edges (planning: 15)
+# The realistic split used in the paper: two big operators run their own provider (as large delivery
+# companies do), and one shared provider serves the smaller operators and flights with no operator
+# (emergencies). '*' = any operator not listed.
+REAL_WORLD_MAP = 'op0=P0,op1=P1,op2=P2,op3=P2,*=P2'
+
+
+def parse_provider_map(text):
+    """'op0=P0,op1=P1,*=P2' -> {'op0': 'P0', 'op1': 'P1', '*': 'P2'}: which provider serves each operator."""
+    out = {}
+    for item in str(text).split(','):
+        item = item.strip()
+        if not item:
+            continue
+        op, sep, prov = item.partition('=')
+        if not sep or not op.strip() or not prov.strip():
+            raise ValueError(f"provider map entry {item!r} is not operator=provider")
+        if op.strip() in out:
+            raise ValueError(f"provider map names operator {op.strip()!r} twice")
+        out[op.strip()] = prov.strip()
+    if not out:
+        raise ValueError('provider map is empty')
+    return out
 
 
 def _local(owner):
@@ -75,6 +97,7 @@ class Directory:
         self._tx = None                   # the open transaction: (phase, {(asker, peer, parent)}, {(peer, key)})
         self._depth = 0
         self.stats = {}                   # phase -> counters (see count())
+        self.pairs = {}                   # (asker, peer) -> {'requests', 'rows'}: who asked whom, and how much came back
 
     # ------------------------------------------------------------- registry
     def parent(self, key):
@@ -157,15 +180,20 @@ class Directory:
             if peer == asker:
                 continue
             got = [r for r in dict.get(self.ledgers[peer], key, ()) if not _local(r[2])]
+            pair = self.pairs.setdefault((asker, peer), {'requests': 0, 'rows': 0})
             if tx is not None:
                 if (asker, peer, par) not in tx[1]:
                     tx[1].add((asker, peer, par))
+                    pair['requests'] += 1
                 if (asker, peer, key) not in tx[2]:     # rows: each key's bookings sent once per transaction
                     tx[2].add((asker, peer, key))
                     st['rows'] += len(got)
+                    pair['rows'] += len(got)
             else:
                 st['peer_requests'] += 1
                 st['rows'] += len(got)
+                pair['requests'] += 1
+                pair['rows'] += len(got)
             st['fetches'] += 1
             st['fetches_empty'] += not got
             out.extend(got)
@@ -269,7 +297,8 @@ class ProviderPlanner(StrategicPlanner):
         if old is not None:
             new.dirty |= set(old)                 # keys it had before may be gone now
         self._ledger = new
-        self.dir.ledgers[self.name] = new
+        if not self.__dict__.get('_shadow'):      # a shadow()'s restore (a failed replan) must not reach the directory
+            self.dir.ledgers[self.name] = new
 
     @property
     def plans(self):
@@ -309,12 +338,29 @@ class ProviderPlanner(StrategicPlanner):
                     d.displaced.remove(fid)
             return d
 
-    def replan(self, fid, position, t, grace=2.0, snap=3.5):
+    def replan(self, fid, position, t, grace=2.0, snap=3.5, goal=None, layers=None):
         with self.dir.tx('respond'):
-            return super().replan(fid, position, t, grace, snap)
+            return super().replan(fid, position, t, grace, snap, goal, layers)
+
+    def submit_best(self, fp, starts=(), goals=()):
+        """StrategicPlanner.submit_best (the Planner's pad fix): each pair of pads decided on a shadow(), the
+        earliest one booked here; one transaction."""
+        with self.dir.tx('plan'):
+            return super().submit_best(fp, starts, goals)
 
     def shadow(self):
-        raise NotImplementedError('background re-planning (shadow) is not federated')
+        """A copy to decide on the side (submit_best): its own copy of this provider's bookings, plans and
+        zones; the other providers are still read through the directory, which never hears of the copy (it is
+        not registered), so deciding there changes nothing here or anywhere else."""
+        import copy
+        s = copy.copy(self)
+        s.__dict__['_shadow'] = True
+        s.__dict__['_ledger'] = PeerLedger({k: list(v) for k, v in dict.items(self._ledger)}, self.dir, self.name)
+        s.__dict__['_plans'] = PlanView(dict.copy(self._plans), self.dir, self.name)
+        s.current, s.zone_keys = dict(self.current), dict(self.zone_keys)
+        s.exempt = {k: set(v) for k, v in self.exempt.items()}
+        s.blocked, s.decisions = set(self.blocked), []
+        return s
 
 
 class FedContingency(ContingencyManager):
@@ -343,6 +389,7 @@ class FedContingency(ContingencyManager):
                 self.mon.check(t, mine, paths)
         out = []
         with self.dir.tx('respond'):
+            out += self._retry_held(t)
             for fid, pos in mine.items():
                 if fid not in self.p.plans:
                     out += self._intruder(fid, pos, t, positions)
@@ -404,12 +451,21 @@ class FederatedUTM:
     plans / events / summary; the Responder's step / add_zone / emergency) over all of them."""
 
     def __init__(self, layout, bounds, n_providers=3, res=DEFAULT_RES, assign='round_robin', settings=None):
-        if n_providers < 1:
-            raise ValueError('n_providers must be >= 1')
-        if assign not in ('round_robin', 'operator'):
-            raise ValueError("assign must be 'round_robin' or 'operator'")
+        self.op_map = None
+        if isinstance(assign, dict):              # explicit: which provider serves each operator ('*': the rest)
+            if not assign:
+                raise ValueError('the provider map is empty')
+            self.op_map = dict(assign)
+            names = sorted(set(self.op_map.values()))
+            assign = 'map'
+        else:
+            if n_providers < 1:
+                raise ValueError('n_providers must be >= 1')
+            if assign not in ('round_robin', 'operator'):
+                raise ValueError("assign must be 'round_robin', 'operator' or a dict operator -> provider")
+            names = [f'P{k}' for k in range(n_providers)]
         self.dir = Directory(res)
-        self.names = [f'P{k}' for k in range(n_providers)]
+        self.names = names
         self.assign = assign
         first = None
         for name in self.names:
@@ -431,9 +487,16 @@ class FederatedUTM:
         return self.planners[self.names[0]].s
 
     def provider_for(self, fp):
-        """Which provider serves this flight: in turn (round_robin), or one provider per operator."""
+        """Which provider serves this flight: in turn (round_robin), one provider per operator (operator), or
+        the provider the map names for its operator (map; '*' for operators it does not list)."""
         if fp.id in self.dir.owner:
             return self.dir.owner[fp.id]
+        if self.assign == 'map':
+            op = getattr(fp, 'operator', '') or ''
+            name = self.op_map.get(op, self.op_map.get('*'))
+            if name is None:
+                raise ValueError(f"no provider for operator {op!r} of {fp.id} (add it, or '*', to the map)")
+            return name
         if self.assign == 'operator':
             if fp.operator not in self._ops:
                 self._ops[fp.operator] = self.names[len(self._ops) % len(self.names)]
@@ -451,6 +514,37 @@ class FederatedUTM:
     def submit(self, fp, now=None):
         return self.planners[self._register(fp)].submit(fp, now)
 
+    def submit_best(self, fp, starts=(), goals=()):
+        """The Planner's pad fix (StrategicPlanner.submit_best) by the flight's own provider."""
+        return self.planners[self._register(fp)].submit_best(fp, starts, goals)
+
+    def planner_of(self, fid):
+        """The provider's Planner that owns flight fid (it re-books and re-plans it)."""
+        return self.planners[self.dir.owner[fid]]
+
+    # the map's geometry is the same for every provider: asked of the first
+    def route(self, *a, **kw):
+        return self.planners[self.names[0]].route(*a, **kw)
+
+    def profile(self, *a, **kw):
+        return self.planners[self.names[0]].profile(*a, **kw)
+
+    def layer_z(self, layer):
+        return self.planners[self.names[0]].layer_z(layer)
+
+    @property
+    def wires(self):
+        return list(self.planners[self.names[0]].wires)
+
+    @wires.setter
+    def wires(self, ws):                          # a learned wire is told to every provider (like a zone)
+        for p in self.planners.values():
+            p.wires = list(ws)
+
+    def add_wires(self, ws):
+        for p in self.planners.values():
+            p.add_wires(list(ws))
+
     def decision(self, fid):
         """The flight's current decision (its latest one), from its owner."""
         p = self.planners[self.dir.owner[fid]]
@@ -462,7 +556,8 @@ class FederatedUTM:
         mkw = {k: v for k, v in monitor_kw.items() if k in ('debounce', 'risk_horizon', 'risk', 'vertical_sep',
                                                              'blind_margin')}
         ckw = {k: v for k, v in monitor_kw.items() if k in ('persist', 'grace', 'cooldown', 'intruder_horizon',
-                                                             'refile_wait', 'max_wait')}
+                                                             'refile_wait', 'max_wait', 'depots', 'requeue',
+                                                             'give_up')}
         for name, p in self.planners.items():
             self.monitors[name] = ConformanceMonitor(p, **mkw)
             FedContingency(name, self.dir, p, self.monitors[name], **ckw)

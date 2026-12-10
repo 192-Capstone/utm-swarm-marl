@@ -29,6 +29,7 @@ from envs.episode_manager import EpisodeManager
 from envs.pybullet_adapter import PyBulletAdapter
 from envs import scenarios
 from envs import scenario_manager
+from utm.wires import WIRE_RADIUS_M, distance_to_segments
 from envs.lidar import lidar_config
 from envs import disturbances
 from envs import birds as birds_mod
@@ -127,6 +128,10 @@ class SwarmEnv:
         # below, which the policy never saw in training (landings from 3-4 m): it drifted sideways out of
         # the landing radius and climbed back, over and over (14 m and 18 m in scripts/altitude_test.py).
         self.land_step_m = None if sch.get('land_step_m') is None else float(sch['land_step_m'])
+        # high_from_m (m, off by default): cruise_z_bias, land_step_m and observation.altitude_cap act only on the
+        # drones booked to cruise at least this high (a band over the roofs); the others fly exactly as without
+        # them. Off, they act on every drone, as before.
+        self.high_from_m = None if sch.get('high_from_m') is None else float(sch['high_from_m'])
         if self.land_latch_m is not None and self.land_latch_m < LAND_RADIUS_M:
             raise ValueError(f"schedule.land_latch_m ({self.land_latch_m}) must be >= LAND_RADIUS_M ({LAND_RADIUS_M})")
         if self.land_vz_max is not None and self.land_vz_max < 0:
@@ -139,6 +144,34 @@ class SwarmEnv:
         self.pad_queue_m = None if sch.get('pad_queue_m') is None else float(sch['pad_queue_m'])
         if self.pad_queue_m is not None and self.pad_queue_m <= 0:
             raise ValueError("schedule.pad_queue_m must be > 0")
+        # takeoff_wait_clear_m (m, off by default): at its departure time a drone stays on its pad while another
+        # flying drone is low over that pad (closer than this horizontally and more than 0.5 m below this drone's
+        # cruise height: still taking off from it or landing on it); it takes off the first step the pad is clear.
+        # A depot does not launch onto a busy pad. Without it a late take-off (a broken plan) left 0.2 s after the
+        # next one from the same pad, or a drone took off under one landing there (paper depot runs).
+        self.takeoff_wait_clear_m = (None if sch.get('takeoff_wait_clear_m') is None
+                                     else float(sch['takeoff_wait_clear_m']))
+        if self.takeoff_wait_clear_m is not None and self.takeoff_wait_clear_m <= 0:
+            raise ValueError("schedule.takeoff_wait_clear_m must be > 0")
+        self.takeoff_held = np.zeros(self.n_agents, dtype=bool)   # ever kept on its pad by takeoff_wait_clear_m
+        # pad_wait_max_s (s, off by default): a drone kept waiting by takeoff_wait_clear_m (on its pad) or
+        # land_wait_clear_m (above it) for this long goes anyway, and its shield handles the close pass. Without it a
+        # drone that stalls low beside a pad (a wire, the altitude cap) holds every drone due there for the rest of the
+        # run: a drone hovered over its pad for the whole run, and hub drones never left (osm-chickpet, Planner fixes).
+        self.pad_wait_max_s = None if sch.get('pad_wait_max_s') is None else float(sch['pad_wait_max_s'])
+        if self.pad_wait_max_s is not None and self.pad_wait_max_s <= 0:
+            raise ValueError("schedule.pad_wait_max_s must be > 0")
+        self._wait_since = np.full(self.n_agents, np.nan)          # when its current pad wait began (s)
+        self.pad_wait_gave_up = np.zeros(self.n_agents, dtype=bool)  # ever went anyway after pad_wait_max_s
+        # what each crash was (crash_mode remove): 'drone', 'obstacle', 'wire', 'bird' or 'fall', and where (just
+        # before the drone was parked), so a crash at a pad can be told from one in the air
+        self.crash_kind = [None] * self.n_agents
+        self.crash_pos = np.full((self.n_agents, 3), np.nan)
+        # Hidden overhead wires (utm/wires.py wire_segments, set by the caller; None = none): thin lines nobody
+        # planned for. A drone within DRONE_RADIUS + WIRE_RADIUS_M of one has struck it (crash 'wire', crash_mode
+        # remove). wire_min_dist: per drone, the closest it has come to one (m) while flying.
+        self.hidden_wires = None
+        self.wire_min_dist = np.full(self.n_agents, np.inf)
         self._pad_queue = {}                      # pad (x, y) -> drones bound for it, in order
         self._landing = np.zeros(self.n_agents, dtype=bool)
         self.control_dt = float(config['environment'].get('control_timestep', 0.032))
@@ -418,6 +451,12 @@ class SwarmEnv:
         self._pad_queue = {}
         self._landing = np.zeros(self.n_agents, dtype=bool)
         self._hold = {}
+        self.takeoff_held = np.zeros(self.n_agents, dtype=bool)
+        self._wait_since = np.full(self.n_agents, np.nan)
+        self.pad_wait_gave_up = np.zeros(self.n_agents, dtype=bool)
+        self.crash_kind = [None] * self.n_agents
+        self.crash_pos = np.full((self.n_agents, 3), np.nan)
+        self.wire_min_dist = np.full(self.n_agents, np.inf)
         self._reset_failures(failures)
         self.followers = self._make_followers(spawns, goals, routes) if routes else None
         self._update_carrots()
@@ -637,13 +676,15 @@ class SwarmEnv:
                 carrot = f.visible_target(positions[i], self._los_for.get(key, self._los_grid), min_dist=self.route_min_target)
             if key in self._cruise:               # E1 profile: vertical climb and landing at the pads
                 zc, goal = self._cruise[key], self.goals[i]
+                bias = self.cruise_z_bias if self.high_from_m is None or zc >= self.high_from_m else 0.0
+                step = self.land_step_m if self.high_from_m is None or zc >= self.high_from_m else None
                 if not self._climbed[key] and positions[i][2] >= zc - CLIMB_DONE_M:
                     self._climbed[key] = True
                 if not self._climbed[key]:
-                    carrot = np.array([f.w[0, 0], f.w[0, 1], zc + self.cruise_z_bias])
-                elif self._pad_busy(i, goal, zc, positions):   # wait above until the pad is clear
+                    carrot = np.array([f.w[0, 0], f.w[0, 1], zc + bias])
+                elif self._still_waiting(i, self._pad_busy(i, goal, zc, positions)):   # wait above until clear
                     self._landing[i] = False
-                    carrot = np.array([goal[0], goal[1], zc + self.cruise_z_bias])
+                    carrot = np.array([goal[0], goal[1], zc + bias])
                 elif self.land_latch_m is None and self.land_vz_max is None:   # default (unchanged)
                     if np.hypot(*(positions[i][:2] - goal[:2])) < LAND_RADIUS_M:
                         carrot = goal
@@ -655,10 +696,10 @@ class SwarmEnv:
                         self._landing[i] = False
                     if self._landing[i]:
                         carrot = goal
-                if self.land_step_m is not None and carrot is goal and positions[i][2] - goal[2] > self.land_step_m:
-                    carrot = np.array([goal[0], goal[1], positions[i][2] - self.land_step_m])   # step down to the pad
-                if self.cruise_z_bias and self._climbed[key] and abs(float(carrot[2]) - zc) < 1e-6:
-                    carrot = np.array([carrot[0], carrot[1], zc + self.cruise_z_bias])   # cruising: aim higher
+                if step is not None and carrot is goal and positions[i][2] - goal[2] > step:
+                    carrot = np.array([goal[0], goal[1], positions[i][2] - step])   # step down to the pad
+                if bias and self._climbed[key] and abs(float(carrot[2]) - zc) < 1e-6:
+                    carrot = np.array([carrot[0], carrot[1], zc + bias])   # cruising: aim higher
             self.adapter.goals[key] = np.asarray(carrot, dtype=np.float32)
 
     def _queue_for_pads(self):
@@ -693,6 +734,34 @@ class SwarmEnv:
         f.lookahead = full
         return carrot
 
+    def _takeoff_blocked(self, i):
+        """takeoff_wait_clear_m: another flying drone is low over drone i's pad (taking off from it or landing on it)."""
+        if self.takeoff_wait_clear_m is None:
+            return False
+        positions = self.adapter.get_positions()
+        pad = self._spawns[i]
+        zc = self._cruise.get(f'drone_{i}', float(pad[2]) + 2.0) if getattr(self, '_cruise', None) else float(pad[2]) + 2.0
+        busy = ~(self.waiting | self.landed | self.crashed)
+        busy[i] = False
+        near = np.hypot(positions[:, 0] - pad[0], positions[:, 1] - pad[1]) < self.takeoff_wait_clear_m
+        low = positions[:, 2] < zc - 0.5
+        return bool(np.any(busy & near & low))
+
+    def _still_waiting(self, i, blocked):
+        """pad_wait_max_s: drone i keeps waiting for its pad while it is blocked, at most pad_wait_max_s at a time."""
+        if not blocked:
+            self._wait_since[i] = np.nan
+            return False
+        if self.pad_wait_max_s is None:
+            return True
+        now = self._t_step * self.control_dt
+        if np.isnan(self._wait_since[i]):
+            self._wait_since[i] = now
+        if now - self._wait_since[i] >= self.pad_wait_max_s - 1e-9:
+            self.pad_wait_gave_up[i] = True
+            return False                          # waited long enough: go anyway
+        return True
+
     def _pad_busy(self, i, goal, zc, positions):
         """land_wait_clear_m: another flying drone is low over drone i's pad (landing or taking off)."""
         if self.land_wait_clear_m is None or np.hypot(*(positions[i][:2] - goal[:2])) >= 2.0 * LAND_RADIUS_M:
@@ -722,8 +791,13 @@ class SwarmEnv:
         if self.departures is not None:            # schedule: take off when it's time
             go = self.waiting & (self.departures <= self._t_step * self.control_dt + 1e-9)
             for i in np.flatnonzero(go):
+                if self._still_waiting(i, self._takeoff_blocked(i)):   # takeoff_wait_clear_m: wait, try next step
+                    go[i] = False
+                    self.takeoff_held[i] = True
+                    continue
+                self._wait_since[i] = np.nan      # its landing wait, if any, starts afresh
                 self.adapter.place(i, self._spawns[i])
-            self.waiting &= ~go
+                self.waiting[i] = False           # flying now: a later one in this loop sees it on the pad
         if self._fail_queue:
             self._trigger_failures()
         parked = self.crashed | self.waiting | self.landed
@@ -755,6 +829,12 @@ class SwarmEnv:
         obstacle_gap = [scenario_manager.distance_to_obstacles(self.layout, positions[i])
                         for i in range(self.n_agents)]
         obstacle_collision = [g < scenario_manager.DRONE_RADIUS for g in obstacle_gap]
+        wire_collision = None
+        if self.hidden_wires is not None and len(self.hidden_wires):
+            flying = ~(self.waiting | self.landed | self.crashed)
+            gap = np.where(flying, distance_to_segments(self.hidden_wires, positions), np.inf)
+            self.wire_min_dist = np.minimum(self.wire_min_dist, gap)
+            wire_collision = gap < scenario_manager.DRONE_RADIUS + WIRE_RADIUS_M
         bird_collision = None
         if self.birds is not None:
             bird_dist, bird_seen = self.adapter.bird_sensing(positions)
@@ -763,12 +843,19 @@ class SwarmEnv:
                 self._detect(positions, np.array([raw[f'drone_{i}']['velocity'] for i in range(self.n_agents)]))
         if self.crash_mode == 'remove':
             new = (np.array(drone_collision) | np.array(obstacle_collision)) & ~self.crashed
+            if wire_collision is not None:
+                new |= wire_collision & ~self.crashed
             if bird_collision is not None:
                 new |= bird_collision & ~self.crashed
                 self.bird_crashed |= bird_collision & ~self.crashed
             if self._falling.any():                 # motor failure: down on the ground
                 new |= self._falling & (positions[:, 2] <= scenario_manager.DRONE_RADIUS + 0.05) & ~self.crashed
             if new.any():
+                for i in np.flatnonzero(new):     # what it hit, and where (before it is parked)
+                    self.crash_kind[i] = ('fall' if self._falling[i] and positions[i, 2] <= scenario_manager.DRONE_RADIUS + 0.05
+                                          else 'drone' if drone_collision[i] else 'obstacle' if obstacle_collision[i]
+                                          else 'wire' if wire_collision is not None and wire_collision[i] else 'bird')
+                    self.crash_pos[i] = positions[i]
                 # park them now, so no other drone sees or hits them from the next observation on
                 self.crashed |= new
                 self.adapter.park(np.flatnonzero(new))
@@ -1052,6 +1139,13 @@ class SwarmEnv:
     def _build_obs(self, raw):
         if self.noise_on:
             raw = self._noisy(raw)
+        if self.high_from_m is not None:          # the altitude cap only for the drones booked high
+            high = np.zeros(self.n_agents, dtype=bool)
+            for key, zc in getattr(self, "_cruise", {}).items():
+                i = int(key.split('_')[1])
+                if i < len(high) and zc >= self.high_from_m:
+                    high[i] = True
+            self.obs_processor.altitude_cap_rows = high
         self.last_obs_raw = raw
         extra = None
         if self.obs_processor.critic_version >= 2:

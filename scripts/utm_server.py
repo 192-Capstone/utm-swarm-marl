@@ -13,9 +13,18 @@ From the scenario it takes the map, the places (hubs, drop points, hospital) and
 settings; its requests, emergencies, intruders and zones are not replayed: the consoles file them.
 
 Access (utm/access.py, docs/access.md): every call below except /api/scene needs a login (POST /api/login {role,
-passcode} sets a session cookie; GET /api/me, POST /api/logout). An operator sees and books only its own flights; the admin
-sees all; dashboard/data/ is admin-only. --access FILE picks the passcode file (deployment/access.yaml), --no-auth turns the
-login off (everyone is the admin).
+passcode} sets a session cookie; GET /api/me, POST /api/logout). Three kinds of login: the admin is the airspace authority
+(sees all, closes airspace, adds birds); with --providers each provider (P0, P1, ...) sees and books for the operators it
+serves and sees its own Planner, Monitor and Responder log (dashboard/provider.html); an operator sees and books only its
+own flights (dashboard/operator.html). dashboard/data/ is admin-only. The admin may look as another role (GET
+/api/state?as=P0, /api/flightlog?as=op0). --access FILE picks the passcode file (deployment/access.yaml), --no-auth turns
+the login off (everyone is the admin).
+
+Providers (--providers, utm/federation_live.py): each provider is its own UTM for its operators: its Planner books their
+flights, its Monitor watches them, its Responder re-plans them; they see each other's bookings only through the shared H3
+directory. Every event says which provider logged it and which part (source: planner, monitor, responder; authority,
+flight, system), with the numbers behind it (detail: decision time, the providers asked, rows exchanged); the flight log
+stores all of it.
 
 API (JSON):
     GET  /api/scene                     map, places, layers, operators: what the consoles draw
@@ -29,8 +38,9 @@ API (JSON):
     POST /api/zone      {polygon[, for_s]}               admin only: a no-fly zone from now on (local metres; E4
                                                          re-plans the flights it clashes with)
 
-    POST /api/fleet     {operator, size}                 admin only: how many drones an operator has (--fleet: at the start);
-                                                         a booking beyond that is refused, drones that are out finish
+    POST /api/fleet     {operator, size}                 admin, or the operator's provider: how many drones an operator has
+                                                         (--fleet: at the start); a booking beyond that is refused, drones
+                                                         that are out finish
     POST /api/padqueue  {on}                             admin only: drones bound for one pad line up (with the landing
                                                          fix that keeps the line moving), or not; the state has 'pad_queue'
 
@@ -41,6 +51,7 @@ The UTM sees the true positions (no telemetry model) and E3 / E4 run once per se
 """
 
 import argparse
+import contextlib
 import json
 import os
 import socket
@@ -70,12 +81,17 @@ from utm import flight_db, replan_worker, speeds                   # noqa: E402 
 from utm import scenario as scn                                    # noqa: E402
 from utm.airspace_zones import Zone                                # noqa: E402
 from utm.conformance import ConformanceMonitor                     # noqa: E402
+from utm.federation_live import LiveFederation                     # noqa: E402  (--providers)
 from utm.contingency import ContingencyManager                     # noqa: E402
 from utm.strategic_planner import FlightPlan                       # noqa: E402
 
 FLIGHT_OPTIONS = ('land_latch_m', 'land_vz_max', 'land_wait_clear_m', 'cruise_z_bias', 'land_step_m',
                   'land_vz_high', 'land_slow_m', 'los_below_cruise', 'pad_queue_m')     # as eval_layered.fly()
 STATUS = ('waiting', 'flying', 'landed', 'crashed', 'cancelled')
+# which part of the system an event comes from (the provider console's three logs, the flight log's source column)
+SOURCE = {'booked': 'planner', 'rejected': 'planner', 'alert': 'monitor', 'replan': 'responder', 'log': 'responder',
+          'zone_on': 'authority', 'bird_added': 'authority', 'pad_queue': 'authority', 'fleet': 'authority',
+          'arrived': 'flight', 'crashed': 'flight', 'bird_avoided': 'flight'}
 LEAD_S = 2.0                                     # s: a booking may leave this soon at the earliest
 
 # Birds in the live system (docs/birds_report.md, the final configuration of the bird work): the onboard detector (360 deg,
@@ -99,15 +115,24 @@ def fmt(t):
 
 
 class LiveUTM:
-    def __init__(self, sc, slots=16, speed=1.0, seed=20, db=None, birds=False, fleet=None, planner_process=False):
+    def __init__(self, sc, slots=16, speed=1.0, seed=20, db=None, birds=False, fleet=None, planner_process=False,
+                 providers=None):
         self.sc, self.speed, self.n = sc, float(speed), int(slots)
         self.layout, self.bounds, self.sky = rs.planner_for(sc)
+        # providers (--providers): each provider is its own UTM for its operators, with its own Planner, Monitor and
+        # Responder, and sees the others only through the shared H3 directory (utm/federation_live.py); their stores are
+        # then the truth and self.sky keeps only the map and the settings. None: one central UTM (self.sky)
+        self.fed = LiveFederation(self.layout, self.sky, providers) if providers else None
+        self.fed_view = None                       # what /api/state shows of the providers (made under the lock)
         # zone re-plans are decided in a planner process of their own (utm/replan_worker.py), so the simulation's
-        # Python never waits for them; None: in a thread here (slower clock meanwhile; tests)
-        self.planner = replan_worker.PlannerProcess(self.layout, self.bounds, self.sky.s,
-                                                    layers=range(self.sky.s.n_layers)) if planner_process else None
+        # Python never waits for them; None: in a thread here (slower clock meanwhile; tests). With providers each
+        # provider decides its own flights' re-plans itself (on a copy of its store, under the lock)
+        self.planner = replan_worker.PlannerProcess(self.layout, self.bounds, self.sky.s, layers=range(
+            self.sky.s.n_layers)) if planner_process and not self.fed else None
         self.db_path = db                          # the flight log (utm/flight_db.py): written as things happen; None: off
-        self.rec = flight_db.LiveRecorder(db, sc, self.speed, speeds.from_settings(self.sky.s)) if db else None
+        split = {'map': self.fed.map_text, 'of': {o: self.fed.provider_of(o) for o in self.operators()}} if self.fed else None
+        self.rec = flight_db.LiveRecorder(db, sc, self.speed, speeds.from_settings(self.sky.s),
+                                          providers=split) if db else None
         cfg, args = rs.sim_setup(sc)
         sch = {'enabled': True}
         for k in FLIGHT_OPTIONS:
@@ -147,8 +172,11 @@ class LiveUTM:
         self.obs = self.env.start_episode({k: here for k in key}, {k: here for k in key}, obstacles=self.layout,
                                           routes={k: [tuple(here), (park[0], park[1], zl), tuple(here)] for k in key},
                                           departures={k: np.inf for k in key}, birds=self.pool)
-        self.monitor = ConformanceMonitor(self.sky, risk='booking')
-        self.e4 = ContingencyManager(self.sky, self.monitor)
+        if self.fed:                               # each provider's Monitor and Responder (the same calls, routed per flight)
+            self.monitor, self.e4 = None, self.fed
+        else:
+            self.monitor = ConformanceMonitor(self.sky, risk='booking')
+            self.e4 = ContingencyManager(self.sky, self.monitor)
         self.flights = {}                         # flight id -> what the consoles show
         self.slot = {}                            # flight id -> drone slot while it has one
         self.free = list(range(self.n))
@@ -166,6 +194,28 @@ class LiveUTM:
         self.every = max(1, int(round(1.0 / self.dt)))
         self.running = True
         self.snap = {'t': 0.0, 'free': self.n, 'flights': []}   # what /api/state serves: read without the lock
+        self._view()
+
+    # ------------------------------------------------------------------ who handles a flight
+    def operators(self):
+        """Every operator of the scenario: the hubs' and the emergency operators."""
+        hubs = {p['operator'] for p in self.sc['places'].values() if p.get('kind') == 'hub'}
+        return sorted(hubs) + sorted({e.get('operator', 'Hospital') for e in self.sc['emergencies']} or {'Hospital'})
+
+    def _mon(self, fid):
+        """The Monitor that watches flight fid (its provider's; _mgr: the Responder that re-plans it; _plan: the Planner
+        that books it)."""
+        return self.fed.monitor_of(fid) if self.fed else self.monitor
+
+    def _mgr(self, fid):
+        return self.fed.manager_of(fid) if self.fed else self.e4
+
+    def _plan(self, fid):
+        return self.fed.planner_of(fid) if self.fed else self.sky
+
+    def _view(self):
+        if self.fed:
+            self.fed_view = self.fed.view(self.operators())
 
     # ------------------------------------------------------------------ places
     def _pad(self, name, pick=False):
@@ -186,9 +236,17 @@ class LiveUTM:
         return int(ls[len(self.flights) % len(ls)])
 
     def _event(self, kind, text, **extra):
-        self.events.append({'t': round(self.t, 2), 'type': kind, 'text': text, **extra})
+        """An event for the consoles and the flight log: what happened (type, text), which part of the system logged it
+        (source), the provider whose flight it is (with --providers), the operator it is addressed to (node), and the
+        numbers behind it (detail)."""
+        e = {'t': round(self.t, 2), 'type': kind, 'text': text, 'source': SOURCE.get(kind, 'system'), **extra}
+        if self.fed and 'provider' not in e and e.get('flight') is not None:
+            p = self.fed.owner(e['flight'])
+            if p:
+                e['provider'] = p
+        self.events.append(e)
         if self.rec:
-            self.rec.event(self.events[-1])
+            self.rec.event(e)
 
     # ------------------------------------------------------------------ bookings
     def _start(self, fid, d, kind, operator, frm, to):
@@ -196,61 +254,92 @@ class LiveUTM:
         z0 = self.sky.s.start_z
         self.env.refly(i, (d.waypoints[0][0], d.waypoints[0][1], z0), d.waypoints, d.t_dep)
         self.slot[fid] = i
-        self.monitor.plans[fid] = d
+        self._mon(fid).plans[fid] = d
         self.flights[fid] = {'id': fid, 'kind': kind, 'operator': operator, 'from': frm, 'to': to,
                              'status': 'waiting', 't_dep': round(d.t_dep, 2), 'arrival': round(d.arrival, 2),
                              'layer_z': round(self.sky.layer_z(d.layer), 1), 'route': [list(map(float, w)) for w in d.waypoints],
                              'pos': [d.waypoints[0][0], d.waypoints[0][1], z0], 'replans': 0, 'slot': i}
+        if self.fed:
+            self.flights[fid]['provider'] = self.fed.owner(fid)
         if self.rec:
             self.rec.booked(self.flights[fid], self.t, d.layer)
 
-    def _reply(self, fid, d, operator, frm, to):
+    def _reply(self, fid, d, operator, frm, to, info=None):
+        """The Planner's decision as the requester's reply and an event; info (the decision's time and, with providers, the
+        providers asked and the rows they sent) goes into the event's detail."""
+        via = f' via {self.fed.owner(fid)}' if self.fed else ''
+        detail = {k: v for k, v in (info or {}).items() if k != 'provider'}
         if d.status != 'approved':
-            self._event('rejected', f'{operator}: {fid} {frm} → {to} refused ({d.reason})', flight=fid, node=operator,
-                        reason=d.reason, frm=frm, to=to)
+            self._event('rejected', f'{operator}{via}: {fid} {frm} → {to} refused ({d.reason})', flight=fid, node=operator,
+                        reason=d.reason, frm=frm, to=to, detail=detail)
             return {'flight': fid, 'status': 'rejected', 'reason': d.reason}
         f = self.flights[fid]
-        self._event('booked', f"{operator}: {fid} {frm} → {to} approved, take-off {fmt(d.t_dep)} at "
-                    f"{f['layer_z']:.0f} m", flight=fid, node=operator)
-        return {'flight': fid, 'status': 'approved', 'take_off': f['t_dep'], 'arrival': f['arrival'],
-                'layer_m': f['layer_z'], 'delay_s': round(d.delay, 1), 'from': frm, 'to': to}
+        detail.update(delay_s=round(d.delay, 1), layer_m=f['layer_z'], t_dep=f['t_dep'], arrival=f['arrival'])
+        self._event('booked', f"{operator}{via}: {fid} {frm} → {to} approved, take-off {fmt(d.t_dep)} at "
+                    f"{f['layer_z']:.0f} m", flight=fid, node=operator, detail=detail)
+        out = {'flight': fid, 'status': 'approved', 'take_off': f['t_dep'], 'arrival': f['arrival'],
+               'layer_m': f['layer_z'], 'delay_s': round(d.delay, 1), 'from': frm, 'to': to}
+        if self.fed:
+            out['provider'] = self.fed.owner(fid)
+        return out
+
+    def _refuse(self, operator, frm, to, reason, rule):
+        """A request refused before any plan (rule: 'place' unknown, no 'drone' free, the operator's 'fleet' all out): the
+        reply, and a rejected event for the consoles and the flight log, by the operator's provider with --providers."""
+        prov = self.fed.refused(operator) if self.fed and operator else None
+        self._event('rejected', f'{operator}{f" via {prov}" if prov else ""}: {frm or "?"} → {to} refused ({reason})', node=operator,
+                    reason=reason, frm=frm, to=to, detail={'rule': rule}, **({'provider': prov} if prov else {}))
+        return {'status': 'rejected', 'reason': reason}
 
     def request(self, operator, to, frm=None, pad=None):
         with self.lock:
             frm = frm or self.hubs.get(operator)
             if frm not in self.places or to not in self.places:
-                return {'status': 'rejected', 'reason': 'unknown place (or no hub for this operator)'}
+                return self._refuse(operator, frm, to, 'unknown place (or no hub for this operator)', 'place')
             if not self.free:
-                return {'status': 'rejected', 'reason': 'no drone free'}
+                return self._refuse(operator, frm, to, 'no drone free', 'drone')
             out = [self.flights[x] for x in self.slot if self.flights[x]['operator'] == operator and self.flights[x]['kind'] == 'flight']
             if len(out) >= self.fleet.get(operator, self.n):
                 back = f", the next is back at about {fmt(min(f['arrival'] for f in out))}" if out else ''
-                return {'status': 'rejected', 'reason': f'all {self.fleet[operator]} drones of {operator} are out{back}'}
+                return self._refuse(operator, frm, to, f'all {self.fleet[operator]} drones of {operator} are out{back}', 'fleet')
             a = self._pad(frm, pick=True) if pad is None else tuple(map(float, self.places[frm]['pads'][int(pad)][:2]))
             b = self._pad(to, pick=True)
             fid = f'f{len(self.flights)}'
-            d = self.sky.submit(FlightPlan(fid, a, b, layer=self._layer(a, b), t_earliest=self.t + LEAD_S,
-                                           operator=operator))
+            fp = FlightPlan(fid, a, b, layer=self._layer(a, b), t_earliest=self.t + LEAD_S, operator=operator)
+            d, info = self._decided(lambda: self.sky.submit(fp), lambda: self.fed.submit(fp))
             if d.status == 'approved':
                 self._start(fid, d, 'flight', operator, frm, to)
-            return self._reply(fid, d, operator, frm, to)
+            reply = self._reply(fid, d, operator, frm, to, info)
+            self._view()
+            return reply
+
+    def _decided(self, central, provider):
+        """(result, info) of a decision: by the operator's provider (provider(), which measures itself), or by the central
+        Planner (central(), timed here)."""
+        if self.fed:
+            return provider()
+        t0 = time.perf_counter()
+        out = central()
+        return out, {'decide_ms': round((time.perf_counter() - t0) * 1000.0, 1)}
 
     def emergency(self, operator, frm, to, layer=None):
         with self.lock:
             if frm not in self.places or to not in self.places:
-                return {'status': 'rejected', 'reason': 'unknown place'}
+                return self._refuse(operator, frm, to, 'unknown place', 'place')
             if not self.free:
-                return {'status': 'rejected', 'reason': 'no drone free'}
+                return self._refuse(operator, frm, to, 'no drone free', 'drone')
             a, b = self._pad(frm), self._pad(to)
             fid = f'emergency_{sum(f["kind"] == "emergency" for f in self.flights.values())}'
             layer = int(self.sc['demand'].get('layers', [0])[0]) if layer is None else int(layer)   # high: the long-trip layer
             fp = FlightPlan(fid, a, b, layer, self.t + LEAD_S, 1, operator)
-            acts = self.e4.emergency(fp, self.t, self._airborne())
+            pos = self._airborne()
+            acts, info = self._decided(lambda: self.e4.emergency(fp, self.t, pos), lambda: self.fed.emergency(fp, self.t, pos))
             d = acts[0]['decision']
             if d.status == 'approved':
                 self._start(fid, d, 'emergency', operator, frm, to)
-            reply = self._reply(fid, d, operator, frm, to)
+            reply = self._reply(fid, d, operator, frm, to, info)
             self._apply(acts[1:])
+            self._view()
             return reply
 
     def pad_queue(self, on):
@@ -267,15 +356,19 @@ class LiveUTM:
                 self._event('pad_queue', f"Pad queue {'on' if on else 'off'} (admin)")
             return {'status': 'ok', 'pad_queue': on}
 
-    def set_fleet(self, operator, size):
-        """The admin's: how many drones an operator has, 0 to the simulator's. Fewer than are out: those finish their flights."""
+    def set_fleet(self, operator, size, by='admin'):
+        """The admin's or the operator's provider's: how many drones an operator has, 0 to the simulator's. Fewer than are
+        out: those finish their flights."""
         with self.lock:
             if operator not in self.fleet:
                 return {'status': 'error', 'reason': f'unknown operator {operator!r}'}
             size = max(0, min(int(size), self.n))
             if size != self.fleet[operator]:
                 was, self.fleet[operator] = self.fleet[operator], size
-                self._event('fleet', f'{operator} now has {size} drones (was {was})', node=operator)
+                prov = self.fed.provider_of(operator) if self.fed else None
+                extra = {'source': 'provider', 'provider': by} if self.fed and by == prov else {}
+                self._event('fleet', f'{operator} now has {size} drones (was {was})' + (f', set by {by}' if extra else ''),
+                            node=operator, **extra)
             return {'status': 'ok', 'operator': operator, 'size': size}
 
     def zone(self, polygon, for_s=None, background=True):
@@ -303,15 +396,21 @@ class LiveUTM:
                 else:
                     continue
                 self.pending[fid] = None if fid not in pos else np.asarray(pos[fid], dtype=float)
-                self.e4.last[fid] = np.inf                      # E4's own alerts leave it alone meanwhile
+                self._mgr(fid).last[fid] = np.inf               # E4's own alerts leave it alone meanwhile
                 self.flights[fid]['holding'] = True
                 held.append(fid)
             self.zones.append({'id': zid, 'polygon': [list(p) for p in xy], 't_on': round(self.t, 2),
                                'active': [[round(self.t, 2), round(self.t + float(for_s), 2)]] if for_s else []})
             n = len(held)
+            by = {}
+            if self.fed:                                # which provider holds which of them (each re-plans its own)
+                for fid in held:
+                    by.setdefault(self.fed.owner(fid), []).append(fid)
             self._event('zone_on', 'No-fly zone closed' + (f' for {int(float(for_s))} s' if for_s else ' until further notice')
-                        + (f': {n} flight{"" if n == 1 else "s"} hold while the UTM re-plans {"it" if n == 1 else "them"}'
-                           if n else ': no flight in the way'), zone=zid)
+                        + (f': {n} flight{"s" if n != 1 else ""} hold{"s" if n == 1 else ""} while the UTM re-plans {"it" if n == 1 else "them"}'
+                           if n else ': no flight in the way'), zone=zid,
+                        detail={'flights': held, 'until': round(self.t + float(for_s), 2) if for_s else None,
+                                **({'by_provider': by} if by else {})})
         if held:
             job = lambda: self._replan_zone(held, wait, f'zone {zid}')     # noqa: E731
             threading.Thread(target=job, daemon=True).start() if background else job()
@@ -329,6 +428,10 @@ class LiveUTM:
                         self.pending.pop(fid, None)
                         break
                     held, t0 = self.pending[fid], self.t
+                    if self.fed:                        # its own provider decides, on a copy of its store, and books it
+                        if self._commit(fid, self._decide(self._plan(fid).shadow(), fid, held, t0, wait), t0, held, why):
+                            break
+                        continue
                     state = replan_worker.snapshot(self.sky) if self.planner else self.sky.shadow()
                 d = self._decide(state, fid, held, t0, wait)
                 if d is None:                               # the planner process failed: try again here
@@ -344,8 +447,10 @@ class LiveUTM:
                     if fid in self.pending and fid in self.slot:
                         held = self.pending.pop(fid)
                         self.flights[fid].pop('holding', None)
-                        self.e4.last.pop(fid, None)
-                        a = self.e4._replan(fid, self.t, {} if held is None else {fid: held}, why, wait)
+                        self._mgr(fid).last.pop(fid, None)
+                        a = self._mgr(fid)._replan(fid, self.t, {} if held is None else {fid: held}, why, wait)
+                        if a and self.fed:
+                            self.fed.tagged([a])
                         if held is not None and (a is None or a['decision'].status != 'approved'):
                             self.env.set_route(self.slot[fid], self.flights[fid]['route'])    # back on its old route
                         if a:
@@ -377,26 +482,34 @@ class LiveUTM:
         takes off no earlier than now; one that found no slot on its pad is cancelled; an airborne one that found
         no route keeps its old booking and its old route."""
         t, airborne = self.t, held is not None
+        sky, mon, mgr = self._plan(fid), self._mon(fid), self._mgr(fid)     # its provider's, with providers
         if d.status == 'approved':
-            d = self.sky.shifted(d, t - t0 if airborne else max(0.0, t - d.t_dep))
-            if not self.sky.commit(d, after=t + self.e4.grace if airborne else None, release_from=t if airborne else -np.inf):
-                return False
-            self.monitor.plans[fid] = d                 # E3 now checks against the new booking
-            self.monitor.state.pop(fid, None)
-            self.monitor._pending.pop(fid, None)
+            d = sky.shifted(d, t - t0 if airborne else max(0.0, t - d.t_dep))
+            with self._tx():
+                if not sky.commit(d, after=t + self.e4.grace if airborne else None, release_from=t if airborne else -np.inf):
+                    return False
+            mon.plans[fid] = d                          # E3 now checks against the new booking
+            mon.state.pop(fid, None)
+            mon._pending.pop(fid, None)
         elif not airborne:                              # no slot within its wait: called off, its booking released
-            self.sky.release(fid, -np.inf)
-            self.sky.current.pop(fid, None)
+            sky.release(fid, -np.inf)
+            sky.current.pop(fid, None)
             why += ' -> cancelled'
         del self.pending[fid]
         self.flights[fid].pop('holding', None)
-        self.e4.last[fid] = t
+        mgr.last[fid] = t
         a = {'t': float(t), 'flight': fid, 'why': why, 'decision': d}
-        self.e4.actions.append(a)
+        mgr.actions.append(a)
+        if self.fed:
+            self.fed.tagged([a])
         if airborne and d.status != 'approved':
             self.env.set_route(self.slot[fid], self.flights[fid]['route'])      # back on its old route (and booking)
         self._apply([a])
         return True
+
+    def _tx(self):
+        """A respond transaction in the providers' directory (its exchange is counted), or nothing."""
+        return self.fed.fed.dir.tx('respond') if self.fed else contextlib.nullcontext()
 
     # ------------------------------------------------------------------ birds
     def _times(self, f):
@@ -536,14 +649,16 @@ class LiveUTM:
     def _apply(self, acts):
         for a in acts:
             d, fid = a['decision'], a['flight']
+            who = {'provider': a['provider']} if a.get('provider') else {}
             if a.get('kind') == 'log':
-                self._event('log', f"{fid}: {a['why']}", flight=fid)
+                self._event('log', f"{fid}: {a['why']}", flight=fid, **who)
                 continue
             e = {'type': 'replan', 'flight': fid, 'why': a['why'], 'status': d.status, 'reason': d.reason,
                  'around_traffic': getattr(d, 'around_traffic', False)}
             f = self.flights.get(fid)
             text = describe(e) or f"{fid} re-planned"
-            extra = {'flight': fid, 'tag': short(e), 'why': a['why']}
+            extra = {'flight': fid, 'tag': short(e), 'why': a['why'], **who,
+                     'detail': {'status': d.status, **({'reason': d.reason} if d.reason else {})}}
             if f is not None:
                 extra['node'] = f['operator']
             if fid in self.slot and d.status == 'approved':
@@ -562,19 +677,27 @@ class LiveUTM:
                     self.rec.replanned(f)
                 if later >= 1.0:
                     extra['later'] = round(later, 1)
+                extra['detail'].update(later_s=round(later, 1), layer_m=f['layer_z'] if f else None)
             elif fid in self.slot and a['why'].endswith('-> cancelled') and self.env.waiting[self.slot[fid]]:
                 self.env.cancel(self.slot[fid])
             self._event('replan', text, **extra)
 
     def _alerts(self):
         """E3's high-risk alerts become events addressed to the flight's operator (the console and
-        the operator page show them as notifications)."""
-        for e in self.monitor.events[self.n_mon:]:
+        the operator page show them as notifications); with providers, each provider's own Monitor's."""
+        if self.fed:
+            new = self.fed.new_alerts()
+        else:
+            new = [(None, e) for e in self.monitor.events[self.n_mon:]]
+            self.n_mon = len(self.monitor.events)
+        for prov, e in new:
             f = self.flights.get(e['flight'])
             text = describe({'type': 'alert', 'flight': e['flight'], 'state': e['state'], 'risk': e['risk'], 'other': e['other']})
             if e['state'] != 'ok' and e['risk'] == 'high' and text and f is not None and e['flight'] not in self.pending:   # a held flight is off its plan on purpose
-                self._event('alert', text, flight=e['flight'], node=f['operator'], risk='high', state=e['state'], other=None if e['other'] is None else str(e['other']))
-        self.n_mon = len(self.monitor.events)
+                other = None if e['other'] is None else str(e['other'])
+                self._event('alert', text, flight=e['flight'], node=f['operator'], risk='high', state=e['state'], other=other,
+                            detail={'state': e['state'], **({'other': other} if other else {})},
+                            **({'provider': prov} if prov else {}))
 
     def _sync(self):
         """Flight statuses from the simulator; free the drones that are done."""
@@ -616,6 +739,7 @@ class LiveUTM:
             if self.k % self.every == 0:
                 self._apply(self.e4.step(self.t, self._airborne()))
                 self._alerts()
+                self._view()
             if self.pool is not None:
                 self._birds_step()
             self._sync()
@@ -627,7 +751,8 @@ class LiveUTM:
                 self.snap = {'t': round(self.t, 2), 'free': len(self.free),
                              'flights': [{**f, 'guard': guarded.get(f['id'], False)} if self.pool is not None else dict(f)
                                          for f in self.flights.values()],
-                             'high': [fid for fid, r in self.monitor.risk.items() if r == 'high' and fid in self.slot]}
+                             'high': [fid for fid, r in (self.fed.risk if self.fed else self.monitor.risk).items()
+                                      if r == 'high' and fid in self.slot]}
                 if self.pool is not None:
                     self.snap['birds'] = self._birds_view()
 
@@ -651,20 +776,15 @@ class LiveUTM:
                                'yaw': round(float(o.get('yaw', 0.0)), 3)} for o in b],
                 'places': [{'name': n, 'kind': p.get('kind', ''), 'operator': p.get('operator', ''),
                             'pads': p['pads'] if p.get('kind') == 'hub' else [p['at']]} for n, p in self.places.items()],
-                'operators': sorted(self.hubs) + sorted({e.get('operator', 'Hospital') for e in self.sc['emergencies']}
-                                                        or {'Hospital'}),
+                'operators': self.operators(),
                 'birds': {'on': self.pool is not None, 'pool': BIRD_POOL, 'per_call': BIRDS_PER_CALL,
                           'speed': list(BIRD_SPEED_M_S)},
+                'providers': None if self.fed is None else {'map': self.fed.map_text, 'names': self.fed.names, 'of': {
+                    o: self.fed.provider_of(o) for o in self.operators()}},
                 'slots': self.n, 'speeds': speeds.from_settings(self.sky.s),     # speeds: E1's flight profile (the ETA)
                 'speed': (self.rec.pace() if self.rec else None) or self.speed,   # sim s per wall s, as it really runs
-                'clock': self.rec.clock() if self.rec else []}                    # [t, wall epoch] knots: the tracking page's clock
-
-    def note_reply(self, reply, body):
-        """A refusal that never became a flight (no drone free, unknown place) goes to the flight log as Rejected."""
-        if self.rec and reply.get('status') == 'rejected' and 'flight' not in reply:
-            with self.lock:
-                self.rec.refused(self.t, body.get('operator'), body.get('from') or self.hubs.get(body.get('operator')),
-                                 body.get('to'), reply.get('reason'))
+                'clock': self.rec.clock() if self.rec else [],
+                'run': self.rec.run_id if self.rec else None}                     # the flight log's run (None: --no-db)                    # [t, wall epoch] knots: the tracking page's clock
 
     def close(self):
         """Stops the simulation loop and closes the flight log (flights not finished are marked as such)."""
@@ -677,8 +797,11 @@ class LiveUTM:
     def state(self, since=0):
         """The newest snapshot (no lock: the simulation is not held up) and the events from `since` on."""
         snap, ev = self.snap, self.events[since:]          # events only grow: a slice is safe
-        return {**snap, 'events': ev, 'n_events': since + len(ev), 'zones': list(self.zones), 'pad_queue': self.env.pad_queue_m is not None,
-                'fleet': dict(self.fleet)}
+        out = {**snap, 'events': ev, 'n_events': since + len(ev), 'zones': list(self.zones), 'pad_queue': self.env.pad_queue_m is not None,
+               'fleet': dict(self.fleet)}
+        if self.fed_view is not None:
+            out['providers'] = self.fed_view
+        return out
 
 
 class V6Server(ThreadingHTTPServer):
@@ -721,7 +844,15 @@ def handler(live, root, access):
             return access.role_of(self._token())
 
         def _who(self, role):
-            return {'role': role, 'admin': access.is_admin(role), 'no_auth': access.no_auth}
+            return {'role': role, 'admin': access.is_admin(role), 'no_auth': access.no_auth, 'kind': access.kind(role),
+                    'operators': access.operators_of(role)}
+
+        def _scope(self, role, q):
+            """(role, admin, a provider's operators or None) a reply is filtered for. The admin may look as another role
+            (?as=P0, ?as=op1): the provider and operator consoles, opened by the authority."""
+            if access.is_admin(role) and q.get('as'):
+                role = q['as'][0]
+            return role, access.is_admin(role), access.operators_of(role) if access.kind(role) == 'provider' else None
 
         def _need(self):
             """The caller's role, or None after answering 401."""
@@ -745,23 +876,25 @@ def handler(live, root, access):
                 role = self._need()
                 if role is None:
                     return
-                st = live.state(int(parse_qs(u.query).get('since', ['0'])[0]))
-                return self._json(access_mod.filter_state(st, role, access.is_admin(role)))
+                q = parse_qs(u.query)
+                st = live.state(int(q.get('since', ['0'])[0]))
+                return self._json(access_mod.filter_state(st, *self._scope(role, q)))
             if u.path in ('/api/flightlog', '/api/track'):         # the flight log database (not with --no-db)
                 role = self._need()
                 if role is None:
                     return
                 if not live.db_path:
                     return self._json({'status': 'error', 'reason': 'the flight log is off (--no-db)'}, 404)
-                admin, q = access.is_admin(role), parse_qs(u.query)
+                q = parse_qs(u.query)
+                role, admin, ops = self._scope(role, q)
                 db = flight_db.connect(live.db_path)               # a reader of its own: WAL, the simulation's writes go on
                 try:
                     active = live.rec.run_id if live.rec else None
                     if u.path == '/api/flightlog':
                         log = flight_db.flightlog_dict(db, active or '', live.snap['t'])
-                        return self._json(access_mod.filter_flightlog(log, role, admin))
+                        return self._json(access_mod.filter_flightlog(log, role, admin, ops))
                     tr = flight_db.track_dict(db, q.get('run', [active])[0], q['flight'][0])
-                    if not access_mod.may_see_track(tr, role, admin):
+                    if not access_mod.may_see_track(tr, role, admin, ops):
                         return self._deny('not your flight')
                     return self._json(tr)
                 except (KeyError, ValueError) as e:
@@ -817,13 +950,13 @@ def handler(live, root, access):
                     if not access.is_admin(role):
                         return self._deny('admin only')
                     return self._json(live.zone(body['polygon'], body.get('for_s')))
-                if u.path == '/api/fleet':                                 # an operator's number of drones: the admin only
+                if u.path == '/api/fleet':                                 # an operator's number of drones: the admin or its provider
                     role = self._need()
                     if role is None:
                         return
-                    if not access.is_admin(role):
-                        return self._deny('admin only')
-                    return self._json(live.set_fleet(body['operator'], body['size']))
+                    if access.kind(role) == 'operator' or not access.may_act_for(role, body['operator']):
+                        return self._deny("the admin or the operator's provider only")
+                    return self._json(live.set_fleet(body['operator'], body['size'], by=role))
                 if u.path == '/api/padqueue':                              # the pad queue's switch: the admin only
                     role = self._need()
                     if role is None:
@@ -837,16 +970,20 @@ def handler(live, root, access):
                 if role is None:
                     return
                 admin = access.is_admin(role)
-                op = body.get('operator') if admin else role                # an operator books only as itself
-                if not admin and body.get('operator') not in (None, role):
-                    return self._deny(f'{role} cannot book for {body.get("operator")}')
+                if access.kind(role) == 'provider':                         # a provider books for the operators it serves
+                    op = body.get('operator')
+                    if not access.may_act_for(role, op):
+                        return self._deny(f'{role} does not serve {op}')
+                else:
+                    op = body.get('operator') if admin else role            # an operator books only as itself
+                    if not admin and body.get('operator') not in (None, role):
+                        return self._deny(f'{role} cannot book for {body.get("operator")}')
                 if u.path == '/api/request':
                     reply = live.request(op, body['to'], body.get('from'), body.get('pad'))
                 else:
-                    if not admin and role in live.hubs:                    # emergencies are filed by the emergency operator
-                        return self._deny(f'{role} is a delivery operator: it cannot file emergencies')
+                    if not admin and op in live.hubs:                      # emergencies are filed by the emergency operator
+                        return self._deny(f'{op} is a delivery operator: it cannot file emergencies')
                     reply = live.emergency(op, body['from'], body['to'], body.get('layer'))
-                live.note_reply(reply, {**body, 'operator': op})
                 return self._json(reply)
             except (KeyError, ValueError, TypeError) as e:
                 return self._json({'status': 'error', 'reason': str(e)}, 400)
@@ -868,6 +1005,10 @@ def main():
     ap.add_argument('--access', default=os.path.join(ROOT, 'deployment', 'access.yaml'),
                     help='the roles and their passcode hashes (utm/access.py, docs/access.md)')
     ap.add_argument('--no-auth', action='store_true', help='NO LOGIN: everyone is the admin (a demo switch; a warning is shown)')
+    ap.add_argument('--providers', nargs='?', const='real', default=None, metavar='MAP',
+                    help="several UTM providers share the sky (utm/federation_live.py): each request is decided by its "
+                         "operator's provider through the H3 directory. MAP: 'real' (default: op0 and op1 run their own, "
+                         "the rest share P2) or e.g. 'op0=P0,op1=P1,*=P2'. Without it: one central UTM")
     ap.add_argument('--lan', action='store_true', help='listen on the network (teammates open http://<the IP of this PC>:port/); default: this PC only')
     a = ap.parse_args()
     if a.lan:
@@ -884,7 +1025,12 @@ def main():
     db = None if a.no_db else os.path.abspath(a.db)
     os.chdir(ROOT)                                # the scenario's relative paths (config, checkpoint) are the repo's
     print('building the city and the planner...', flush=True)
-    live = LiveUTM(sc, a.slots, a.speed, sc['seed'], db=db, birds=not a.no_birds, fleet=a.fleet, planner_process=True)
+    from envs.route_planner import warm_up
+    warm_up()                                     # compile the route search before the first booking
+    live = LiveUTM(sc, a.slots, a.speed, sc['seed'], db=db, birds=not a.no_birds, fleet=a.fleet, planner_process=True,
+                   providers=a.providers)
+    if live.fed:                                  # the providers log in as themselves (python -m utm.access set P0)
+        access.set_providers(live.scene()['providers']['of'])
     threading.Thread(target=live.run, daemon=True).start()
     h = handler(live, os.path.join(ROOT, 'dashboard'), access)
     srv = ThreadingHTTPServer(('0.0.0.0' if a.lan else '127.0.0.1', a.port), h)   # local only unless --lan
@@ -898,6 +1044,10 @@ def main():
               '* and sees and books for every operator. Demo use only.\n' + '*' * 78, flush=True)
     else:
         print(f'login required: roles {", ".join(access.role_names(live.scene()["operators"]))} ({a.access})', flush=True)
+    if live.fed:
+        print(f'providers: {", ".join(f"{o} -> {p}" for o, p in live.scene()["providers"]["of"].items())} '
+              f'(each its own Planner, Monitor and Responder; they share only the H3 directory). Consoles: index.html '
+              f'(authority), provider.html, operator.html', flush=True)
     print(f'flight log: {db} (run {live.rec.run_id}; --db FILE for another)' if db else 'flight log: off (--no-db)', flush=True)
     print(f'birds: on (up to {BIRD_POOL} at once; detector 360 deg / 12 m, Kalman, bird guard; the admin adds them, POST /api/bird)'
           if live.pool is not None else 'birds: off (--no-birds)', flush=True)

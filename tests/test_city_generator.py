@@ -107,3 +107,47 @@ def test_env_runs_city_scenarios():
                 assert not done
     finally:
         env.close()
+
+
+def test_real_scale_city():
+    """'real' (the paper's 160 m downtown) is not a training level, and its streets and buildings are real-sized."""
+    from envs.city_generator import LEVELS, REAL_SCALE
+    assert 'real' not in DIFFICULTY and LEVELS['real'] is REAL_SCALE
+    for seed in range(3):
+        city = generate_city(np.random.RandomState(seed), 'real')
+        W, H = city['size']
+        assert (W, H) == (160.0, 160.0) and len(city['layout']) > 30
+        widths = [b - a for a, b in city['streets_x'] + city['streets_y']]
+        assert 5.0 <= min(widths) and max(widths) <= 20.0                   # 6-12 m (+ avenues), fitted to 160 m
+        hs = [ob['height'] for ob in city['layout']]
+        assert 10.0 <= min(hs) and max(hs) <= 40.0
+        for ob in city['layout']:
+            (cx, cy), (hx, hy) = ob['center'], ob['half']
+            assert -W / 2 <= cx - hx and cx + hx <= W / 2 and -H / 2 <= cy - hy and cy + hy <= H / 2
+    assert generate_city(np.random.RandomState(1), 'medium')['size'] == (50.0, 50.0)   # the 50 m levels stay
+
+
+def test_downtown():
+    """The paper's planned 200 m downtown: inside the map, no overlaps, the park and avenues free, taller centre."""
+    from envs.downtown import PLANS, _overlap, _samples
+    a = generate_city(np.random.RandomState(31), 'downtown')
+    assert a['layout'] == generate_city(np.random.RandomState(31), 'downtown')['layout']   # same seed, same city
+    assert a['layout'] != generate_city(np.random.RandomState(32), 'downtown')['layout']
+    for seed in (31, 32, 33):
+        city = generate_city(np.random.RandomState(seed), 'downtown')
+        lay, plan = city['layout'], city['plan']
+        assert city['size'] == (200.0, 200.0) and len(lay) > 40 and sorted(plan['quarters']) == sorted(PLANS)
+        for ob in lay:
+            assert np.abs(_samples(ob)).max() <= 100.0 - 3.0 + 1e-9 and 10.0 <= ob['height'] <= 45.0
+        for i in range(len(lay)):
+            for j in range(i + 1, len(lay)):
+                assert not _overlap(lay[i], lay[j])
+        r = lambda ob: np.hypot(*ob['center'])
+        assert all(surface_distance(ob, (0.0, 0.0)) > plan['park_r'] for ob in lay)          # the park is open
+        for t in np.radians(plan['radials_deg']):                                         # avenues are open
+            for d in np.linspace(plan['park_r'], 95.0, 30):
+                assert all(surface_distance(ob, (d * np.cos(t), d * np.sin(t))) > plan['avenue'] / 2 - 0.5 for ob in lay)
+        inner = [ob['height'] for ob in lay if r(ob) < plan['outer_r']]
+        outer = [ob['height'] for ob in lay if r(ob) > 90.0]
+        assert np.mean(inner) > np.mean(outer) + 4.0                                       # taller in the centre
+        assert route_length(city, (0.0, 0.0), (90.0, 90.0)) is not None                    # centre to a corner

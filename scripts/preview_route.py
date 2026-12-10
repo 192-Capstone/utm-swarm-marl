@@ -31,6 +31,11 @@ from envs.route_planner import build_grid, path_length, plan, simplify  # noqa: 
 from envs.scenario_manager import DRONE_RADIUS  # noqa: E402
 
 CROP = "data/osm_city/bengaluru_ecity_phase1_rotated_v2_crop50_cand1_layout.yaml"
+CHICKPET = "data/osm_city/bengaluru_chickpet_crop50_heights_layout.yaml"   # osm-chickpet: dense old-city market, 50 m, assumed heights
+# the paper's 200 m crops: E-City from the osm-heights map (around the 50 m crop), Chickpet's market cluster (assumed heights)
+ECITY200 = "data/osm_city/bengaluru_ecity_phase1_heights_crop200_layout.yaml"
+CHICKPET200 = "data/osm_city/bengaluru_chickpet_market_crop200_heights_layout.yaml"
+CROPS200 = {"osm-ecity200": ECITY200, "osm-chickpet200": CHICKPET200}
 
 
 HEIGHTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "osm_city",
@@ -47,11 +52,13 @@ def load_map(args):
 
     from envs.osm_scenario import load_osm_layout, layout_bounds, DEFAULT_LAYOUT_PATH
 
+    if args.map in CROPS200:                     # planning strictly inside the 200 m crop
+        return load_osm_layout(CROPS200[args.map]), ((-100, 100), (-100, 100))
     layout = load_osm_layout(
-        CROP if args.map == "osm-crop" else HEIGHTS if args.map == "osm-heights" else DEFAULT_LAYOUT_PATH
+        CROP if args.map == "osm-crop" else CHICKPET if args.map == "osm-chickpet" else HEIGHTS if args.map == "osm-heights" else DEFAULT_LAYOUT_PATH
     )
 
-    if args.map == "osm-crop":
+    if args.map in ("osm-crop", "osm-chickpet"):
         # Keep planning strictly inside the 50 m crop.
         return layout, ((-25, 25), (-25, 25))
 
@@ -83,7 +90,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--map",
-        choices=["city", "osm-crop", "osm-full"],
+        choices=["city", "osm-crop", "osm-chickpet", "osm-full"],
         default="city",
     )
     ap.add_argument("--level", default="medium")

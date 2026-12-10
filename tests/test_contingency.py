@@ -264,6 +264,47 @@ def test_ground_flight_waits_until_a_long_zone_ends_up_to_the_operator_limit():
     assert d.status == 'approved' and d.arrival > 605.0
 
 
+def test_with_requeue_a_ground_flight_is_held_and_booked_again_instead_of_cancelled():
+    """requeue (the Planner's queue fix): W can't land before the zone ends within the 60 s a request may wait, so
+    it is held on its pad, asked again every 10 s, and booked once the zone allows; never cancelled."""
+    zone = Zone('z', 'Closure', polygon=[(12, -3), (18, -3), (18, 3), (12, 3)], active=[[5.0, 140.0]])
+    sky = StrategicPlanner([], B)
+    sky.submit(FlightPlan('W', (-15, 0), (15, 0), t_earliest=30.0))
+    e4 = ContingencyManager(sky, requeue=10.0, give_up=300.0)
+    held = e4.add_zone(zone, 5.0, {})
+    assert [x['why'] for x in held] == ['zone z -> held'] and 'W' not in sky.current
+    later = []
+    for t in range(15, 300, 10):
+        later += e4.step(float(t), {})
+    assert [x['why'] for x in later] == ['zone z -> re-filed']
+    d = later[0]['decision']
+    assert d.status == 'approved' and d.arrival > 140.0 and sky.current['W'] is d
+
+
+def test_with_requeue_a_flight_that_never_fits_is_cancelled_after_give_up():
+    zone = Zone('z', 'Closure', polygon=[(12, -3), (18, -3), (18, 3), (12, 3)])      # never ends
+    sky = StrategicPlanner([], B)
+    sky.submit(FlightPlan('W', (-15, 0), (15, 0), t_earliest=30.0))
+    e4 = ContingencyManager(sky, requeue=10.0, give_up=60.0)
+    assert [x['why'] for x in e4.add_zone(zone, 5.0, {})] == ['zone z -> held']
+    acts = {t: e4.step(float(t), {}) for t in range(15, 100, 10)}
+    assert [x['why'] for t in acts for x in acts[t]] == ['zone z -> cancelled']
+    assert next(t for t in acts if acts[t]) <= 5 + 60 and 'W' not in sky.current and not owned(sky, 'W')
+
+
+def test_with_depots_a_ground_flight_takes_another_free_pad_of_its_depot():
+    """The Planner's pad fix: W's own pad is closed, so it is booked from the depot's other pad (the action says
+    which, for the simulator) instead of being cancelled."""
+    zone = Zone('z', 'Closure', polygon=[(-18, -3), (-12, -3), (-12, 3), (-18, 3)])
+    for depots, want in (((), 'zone z -> cancelled'), ((((-15.0, 0.0), (-15.0, 12.0)),), 'zone z')):
+        sky = StrategicPlanner([], B)
+        sky.submit(FlightPlan('W', (-15.0, 0.0), (15.0, 0.0), t_earliest=30.0))
+        acts = ContingencyManager(sky, depots=depots).add_zone(zone, 5.0, {})
+        assert [x['why'] for x in acts] == [want]
+    assert acts[0]['decision'].status == 'approved' and acts[0]['start'] == (-15.0, 12.0)
+    assert sky.plans['W'].start == (-15.0, 12.0)
+
+
 # ------------------------------------------------------------------ D. intruder
 def test_flight_about_to_meet_an_intruder_is_replanned():
     sky = StrategicPlanner([], B)

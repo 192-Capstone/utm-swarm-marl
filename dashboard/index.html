@@ -280,6 +280,11 @@ select optgroup { color: var(--muted); font-style: normal; }
       <h2>Operators</h2>
       <div class="nodes" id="nodes"></div>
     </section>
+    <section id="provbox" data-in="overview" hidden>
+      <h2>UTM providers</h2>
+      <div class="nodes" id="provs"></div>
+      <p class="note" id="provNote"></p>
+    </section>
     <section id="alertbox" data-in="flights" hidden>
       <h2>Active alerts</h2>
       <div class="flights" id="alerts"></div>
@@ -410,7 +415,8 @@ const SCENES = ['ecity_city', 'ecity_rooftops', 'ecity_rooftops_fixed', 'ecity_r
 const NAME = SCENES.includes(location.hash.slice(1)) ? location.hash.slice(1) : SCENES[0];   // live: scripts/utm_server.py
 const LIVE = NAME === 'live';
 const ME = await Auth.init();                      // login (docs/access.md): an operator sees only its own drones, and no recorded scenes
-if (ME && ME.admin) document.querySelector('.brand b').textContent = 'UTM admin console';
+if (ME && ME.admin) document.querySelector('.brand b').textContent = 'Airspace authority';
+else if (ME && ME.kind === 'provider') document.querySelector('.brand b').textContent = `UTM provider ${ME.role}`;
 if (!ME.admin && !LIVE) { location.hash = 'live'; location.reload(); await new Promise(() => { }); }
 if (LIVE && ME.offline) {                          // opened without the UTM server: say so, and offer the recordings
   const el = (id) => document.getElementById(id);
@@ -1391,7 +1397,7 @@ function updatePanels() {
     lastNodes = nkey;
     $('nodes').innerHTML = nk.map(x => `<div class="row${x.hit ? ' hit' : ''}"><b><span class="dot" style="--op:${opColor(x.n.id)};display:inline-block;margin-right:6px"></span>${x.n.name}</b>
       <span class="n"><b>${x.booked}</b> booked<br>${x.fly} flying &middot; ${x.done} landed</span>
-      <small>${x.hit ? `${x.hit.flight} re-booked for the emergency` : x.rb ? `${x.n.role} &middot; ${x.rb} re-booked` : x.n.role}${LIVE ? ` &middot; <a href="operator.html?op=${encodeURIComponent(x.n.id)}" target="_blank" rel="noopener">open console</a>` : ''}</small>${x.size == null ? '' : `<span class="fleet">Drones <b>${x.out} of ${x.size} out</b>${ME.admin ? `<button type="button" data-fleet="${x.n.id}" data-size="${x.size - 1}" aria-label="One drone fewer for ${x.n.name}"${x.size < 1 ? ' disabled' : ''}>&minus;</button><button type="button" data-fleet="${x.n.id}" data-size="${x.size + 1}" aria-label="One more drone for ${x.n.name}"${x.size >= D.live.slots ? ' disabled' : ''}>+</button>` : ''}</span>`}</div>`).join('');
+      <small>${x.hit ? `${x.hit.flight} re-booked for the emergency` : x.rb ? `${x.n.role} &middot; ${x.rb} re-booked` : x.n.role}${LIVE && (ME.admin || (ME.operators || []).includes(x.n.id)) ? ` &middot; <a href="operator.html?op=${encodeURIComponent(x.n.id)}" target="_blank" rel="noopener">open console</a>` : ''}</small>${x.size == null ? '' : `<span class="fleet">Drones <b>${x.out} of ${x.size} out</b>${ME.admin ? `<button type="button" data-fleet="${x.n.id}" data-size="${x.size - 1}" aria-label="One drone fewer for ${x.n.name}"${x.size < 1 ? ' disabled' : ''}>&minus;</button><button type="button" data-fleet="${x.n.id}" data-size="${x.size + 1}" aria-label="One more drone for ${x.n.name}"${x.size >= D.live.slots ? ' disabled' : ''}>+</button>` : ''}</span>`}</div>`).join('');
   }
   // the flights with a high-risk alert now, and why
   const hotNow = [...hotAt(t)].map(id => DR.findIndex(d => d.id === id)).filter(i => i >= 0 && st[i] === 1)
@@ -1582,12 +1588,34 @@ camera.position.copy(wantPos);
 let last = performance.now();
 // ---------------------------------------------------------------- live (scripts/utm_server.py)
 let liveFlights = [], since = 0, lastFollow = '';
+// --providers: who books for whom, and what the providers asked each other through the H3 directory
+let lastProv = '';
+function showProviders(v) {
+  const key = JSON.stringify(v); if (key === lastProv) return; lastProv = key;
+  $('provbox').hidden = false;
+  const known = new Set(NODES.map(n => n.id));     // the map may name operators this scene does not have
+  const who = (p) => [...p.operators.filter(o => known.has(o)).map(nodeName), ...(p.others ? ['the hospital and anyone else'] : [])].join(', ') || '—';
+  const pl = (n, w) => `${n ?? 0} ${w}${n === 1 ? '' : 's'}`;
+  const ms = (x) => x == null ? '' : x < 10 ? x.toFixed(1) : Math.round(x);
+  const link = (p) => ME.admin ? `provider.html#${encodeURIComponent(p.name)}` : ME.kind === 'provider' && ME.role === p.name ? 'provider.html' : '';
+  $('provs').innerHTML = (v.providers || []).map(p => `<div class="row"><b>${esc(p.name)}${link(p) ? ` <a href="${link(p)}" target="_blank" rel="noopener" style="font-weight:400;font-size:12px">open console</a>` : ''}</b>
+    <span class="n">${p.approved == null ? '' : `<b>${p.approved}</b> booked<br>${p.rejected} refused`}</span>
+    <small>Serves ${esc(who(p))}</small>
+    ${p.approved == null ? '' : `<small style="grid-column:1/-1">Planner ${ms(p.decide_ms_mean)} ms a booking, asked others about ${pl(p.asked, 'cell')} &middot; Monitor ${pl(p.alerts, 'alert')} &middot; Responder ${pl(p.actions, 're-plan')}${p.cells == null ? '' : ` &middot; lists ${pl(p.cells, 'map cell')}`}</small>`}</div>`).join('')
+    + (v.peers && v.peers.length ? `<div class="row"><small>Other providers: ${v.peers.map(esc).join(', ')} (their numbers are theirs)</small></div>` : '');
+  const ps = v.providers || [], sum = (k) => ps.reduce((a, p) => a + (p[k] || 0), 0);   // the same counts as the rows above
+  $('provNote').textContent = v.bookings == null ? '' : `Each provider runs its own Planner, Monitor and Responder for the operators it serves `
+    + `and lists the map cells its flights use in the shared H3 directory. ${ps.length > 1 ? 'They' : 'It'} asked ${ps.length > 1 ? 'one another' : 'the others'} `
+    + `about ${pl(sum('asked'), 'cell')} and got back ${pl(sum('rows_in'), 'booking')}, only those in the cells asked about; no provider sees another's full ledger.`;
+}
+
 let polling = false;
 async function pollLive() {
   if (polling) return;                             // one at a time: events and frames are taken once
   polling = true;
   try {
     const s = await (await fetch(`api/state?since=${since}`)).json();
+    if (s.n_events < since) { location.reload(); return; }   // the UTM server restarted: start over with its new run
     since = s.n_events; liveFlights = s.flights; D.events.push(...plainText(s.events)); D.hot = [{ t: 0, high: s.high || [] }];
     for (const z of s.zones || []) if (!zones.some(q => q.z.id === z.id)) { D.zones.push(z); addZone(z); }
     birdsNow = s.birds || []; Object.assign(fleetNow, s.fleet || {});
@@ -1596,6 +1624,7 @@ async function pollLive() {
     for (const f of s.flights) if (f.guard && f.slot != null) guardSlot[f.slot] = true;
     if (BIRDS_ON) fillBirdTargets(s.flights);
     if (ME.admin && !$('queueBtn').disabled) showQueue(!!s.pad_queue);
+    if (s.providers) showProviders(s.providers);
     const pos = Array.from({ length: N }, () => [0, 0, -50]), st = Array(N).fill(4);
     for (const f of s.flights) {
       if (f.slot == null || (f.status !== 'waiting' && f.status !== 'flying')) continue;
@@ -1671,8 +1700,9 @@ if (LIVE) {
   document.querySelector('.brand span').textContent = 'E-City, Bengaluru \u00b7 live';
   document.querySelector('.field .note').textContent = 'Operators book from their consoles (operator.html); this view follows the UTM server.';
   for (const el of document.querySelectorAll('#play, #speed, .track')) el.hidden = true;
-  $('title').innerHTML = ME.admin ? '<b>Live UTM</b> &middot; <a href="operator.html" target="_blank" rel="noopener">open an operator console</a>'
-    : '<b>Live UTM</b> &middot; <a href="operator.html">&larr; my console</a>';   // an operator: back to its own console, same tab
+  $('title').innerHTML = ME.admin ? '<b>Live UTM</b> &middot; <a href="provider.html" target="_blank" rel="noopener">provider consoles</a> &middot; <a href="operator.html" target="_blank" rel="noopener">operator consoles</a>'
+    : ME.kind === 'provider' ? '<b>Live UTM</b> &middot; <a href="provider.html">&larr; my provider console</a>'
+    : '<b>Live UTM</b> &middot; <a href="operator.html">&larr; my console</a>';   // a provider or an operator: back to its own console, same tab
   setInterval(pollLive, 250);
 }
 
